@@ -56,7 +56,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 #seats .b{background:var(--blue);color:#fff}#seats .y{background:var(--yellow)}#seats .bot{opacity:.55}#seats .you{outline:3px solid var(--cream);outline-offset:-3px}#seats .y.you{outline-color:var(--ink)}
 .main{width:100%;min-height:54px;background:var(--yellow);font:400 19px/1 'Bowlby One',Impact,sans-serif}.main:disabled{opacity:.55}#menu .row .y{background:var(--yellow);color:var(--ink)}
 #toast{position:absolute;z-index:3;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 18px;border-radius:12px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
-.guest #sliders label:not([for=t-shake]),.guest #reset{display:none}#ammo{font-style:normal;position:absolute;right:4px;top:2px;min-width:30px;height:30px;border-radius:15px;background:var(--ink);color:var(--yellow);font:400 16px/30px 'Bowlby One',Impact,sans-serif}#ammo:empty{display:none}
+.guest #sliders label:not([for=t-shake]),.guest #reset,.guest #freezeRow{display:none}#ammo{font-style:normal;position:absolute;right:4px;top:2px;min-width:30px;height:30px;border-radius:15px;background:var(--ink);color:var(--yellow);font:400 16px/30px 'Bowlby One',Impact,sans-serif}#ammo:empty{display:none}
 .row{display:flex;gap:10px;margin-top:12px}.row button{flex:1;background:var(--yellow)}claude-share{flex:1;display:flex}claude-share[hidden]{display:none}.row .alt{background:#e9dcbc}#menu .row button{background:#33407e;color:var(--cream)}
 @media(max-width:520px){#choices{grid-template-columns:1fr;gap:8px}#choices button{padding:10px 14px}#choices b{margin-bottom:2px}.awards{grid-template-columns:1fr 1fr}#pick{padding-inline:16px}}
 @media(max-height:480px){#lobby p,#party p{min-height:0}#menu{padding-block:16px}#menu p{margin:6px 0 12px}h1{font-size:30px}#pad{bottom:6px}.sheet{padding-top:12px}.sheet .row{padding:8px 0 10px}#sliders{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#banner{top:14%;font-size:72px}}
@@ -113,6 +113,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
   <h2>Tune the feel</h2><div class="seg"><span>Camera</span><button id="view"></button></div>
   <div class="seg"><span>Impact flash</span><button id="flash"></button></div>
   <div class="seg"><span>Sound</span><button id="snd"></button></div>
+  <div class="seg" id="freezeRow"><span>Freeze bots</span><button id="freeze"></button></div>
   <div id="sliders"></div>
   <div class="row"><button class="alt" id="reset">Reset sliders</button><button class="shut">Back to game</button></div>
 </div></section>

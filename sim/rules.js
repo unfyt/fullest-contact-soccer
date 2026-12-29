@@ -2,7 +2,7 @@
 import { ITEMS } from './items.js';
 
 export const PITCH = { w: 22, l: 34, goalW: 7, goalH: 3, goalD: 2.6 };
-export const DEFAULTS = { speed: 8, sprint: 1.45, shove: 14, down: 1.2, sway: 1, bots: 1, bounce: 0.65, stamina: 2.2 };
+export const DEFAULTS = { speed: 8, sprint: 1.45, shove: 14, down: 1.2, sway: 1, bots: 1, bounce: 0.65, stamina: 2.2, freeze: 0 };
 export const BALL_R = 0.42, STEP = 1 / 60, JOG = 0.7;      // JOG: stick length for a full jog; 1 is a sprint
 export const ROUND = 3, NIGHT = 3, PICK_TIME = 10;                 // goals to win a round, rounds to win the night, seconds to pick a twist
 export const HP = 100, HEAL_WAIT = 3, HEAL = 12;                    // health, seconds without a hit before it comes back, and how much a second

@@ -21,9 +21,10 @@ $('reset').onclick = () => { Object.assign(tune, DEFAULTS, { shake: 1 }); syncTu
 const sheet = id => { $('tune').hidden = id !== 'tune'; $('moves').hidden = id !== 'moves'; $('looks').hidden = id !== 'looks'; if (id === 'looks') showLooks(); app.paused = !!id && !app.net; document.body.classList.toggle('guest', app.net?.role === 'guest'); $('quit').hidden = !app.playing; for (const b of document.querySelectorAll('.shut')) b.textContent = app.playing ? 'Back to game' : 'Close'; release(); };
 $('tuneBtn').onclick = () => sheet('tune'); $('movesBtn').onclick = $('menuMoves').onclick = () => sheet('moves');
 for (const b of document.querySelectorAll('.shut')) b.onclick = () => sheet(null);
-const showOpts = () => { $('snd').textContent = app.muted ? 'Off' : 'On'; $('view').textContent = app.view === 'side' ? 'Side on' : 'Top down'; $('flash').textContent = app.flash ? 'On' : 'Off'; }; showOpts();
+const showOpts = () => { $('snd').textContent = app.muted ? 'Off' : 'On'; $('view').textContent = app.view === 'side' ? 'Side on' : 'Top down'; $('flash').textContent = app.flash ? 'On' : 'Off'; $('freeze').textContent = tune.freeze ? 'On' : 'Off'; }; showOpts();
 $('snd').onclick = () => { app.muted = !app.muted; store.set('fcs-mute', app.muted); wake(); showOpts(); };
 $('flash').onclick = () => { app.flash = !app.flash; store.set('fcs-flash', app.flash); showOpts(); };
+$('freeze').onclick = () => { tune.freeze = tune.freeze ? 0 : 1; syncTune(); showOpts(); };
 $('view').onclick = () => { app.view = app.view === 'side' ? 'top' : 'side'; store.set('fcs-view', app.view); showOpts(); };
 const GUIDE = [
   ['Standing', 'Stick at rest', 'Cannon. A slow wind-up, then a shot that flattens anyone in its way.', 'Punch. With the gun: hold to aim, let go to shoot. You can\'t move while aiming.'],

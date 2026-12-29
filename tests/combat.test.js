@@ -63,6 +63,10 @@ const mash = i => i % 8 < 3;
 { // A ball nobody touches is dropped back in
   const { s, run, seen } = duel(); s.ball.setTranslation({ x: 9, y: 0.42, z: 0 }, true); s.ball.setLinvel({ x: 0, y: 0, z: 0 }, true); s.players.forEach((p, i) => p.body.setTranslation({ x: -9 + i, y: 0.9, z: 14 }, true)); run(400); assert(seen.some(e => e.type === 'dropball'));
 }
+{ // Frozen bots stay put, and carry on when let go
+  const s = createSim(RAPIER); s.newMatch(); s.tune.freeze = 1; while (s.phase !== 'play') s.step(); const spots = () => s.players.map(p => p.body.translation()), was = spots(); for (let i = 0; i < 300; i++) s.step();
+  spots().forEach((q, i) => assert(Math.hypot(q.x - was[i].x, q.z - was[i].z) < 0.1, 'a frozen bot moved')); s.tune.freeze = 0; for (let i = 0; i < 120; i++) s.step(); assert(spots().some((q, i) => Math.hypot(q.x - was[i].x, q.z - was[i].z) > 1), 'they should move again');
+}
 { // The losers pick a twist, it sticks, and the round starts again
   const { s, run } = duel(); s.score = [ROUND, 0]; s.first = 1; s.phase = 'goal'; s.timer = 0; run(2); assert.equal(s.phase, 'pick'); assert.equal(new Set(s.choices).size, 3); const want = s.choices[1];
   for (let i = 0; i < 60; i++) { for (const p of s.players) p.input = { x: 0, z: 0, vote: p.team === 0 ? 1 : 0 }; s.step(); } assert.equal(s.phase, 'pick', "the winners shouldn't get a say");

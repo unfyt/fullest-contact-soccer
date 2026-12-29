@@ -12,8 +12,8 @@ await Promise.race([document.fonts.load("40px 'Bowlby One'"), new Promise(r => s
 
 export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
-export const tune = { ...DEFAULTS, shake: 1, ...store.get('fcs-tune2') };
-export const RULES = ['speed', 'sprint', 'shove', 'down', 'sway', 'bots', 'bounce', 'stamina'];
+export const tune = { ...DEFAULTS, shake: 1, ...store.get('fcs-tune2'), freeze: 0 };      // frozen bots never carry over to the next visit
+export const RULES = ['speed', 'sprint', 'shove', 'down', 'sway', 'bots', 'bounce', 'stamina', 'freeze'];
 export const sim = createSim(R, { ...tune });        // in someone else's match, sim.tune follows their settings instead of yours
 export const TEAM = [0x2748e0, 0xffce1f], CSS = ['#2748e0', '#ffce1f'];
 export const rand = (a, b) => a + Math.random() * (b - a);

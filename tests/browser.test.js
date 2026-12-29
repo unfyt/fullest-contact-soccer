@@ -61,7 +61,7 @@ try {
   // Menus, then practice with the gun
   await cdp('Page.navigate', { url }); await ready(); await wait(500); await shot('home');
   await click('#menuMoves'); assert(await run(`return !document.querySelector('#moves').hidden && document.querySelectorAll('#list section').length > 4`), 'the help sheet should open'); await shot('help');
-  await click('#moves .shut'); await click('#tuneBtn'); assert(await run(`return document.querySelectorAll('#sliders input').length > 4`), 'the sliders should be there'); await shot('tune'); await click('#tune .shut');
+  await click('#moves .shut'); await click('#tuneBtn'); assert(await run(`return document.querySelectorAll('#sliders input').length > 4`), 'the sliders should be there'); await click('#freeze'); assert(await run(`return __game.sim.tune.freeze === 1 && document.querySelector('#freeze').textContent === 'On'`), 'bots should freeze'); await shot('tune'); await click('#freeze'); assert(await run(`return !__game.sim.tune.freeze`), 'and unfreeze'); await click('#tune .shut');
   await click('#practice'); await until(`__game.sim.phase === 'play'`, 'kickoff');
   await wait(300); await shot('practice');
   const z = await run(`return __game.sim.players[0].body.translation().z`);

@@ -10,6 +10,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
     const me = at(p), b = ball.translation(), bv = ball.linvel(), a = attack(p.team), own = sim.owner, skill = tune.bots, mate = mateOf(p);
     const inp = p.input = { x: 0, z: 0, kick: false, fire: false, dodge: false };
     p.force = null;
+    if (tune.freeze) { p.tell = 0; return; }           // a setting, for trying things out on them
     if (p.recv && (p.recv.t -= STEP) <= 0) p.recv = null;
     if (p.state === 'aim') { inp.fire = p.aim.t < p.aimFor; return; }
     if (p.state !== 'up') return;
