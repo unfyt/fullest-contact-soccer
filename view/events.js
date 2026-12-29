@@ -51,6 +51,11 @@ const ON = {
   dive(e, me, near) { burst(e.x, 0.1, e.z, 10, [0xfff4dc], 3, 0.18, 0.5); if (near) hiss(800, 0.35, me ? 0.35 : 0.1, 0.08); },
   flop(e, me, near) { burst(e.x, 0.1, e.z, 8, [0xfff4dc], 3, 0.16, 0.45); if (near) tone(120, 50, 0.12, me ? 0.4 : 0.12); if (me) shake(0.3); },
   sprint(e, me) { if (me) { buzz(12); hiss(600, 0.25, 0.14, 0.1); } },
+  step(e, me, near) { burst(e.x, 0.1, e.z, 6, [0xfff4dc], 2.5, 0.13, 0.35); if (near) hiss(1700, 0.12, me ? 0.25 : 0.06, 0.03); if (me) buzz(10); },
+  roll(e, me, near) { burst(e.x, 0.1, e.z, 12, [0xfff4dc], 3.5, 0.17, 0.5); if (near) { hiss(900, 0.3, me ? 0.3 : 0.08, 0.06); tone(120, 70, 0.3, me ? 0.25 : 0.06); } if (me) buzz([10, 60, 10]); },
+  ole(e, me, near) { say(special.ole, e.x, e.z); fx.hype = Math.max(fx.hype, 0.5); if (near) [587, 880].forEach((f, k) => tone(f, f, 0.1, me ? 0.2 : 0.07, 'square', k * 0.09)); },
+  dropball(e, me, near) { wave(e.x, e.z, 3); if (near) tone(2100, 2100, 0.15, 0.05, 'square'); },
+  puffed(e, me, near) { burst(e.x, 1.9, e.z, 7, [0xffffff, 0xc9f1ff], 2, 0.13, 0.5); if (near) { hiss(500, 0.4, me ? 0.3 : 0.08, 0.12); if (me) { tone(260, 130, 0.25, 0.15, 'triangle'); buzz([15, 40, 15]); } } },
   skid(e, me, near) { burst(e.x, 0.1, e.z, 9, [0xfff4dc], 3, 0.15, 0.45); if (near) hiss(2600, 0.16, me ? 0.18 : 0.05); },
 
   // Items and shooting

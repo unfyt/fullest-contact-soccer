@@ -31,7 +31,21 @@ export function updateHud({ fx, fz }) {           // fx, fz: where the camera is
   showPick();
   for (const n of BUTTONS) { const el = $(n), t = sim.label(pm, n); if (el.dataset.t !== t) { el.dataset.t = t; el.querySelector('span').textContent = t; } }
   const shots = pm.item && !sim.practice ? pm.ammo : ''; if ($('ammo').textContent !== String(shots)) $('ammo').textContent = shots;
-  $('fire').style.setProperty('--c', Math.max(0, 1 - pm.cdFire).toFixed(2)); $('fire').classList.toggle('aim', pm.state === 'aim'); $('stick').classList.toggle('run', pm.sprint > 0.5);
-  v3.copy(ballMesh.position).project(cam); const w = stage.clientWidth, h = stage.clientHeight, el = $('ballArrow'), off = Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1 || v3.z > 1;
-  el.hidden = !off; if (off) { const bx = ballMesh.position.x - fx, bz = ballMesh.position.z - fz, X = fl * (side ? -bz : bx), Y = fl * (side ? bx : bz), k = Math.min((w / 2 - 26) / Math.max(0.01, Math.abs(X)), (h / 2 - 76) / Math.max(0.01, Math.abs(Y))); el.style.transform = `translate(${w / 2 + X * k}px,${h / 2 + Y * k}px) rotate(${Math.atan2(Y, X)}rad)`; }
+  $('fire').style.setProperty('--c', Math.max(0, 1 - pm.cdFire).toFixed(2)); $('fire').classList.toggle('aim', pm.state === 'aim');
+  pointTo(findTarget(), fx, fz, fl, side);
+}
+// One arrow, for whatever off screen matters most right now: someone coming for you, then the ball, then a teammate to pass to
+const offScreen = at => { v3.copy(at).project(cam); return Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1 || v3.z > 1; };
+function findTarget() {
+  const me = chars[app.meId], my = me.root.position;
+  const threat = chars.find(({ p, root }) => p.team !== me.p.team && p.state !== 'down' && offScreen(root.position) && (p.aim?.v === me.p || ((p.sprint > 0.5 || p.tell > 0) && root.position.distanceTo(my) < 12 && Math.cos(p.face - Math.atan2(my.x - root.position.x, my.z - root.position.z)) > 0.8)));
+  if (threat) return { at: threat.root.position, color: '#ff2e4d' };
+  if (offScreen(ballMesh.position)) return { at: ballMesh.position, color: '' };
+  const mate = chars.find(c => c.p.team === me.p.team && c !== me);
+  return sim.owner === me.p && mate.p.state !== 'down' && offScreen(mate.root.position) ? { at: mate.root.position, color: me.p.team ? 'var(--yellow)' : '#8fb0ff' } : null;
+}
+function pointTo(target, fx, fz, fl, side) {
+  const el = $('ballArrow'); el.hidden = !target; if (!target) return;
+  const w = stage.clientWidth, h = stage.clientHeight, bx = target.at.x - fx, bz = target.at.z - fz, X = fl * (side ? -bz : bx), Y = fl * (side ? bx : bz), k = Math.min((w / 2 - 26) / Math.max(0.01, Math.abs(X)), (h / 2 - 76) / Math.max(0.01, Math.abs(Y)));
+  el.style.borderLeftColor = target.color; el.style.transform = `translate(${w / 2 + X * k}px,${h / 2 + Y * k}px) rotate(${Math.atan2(Y, X)}rad)`;
 }

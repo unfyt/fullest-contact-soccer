@@ -22,6 +22,7 @@ for (let i = 0; i < 60 * 60 * MINUTES; i++) {
   const v = live.ball.linvel();
   idle = live.phase === 'play' && Math.hypot(v.x, v.z) < 0.3 ? idle + 1 : 0;
   longestIdle = Math.max(longestIdle, idle);
+  if (idle === 60 * 8) console.log('the ball is stuck:', JSON.stringify(live.save()));      // load() this to see what happened
 
   if (i % 600 === 300) {
     const save = JSON.stringify(live.save());

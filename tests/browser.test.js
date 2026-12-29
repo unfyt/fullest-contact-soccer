@@ -72,7 +72,7 @@ try {
 
   // Every effect the sim can ask for, from both cameras
   const EVENTS = [...['haymaker', 'ko', 'trip', 'tackle', 'cannon', 'head', 'body', 'leg', 'goal'].map(kind => ({ type: 'hit', kind, victim: 2, by: 0, dx: 0, dz: -1, power: 9 })), ...['pass', 'shot', 'strike', 'cannon', 'header'].map(kind => ({ type: 'kick', kind, by: 0, c: 0.6, dx: 0, dz: -1 })),
-    ...['call', 'item', 'empty', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'ping', 'spark', 'whistle', 'up', 'tell', 'touch', 'drop'].map(type => ({ type, by: 0 })),
+    ...['call', 'item', 'empty', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'step', 'roll', 'ole', 'puffed', 'dropball', 'aim', 'ping', 'spark', 'whistle', 'up', 'tell', 'touch', 'drop'].map(type => ({ type, by: 0 })),
     { type: 'pickup', by: 0, item: 'gun' },     { type: 'shot', by: 0, dx: 0, dz: -1 }, ...['miss', 'head'].map(zone => ({ type: 'aimshot', by: 0, zone, dx: 0, dz: -1, tx: 1, ty: 1, tz: 2 })), ...[-1, 0, 1].map(n => ({ type: 'stun', victim: 0, by: 2, dx: 0, dz: 1, n })), { type: 'round', team: 1 }, { type: 'twist', id: 'ice' }, { type: 'goal', team: 0, by: 0 }, { type: 'goal', team: 1, by: 0, own: true }];
   for (const view of ['top', 'side']) {
     for (const e of EVENTS) await run(`__game.sim.events.push(${JSON.stringify({ x: 1, y: 1, z: 2, ...e })}); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
@@ -85,6 +85,22 @@ try {
   // A real match against bots, drawn for a few seconds
   await click('#go'); await until(`__game.sim.phase === 'play'`, 'kickoff'); const tick = await run(`return __game.sim.tick`); await wait(3000); await shot('match');
   assert(await run(`return __game.sim.tick`) > tick + 30, 'the match should keep running');
+
+  // On a phone: a full push jogs, a push past the rim locks into a sprint, easing off lets go
+  const touch = (type, x) => run(`document.querySelector('#game').dispatchEvent(new PointerEvent('${type}', { pointerId: 7, pointerType: 'touch', clientX: ${x}, clientY: 400, bubbles: true }))`);
+  const speed = async () => { await wait(150); return run(`const i = __game.sim.players[0].input; return Math.hypot(i.x, i.z)`); };
+  await until(`__game.sim.phase === 'play'`, 'play'); await touch('pointerdown', 200); await touch('pointermove', 270); const jog = await speed(); assert(jog > 0.6 && jog < 0.75, `a full push should jog, got ${jog}`);
+  await run(`__game.sim.players[0].wind = 1; __game.sim.players[0].spent = 0`); await touch('pointermove', 292); assert(await run(`return document.querySelector('#stick').classList.contains('run')`), 'pushing further should lock'); await shot('sprint');
+  await touch('pointermove', 250); await wait(50); assert(await run(`return !document.querySelector('#stick').classList.contains('run')`), 'easing off should let go'); await touch('pointerup', 250);
+
+  // Lift and flick, or tap a key twice, to dodge
+  const dodged = () => until(`['step', 'roll'].includes(__game.sim.players[0].act?.kind) || __game.sim.players[0].cdDodge > 0`, 'a dodge');
+  const fresh = () => run(`await new Promise(r => { const t = setInterval(() => { const p = __game.sim.players[0]; if (__game.sim.phase === 'play' && p.state === 'up' && !p.cdDodge && !p.slow) { clearInterval(t); r(); } }, 5); }); Object.assign(__game.sim.players[0], { wind: 1, spent: 0, limp: 0 })`);
+  await fresh(); await run(`const g = document.querySelector('#game'), f = (t, x) => g.dispatchEvent(new PointerEvent(t, { pointerId: 8, pointerType: 'touch', clientX: x, clientY: 400, bubbles: true })); f('pointerdown', 200); f('pointermove', 240); f('pointerup', 240); f('pointerdown', 200); f('pointermove', 230)`); await dodged(); await touch('pointerup', 230); await run(`document.querySelector('#game').dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, bubbles: true }))`);
+  await fresh(); await run(`for (const t of ['keydown', 'keyup', 'keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code: 'KeyA', bubbles: true }))`); await dodged();
+
+  await fresh(); await run(`const p = __game.sim.players[0]; p.ran = 0.4; for (const t of ['keydown', 'keyup', 'keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code: 'KeyD', bubbles: true })); await new Promise(r => { const t = setInterval(() => { if (p.act?.kind === 'roll' && p.act.t < 0.27) { clearInterval(t); r(); } }, 4); setTimeout(r, 1500); })`); await shot('roll');
+  await run(`const s = __game.sim; s.owner = null; s.ball.setTranslation({ x: 0, y: 0.5, z: -15 }, true); s.players[0].body.setTranslation({ x: 0, y: 0.9, z: 14 }, true); s.players[0].wind = 0.4`); await until(`!document.querySelector('#ballArrow').hidden`, 'the arrow'); await shot('arrow');
 
   // Lose a round, pick a twist, then see every twist at once
   await run(`const s = __game.sim; s.score = [0, 3]; s.first = 0; s.phase = 'goal'; s.timer = 0; s.players[2].hp = 40; s.players[0].hp = 70`); await until(`!document.querySelector('#pick').hidden`, 'the twist cards'); await wait(1200); await shot('pick'); await phone(true); await wait(900); await shot('pick-phone'); await phone(false);

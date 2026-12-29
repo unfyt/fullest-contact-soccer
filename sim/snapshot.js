@@ -6,10 +6,10 @@ import { TWIST_IDS } from './twists.js';
 
 export function createSnapshot(sim, { at, applyTwists }) {
   const { players, ball } = sim;
-  const STATES = ['up', 'down', 'stun', 'aim', 'act'], ACTS = ['windup', 'dive', 'punch'], PHASES = ['ready', 'play', 'goal', 'over', 'pick'], GAITS = [null, 'still', 'jog', 'sprint'], BTN = ['kick', 'fire'];
+  const STATES = ['up', 'down', 'stun', 'aim', 'act'], ACTS = ['windup', 'dive', 'punch', 'step', 'roll'], PHASES = ['ready', 'play', 'goal', 'over', 'pick'], GAITS = [null, 'still', 'jog', 'sprint'], BTN = ['kick', 'fire', 'dodge'];
   const n2 = v => Math.round(v * 100) / 100, n3 = v => Math.round(v * 1000) / 1000, v3 = v => [n3(v.x), n3(v.y), n3(v.z)], xyz = a => ({ x: a[0], y: a[1], z: a[2] });
   const mask = set => { let m = 0; if (set) for (const p of set) m |= 1 << p.id; return m; }, unmask = m => new Set(players.filter(p => m >> p.id & 1));
-  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT'];
+  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran'];
 
   function save() {
     const H = sim.hot;
@@ -20,18 +20,18 @@ export function createSnapshot(sim, { at, applyTwists }) {
       [...v3(ball.translation()), ...v3(ball.linvel()), ...v3(ball.angvel())],
       players.map(p => {
         const q = p.body.rotation(), A = p.act, M = p.aim, L = p.launch, inp = p.input;
-        return [STATES.indexOf(p.state), p.human * 1 | !!p.was.kick * 4 | !!p.was.fire * 8 | !!inp.kick * 16 | !!inp.fire * 32 | ITEM_IDS.indexOf(p.item) + 1 << 6, GAITS.indexOf(p.force), p.ammo, p.aims, n2(inp.x), n2(inp.z), n3(wrap(p.face)), n3(p.sprint),
+        return [STATES.indexOf(p.state), p.human * 1 | !!p.was.dodge * 2 | !!p.was.kick * 4 | !!p.was.fire * 8 | !!inp.kick * 16 | !!inp.fire * 32 | !!inp.dodge * 64 | ITEM_IDS.indexOf(p.item) + 1 << 7, GAITS.indexOf(p.force), p.ammo, p.aims, n2(inp.x), n2(inp.z), n3(wrap(p.face)), n3(p.sprint),
           v3(at(p)), v3(p.body.linvel()), TIMERS.map(k => n3(p[k])), p.buf ? [BTN.indexOf(p.buf.b), n2(p.buf.t)] : 0,
           p.state === 'down' ? [n3(q.x), n3(q.y), n3(q.z), n3(q.w), ...v3(p.body.angvel())] : 0,
-          A ? [ACTS.indexOf(A.kind), n3(A.t), A.dur, !!A.landed * 1 | !!A.header * 2, mask(A.hits), A.n] : 0,
+          A ? [ACTS.indexOf(A.kind), n3(A.t), A.dur, !!A.landed * 1 | !!A.header * 2, mask(A.hits), n3(A.n)] : 0,
           M ? [M.v ? M.v.id : -1, n3(M.t), n3(M.a), n3(M.b), n3(M.u), n3(M.h)] : 0,
           L ? [...v3(L.lin), ...v3(L.ang)] : 0, STATS.map(k => p.stats[k])];
-      }), sim.rounds, sim.twists.map(id => TWIST_IDS.indexOf(id)), sim.choices.map(id => TWIST_IDS.indexOf(id))];
+      }), sim.rounds, sim.twists.map(id => TWIST_IDS.indexOf(id)), sim.choices.map(id => TWIST_IDS.indexOf(id)), n2(sim.idle)];
   }
   function load(a) {
     const by = i => players[i] || null;
     sim.tick = a[0]; sim.phase = PHASES[a[1]]; sim.timer = a[2]; sim.score = [a[3], a[4]]; sim.owner = by(a[5]); sim.lastTouch = by(a[6]); sim.rng = a[7]; sim.first = a[8]; sim.itemT = a[9]; sim.itemId = a[10];
-    sim.rounds = [...a[16]]; sim.twists = a[17].map(i => TWIST_IDS[i]); sim.choices = a[18].map(i => TWIST_IDS[i]); applyTwists();
+    sim.rounds = [...a[16]]; sim.twists = a[17].map(i => TWIST_IDS[i]); sim.choices = a[18].map(i => TWIST_IDS[i]); sim.idle = a[19]; applyTwists();
     sim.hot = a[11] ? { by: by(a[11][0]), t: a[11][1], age: a[11][2], hit: unmask(a[11][3]) } : null;
     sim.shots = a[12].map(s => ({ x: s[0], y: 1.05, z: s[1], dx: s[2], dz: s[3], life: s[4], by: by(s[5]) }));
     sim.items = a[13].map(i => ({ id: i[0], x: i[1], z: i[2], ammo: i[3], t: i[4], sx: i[5], sy: i[6], sz: i[7], kind: ITEM_IDS[i[8]] }));
@@ -39,8 +39,8 @@ export function createSnapshot(sim, { at, applyTwists }) {
     players.forEach((p, i) => {
       const d = a[15][i], f = d[1], down = d[0] === 1, q = d[13];
       if (down !== (p.state === 'down')) { p.body.lockRotations(!down, true); p.col.setFriction(down ? 0.7 : 0); }
-      p.state = STATES[d[0]]; p.human = !!(f & 1); p.item = ITEM_IDS[(f >> 6) - 1] || null; p.was = { kick: !!(f & 4), fire: !!(f & 8) }; p.force = GAITS[d[2]]; p.ammo = d[3]; p.aims = d[4];
-      p.input = { x: d[5], z: d[6], kick: !!(f & 16), fire: !!(f & 32) }; p.face = d[7]; p.sprint = d[8];
+      p.state = STATES[d[0]]; p.human = !!(f & 1); p.item = ITEM_IDS[(f >> 7) - 1] || null; p.was = { kick: !!(f & 4), fire: !!(f & 8), dodge: !!(f & 2) }; p.force = GAITS[d[2]]; p.ammo = d[3]; p.aims = d[4];
+      p.input = { x: d[5], z: d[6], kick: !!(f & 16), fire: !!(f & 32), dodge: !!(f & 64) }; p.face = d[7]; p.sprint = d[8];
       p.body.setTranslation(xyz(d[9]), true); p.body.setLinvel(xyz(d[10]), true); TIMERS.forEach((k, j) => { p[k] = d[11][j]; });
       p.buf = d[12] ? { b: BTN[d[12][0]], t: d[12][1] } : null;
       p.body.setRotation(q ? { x: q[0], y: q[1], z: q[2], w: q[3] } : { x: 0, y: 0, z: 0, w: 1 }, true); p.body.setAngvel(q ? xyz(q.slice(4)) : { x: 0, y: 0, z: 0 }, true);

@@ -20,9 +20,9 @@ Every feature should make that moment happen more often, land harder, or be funn
 
 **Your friends are the content.** The best thing on the pitch is someone you know getting flattened. Joining takes a link, on whatever phone they have, even mid-match. Bots fill the gaps.
 
-**You got got, and you saw it coming.** Every big hit can be read and answered: the "!" over a bot, the laser on your chest, the cannon's wind-up, the wide turn of a sprinter. Losing should feel like your fault, or your friend's. Never the dice's.
+**You got got, and you saw it coming.** Every big hit can be read and answered: the "!" over a bot, the laser on your chest, the cannon's wind-up, the wide turn of a sprinter. And you can always try to dodge it. Losing should feel like your fault, or your friend's. Never the dice's.
 
-**Power costs something.** Sprinting turns wide and falls harder. Aiming roots you to the spot. Swinging at nothing slows you down, and doing it three times in a row puts you on the floor. The gun makes you the target. The strongest option is always the one that can embarrass you.
+**Power costs something.** Sprinting is a decision: you push for it, it burns your breath, and it turns wide and falls harder. Aiming roots you to the spot. Swinging at nothing slows you down, and doing it three times in a row puts you on the floor. The gun makes you the target. The strongest option is always the one that can embarrass you.
 
 **Down, not out.** Nobody is eliminated and nobody watches. Run out of health and you're on the floor for a couple of seconds, then back in it at full.
 
@@ -38,6 +38,10 @@ Every feature should make that moment happen more often, land harder, or be funn
 - Sounds are thumps, whooshes and toy pops.
 - The words are short and deadpan: BONK, OOF, MY LEG. The game never explains its own joke.
 
+## What goes on the screen
+
+As little as possible. Before adding an indicator, put the information on something that's already there: breath is in your ring, health floats over whoever is hurt, and one arrow points at whatever matters most.
+
 ## Before adding something
 
 1. Does it make people laugh, or want revenge?
@@ -50,7 +54,7 @@ A new item gets one more: is it a new way to get into trouble, or just a stronge
 
 ## What this isn't
 
-- A soccer simulation. No offside, fouls, stamina bars or formations.
+- A soccer simulation. No offside, fouls or formations. You do run out of breath, but it lives in the ring at your feet, not in a bar.
 - A fighting game. One short combo on one button. No move list, no inputs to learn.
 - A shooter. The gun is a joke with six bullets, and the ball still decides the match.
 - A grind. No levels, currency or daily anything. Every hat can be won in a single night.

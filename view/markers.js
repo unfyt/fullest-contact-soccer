@@ -6,8 +6,10 @@ import { KIT } from './items.js';
 import { ballMesh, chars } from './characters.js';
 import { burst, line } from './particles.js';
 
-const ring = mesh(new T.RingGeometry(0.62, 0.8, 24), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), 0, 0.03, 0, scene, false);
+// Your ring is also your breath: it empties as you sprint
+const SEGS = 48, ring = mesh(new T.RingGeometry(0.62, 0.8, SEGS), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), 0, 0.03, 0, scene, false);
 ring.rotation.x = -Math.PI / 2;
+const track = mesh(new T.RingGeometry(0.62, 0.8, 24), new T.MeshBasicMaterial({ color: 0x16204f, transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.025, 0, scene, false); track.rotation.x = -Math.PI / 2;
 const pointer = mesh(new T.CircleGeometry(0.28, 3), ring.material, 0, 0.03, 0, scene, false);
 
 const drops = Array.from({ length: 4 }, () => {
@@ -35,8 +37,9 @@ export function updateMarkers(dt) {
   updateBars();
   const me = chars[app.meId], pm = me.p;
   pellets.forEach((m, i) => { const s = sim.shots[i]; m.visible = !!s; if (s) { m.position.set(s.x, s.y, s.z); m.rotation.y = Math.atan2(s.dx, s.dz); } });
-  ring.visible = app.playing && pm.state !== 'down'; pointer.visible = ring.visible; ring.material.color.set(pm.sprint > 0.5 ? 0xffce1f : 0xffffff);
-  ring.position.set(me.root.position.x, 0.03, me.root.position.z); ring.scale.setScalar(1 + pm.sprint * 0.3);
+  ring.visible = app.playing && pm.state !== 'down'; pointer.visible = track.visible = ring.visible; ring.material.color.set(pm.spent ? 0xff2e4d : pm.sprint > 0.5 ? 0xffce1f : 0xffffff);
+  ring.geometry.setDrawRange(0, Math.ceil(pm.wind * SEGS) * 6);
+  ring.position.set(me.root.position.x, 0.03, me.root.position.z); ring.scale.setScalar(1 + pm.sprint * 0.3); track.position.set(ring.position.x, 0.025, ring.position.z); track.scale.copy(ring.scale);
   pointer.position.set(ring.position.x + Math.sin(me.face) * (1.15 + pm.sprint * 0.8), 0.035, ring.position.z + Math.cos(me.face) * (1.15 + pm.sprint * 0.8)); pointer.rotation.set(-Math.PI / 2, 0, me.face - Math.PI / 2);
   if (sim.hot && dt) burst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, 2, [0xffce1f, 0xf0653f], 1, 0.26, 0.35);
   mark.visible = false;

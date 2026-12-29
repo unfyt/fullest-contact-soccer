@@ -11,7 +11,7 @@ import { release } from './input.js';
 import { showEvent } from './events.js';
 import { wake } from './sound.js';
 
-const DEFS = [['speed', 'Run speed', 5, 13, 0.5], ['sprint', 'Sprint boost', 1.1, 2.2, 0.05], ['shove', 'Hit power', 6, 30, 1], ['down', 'Time on the floor', 0.4, 3, 0.1], ['sway', 'Crosshair speed', 0.4, 2, 0.1], ['shake', 'Camera shake', 0, 2, 0.1], ['bots', 'Bot skill', 0.4, 2, 0.1]];
+const DEFS = [['speed', 'Run speed', 5, 13, 0.5], ['sprint', 'Sprint boost', 1.1, 2.2, 0.05], ['stamina', 'Sprint seconds', 1, 6, 0.2], ['shove', 'Hit power', 6, 30, 1], ['down', 'Time on the floor', 0.4, 3, 0.1], ['sway', 'Crosshair speed', 0.4, 2, 0.1], ['shake', 'Camera shake', 0, 2, 0.1], ['bots', 'Bot skill', 0.4, 2, 0.1]];
 $('sliders').innerHTML = DEFS.map(([k, n, a, b, s]) => `<label for="t-${k}">${n}<output id="o-${k}"></output><input type="range" id="t-${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
 const syncTune = () => { if (app.net?.role !== 'guest') for (const k of RULES) sim.tune[k] = tune[k]; };
 const showTune = () => DEFS.forEach(([k]) => { $('t-' + k).value = tune[k]; $('o-' + k).textContent = +(+tune[k]).toFixed(2); });
@@ -27,13 +27,13 @@ $('flash').onclick = () => { app.flash = !app.flash; store.set('fcs-flash', app.
 $('view').onclick = () => { app.view = app.view === 'side' ? 'top' : 'side'; store.set('fcs-view', app.view); showOpts(); };
 const GUIDE = [
   ['Standing', 'Stick at rest', 'Cannon. A slow wind-up, then a shot that flattens anyone in its way.', 'Punch. With the gun: hold to aim, let go to shoot. You can\'t move while aiming.'],
-  ['Jogging', 'Stick inside the dashed ring', 'Pass. Close to goal and facing it, you shoot instead.', 'Punch. With the gun: a hip shot that staggers them and knocks the ball loose.'],
-  ['Sprinting', 'Stick at the rim, or Shift', 'Strike. A hard shot on the run.', 'Flying tackle. Near a loose ball, it\'s a diving header.'],
+  ['Jogging', 'Stick anywhere in the circle', 'Pass. Close to goal and facing it, you shoot instead.', 'Punch. With the gun: a hip shot that staggers them and knocks the ball loose.'],
+  ['Sprinting', 'Push past the rim until it clicks, or hold Shift', 'Strike. A hard shot on the run.', 'Flying tackle. Near a loose ball, it\'s a diving header.'],
 ];
 const HITS = [['Head', 'Straight knockout, whatever health they had'], ['Body', 'Sent flying, ball pops loose'], ['Leg', 'Faceplant, then a limp and no sprinting for five seconds']];
 $('list').innerHTML = GUIDE.map(([h, w, k, f]) => `<section><h3>${h}</h3><p>${w}</p><dl><dt>Kick</dt><dd>${k}</dd><dt>Fire</dt><dd>${f}</dd></dl></section>`).join('')
   + Object.values(KIT).map(k => `<section><h3>${k.help[0]}</h3><p>${k.help[1]}</p></section>`).join('')
-  + `<section><h3>Punch, punch, haymaker</h3><p>Land a punch and tap again for the next. The first two stagger, the third floors them. Swing at nothing and you slow down. Do it three times in a row and you fall over.</p></section><section><h3>Health</h3><p>Every hit takes some. Run out and you're down for a long time, then back at full. Stay out of trouble for three seconds and it starts to heal.</p></section><section><h3>House rules</h3><p>First to three goals takes the round, and whoever lost it picks a new rule that stays all night. First to three rounds wins.</p></section><section><h3>Where you shoot them</h3><dl>${HITS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section><section><h3>Sprinting costs you</h3><p>You turn wide, your touches run loose enough to steal, and hits land harder. Without the ball, tap Kick to call for a pass.</p></section><br>`;
+  + `<section><h3>Punch, punch, haymaker</h3><p>Land a punch and tap again for the next. The first two stagger, the third floors them. Swing at nothing and you slow down. Do it three times in a row and you fall over.</p></section><section><h3>Dodge</h3><p>Tap a direction twice, or lift your thumb and flick. Hits go straight through you for a moment. Out of a sprint, it's a roll. It costs breath, so you can't do it forever.</p></section><section><h3>Health</h3><p>Every hit takes some. Run out and you're down for a long time, then back at full. Stay out of trouble for three seconds and it starts to heal.</p></section><section><h3>House rules</h3><p>First to three goals takes the round, and whoever lost it picks a new rule that stays all night. First to three rounds wins.</p></section><section><h3>Where you shoot them</h3><dl>${HITS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section><section><h3>Sprinting costs you</h3><p>The ring at your feet is your breath. Empty it and you can't sprint again until you ease off and get some back. Tackles use it too. You also turn wide, your touches run loose enough to steal, and hits land harder. Without the ball, tap Kick to call for a pass.</p></section><br>`;
 let resume = null;
 const show = id => { for (const k of ['home', 'party', 'lobby']) $(k).hidden = k !== id; $('menu').hidden = !id; };
 function enter() { wake(); clearAwards(); show(null); $('hud').hidden = false; app.playing = true; showScore(); banner('', '', 0); document.activeElement?.blur(); }

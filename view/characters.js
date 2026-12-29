@@ -79,7 +79,7 @@ export function animateChar(c, a, dt) {
   if (down) { c.root.quaternion.slerpQuaternions(c.q0, c.q1, a); c.up = 0; }
   else { c.up = Math.min(1, c.up + dt * 5); c.root.quaternion.slerp(c.q1, c.up * c.up); }
   c.face += Math.atan2(Math.sin(p.face - c.face), Math.cos(p.face - c.face)) * Math.min(1, dt * 18);
-  c.body.rotation.y = c.face;
+  c.body.rotation.y = c.face + (A === 'step' && sim.owner === p ? (1 - p.act.t / p.act.dur) * Math.PI * 2 : 0);      // with the ball, a step is a full spin
   for (const k of c.kit) k.held.visible = k.worn.visible = p.item === k.id;
   if (!c.hatFly) c.hat.visible = !p.item;
   c.err.multiplyScalar(Math.exp(-dt * 11)); c.root.position.add(c.err);      // online: glide out any correction from the host
@@ -89,7 +89,7 @@ export function animateChar(c, a, dt) {
   const hit = p.stop > 0;                              // frozen on impact: the victim squashes and rattles
   c.root.scale.set(1 + (hit && down ? 0.22 : 0), 1 - (hit && down ? 0.2 : 0), 1 + (hit && down ? 0.22 : 0));
   if (hit && down) { c.root.position.x += rand(-0.1, 0.1); c.root.position.z += rand(-0.1, 0.1); }
-  ease(c.body, 'x', A === 'dive' ? 1.45 : 0);
+  if (A === 'roll') c.body.rotation.x = (1 - p.act.t / p.act.dur) * Math.PI * 2; else { if (c.body.rotation.x > Math.PI) c.body.rotation.x -= Math.PI * 2; ease(c.body, 'x', A === 'dive' ? 1.45 : 0); }
   if (down) { flop(c, hit ? 0 : dt); hatStep(c, dt); }
   else {
     if (c.rag) c.rag = null;
@@ -97,6 +97,8 @@ export function animateChar(c, a, dt) {
     for (const m of [...c.arms, ...c.legs]) ease(m, 'y', 0); if (A !== 'punch') ease(c.top, 'y', 0);
     if (p.state === 'stun') { ease(c.top, 'x', -0.4); ease(c.top, 'z', Math.sin(app.time * 26) * 0.4); [aL, aR].forEach((m, i) => { ease(m, 'x', 0.6); ease(m, 'z', i ? 1.1 : -1.1); }); }
     else if (p.state === 'aim') { ease(aL, 'x', -1.57); ease(aL, 'z', 0.1); ease(aR, 'x', -1.2); ease(aR, 'z', -0.5); ease(lL, 'x', -0.45); ease(lR, 'x', 0.45); ease(c.top, 'x', 0.08); ease(c.top, 'z', 0); }
+    else if (A === 'roll') { for (const m of c.arms) ease(m, 'x', -1.9); for (const m of c.legs) ease(m, 'x', -1.8); ease(c.top, 'x', 0.9); c.root.position.y -= Math.sin(p.act.t / p.act.dur * Math.PI) * 0.3; }
+    else if (A === 'step') { const s = Math.sin(p.act.n - p.face); ease(c.top, 'z', s * -0.5); ease(aL, 'z', -1); ease(aR, 'z', 1); ease(lL, 'z', s * 0.5); ease(lR, 'z', s * 0.5); }
     else if (A === 'dive') { ease(aL, 'x', -2.9); ease(aR, 'x', -2.9); ease(aL, 'z', 0); ease(aR, 'z', 0); ease(lL, 'x', 0.3); ease(lR, 'x', 0.1); ease(c.top, 'x', 0); }
     else if (A === 'punch') { const n = p.act.n; ease(aL, 'x', n === 1 ? 0.7 : n ? -2.5 : -1.65); ease(aR, 'x', n === 0 ? 0.7 : n === 2 ? -2.5 : -1.65); ease(aL, 'z', 0.2); ease(aR, 'z', -0.2); ease(c.top, 'y', n === 2 ? 0 : n ? 0.5 : -0.5); ease(lL, 'x', 0.9); ease(lR, 'x', -0.6); ease(c.top, 'x', 0.55); }
     else if (A === 'windup') { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(aL, 'x', -1.4); ease(aR, 'x', 1.3); ease(c.top, 'x', -0.55); c.root.position.x += rand(-0.03, 0.03); }

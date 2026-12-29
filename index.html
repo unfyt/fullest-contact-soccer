@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 #banner.on{opacity:1;transform:none;transition:transform .18s cubic-bezier(.2,2,.5,1)}
 #ballArrow{position:absolute;left:0;top:0;width:0;height:0;border:13px solid transparent;border-left:22px solid var(--cream);border-right:0;margin:-13px 0 0 -11px;filter:drop-shadow(0 0 2px var(--ink));pointer-events:none}
 #stick{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;left:92px;top:calc(100% - 104px);border-radius:50%;background:#16204f40;border:4px solid #fff4dc90;pointer-events:none}
-#stick::before{content:'';position:absolute;inset:16px;border-radius:50%;border:2px dashed #fff4dc80}#stick.run{border-color:var(--yellow);background:#ffce1f55}
+#stick::before{content:'';position:absolute;inset:-22px;border-radius:50%;border:2px dashed #fff4dc80}#stick.run{border-color:var(--yellow);background:#ffce1f55}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--cream)}#stick.run #knob{background:var(--yellow)}
 #pad{position:absolute;right:10px;bottom:16px;width:222px;height:184px;pointer-events:none}
 .act{position:absolute;width:116px;height:116px;border-radius:50%;padding:0 12px;touch-action:none;pointer-events:auto;font:700 17px/1.05 Barlow,system-ui,sans-serif;--c:1;background:radial-gradient(closest-side,var(--f) 87%,transparent 88%),conic-gradient(var(--cream) calc(var(--c)*1turn),#16204f66 0)}
@@ -81,7 +81,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 <section id="menu"><div>
   <div id="home">
     <h1 id="title">Full contact soccer</h1>
-    <p id="blurb">Two buttons, and what they do depends on how fast you're going. Push the stick to the edge to sprint. Land a punch and keep tapping. Lose a round and you get to change the rules.</p>
+    <p id="blurb">Two buttons, and what they do depends on how fast you're going. Push the stick past the edge until it clicks to sprint, but you only have so much breath. Land a punch and keep tapping. Lose a round and you get to change the rules.</p>
     <div class="awards"></div>
     <button id="friends" disabled>Play with friends</button>
     <button id="go" disabled>Loading graphics</button>

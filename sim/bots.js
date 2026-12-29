@@ -8,15 +8,19 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
 
   function think(p) {
     const me = at(p), b = ball.translation(), bv = ball.linvel(), a = attack(p.team), own = sim.owner, skill = tune.bots, mate = mateOf(p);
-    const inp = p.input = { x: 0, z: 0, kick: false, fire: false };
+    const inp = p.input = { x: 0, z: 0, kick: false, fire: false, dodge: false };
     p.force = null;
     if (p.recv && (p.recv.t -= STEP) <= 0) p.recv = null;
     if (p.state === 'aim') { inp.fire = p.aim.t < p.aimFor; return; }
     if (p.state !== 'up') return;
-    const to = (x, z, run = false, stop = 0.4) => { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), m = run ? 1 : JOG; if (d > stop) { inp.x = dx / d * m; inp.z = dz / d * m; } };
+    const to = (x, z, run = false, stop = 0.4) => { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), m = run && !p.spent && (p.wind > 0.3 || p.sprint > 0) ? 1 : JOG; if (d > stop) { inp.x = dx / d * m; inp.z = dz / d * m; } };
     if (sim.practice && p.team !== 0) { to(p.home.x, p.home.z, false, 0.5); if (own === p) pass(p); return; }
     const distTo = v => flat(at(v), me);
     const foes = players.filter(v => v.team !== p.team && v.state !== 'down').sort((u, v) => distTo(u) - distTo(v)), f = foes[0];
+
+    // See it coming, sometimes: slip sideways out of a tackle or a punch
+    const trouble = foes.find(v => v.act && (v.act.kind === 'dive' || v.act.kind === 'punch') && distTo(v) < (v.act.kind === 'dive' ? 5 : 2.5) && Math.abs(wrap(angTo(v, p) - v.face)) < 0.5);
+    if (trouble && p.cdDodge <= 0 && !p.spent && Math.random() < 0.035 * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); inp.dodge = true; return; }
 
     // Bots show their hand before they swing
     if (p.tell > 0 && !p.plan) p.tell = 0;

@@ -8,7 +8,7 @@ Read `SOUL.md` before designing anything new. It says what the game is trying to
 
 No build step. Plain ES modules, served as static files. Three.js and Rapier load from jsDelivr, with versions pinned in the import map in `index.html`.
 
-**The rules** (`sim.js` and `sim/`): **no DOM and no Three.js**, because they also run in Node for tests. The linter enforces this. Everyone, human or bot, is driven by the same input: `{x, z, kick, fire}`. Stick length sets the speed (`JOG` is a full jog, 1 is a sprint).
+**The rules** (`sim.js` and `sim/`): **no DOM and no Three.js**, because they also run in Node for tests. The linter enforces this. Everyone, human or bot, is driven by the same input: `{x, z, kick, fire, dodge}`. Stick length sets the speed (`JOG` is a full jog, 1 is a sprint).
 
 - `sim.js`: the arena, moves, hits, ball and match flow. Start here.
 - `sim/rules.js`: shared numbers and small maths.
@@ -56,6 +56,10 @@ The online test runs in real time, so don't run it alongside the browser test. A
 - **Two buttons, three speeds.** An earlier version had four buttons with a different move for each stick direction (about 20 moves). It was confusing and the moves felt the same. Don't grow the move list; make moves hit harder instead.
 - **Items, not fixed characters.** Everyone is the same default player. A dropped item changes the Fire moves and the model. Kick never changes. The gun (cowboy hat and pistol, six shots) is the only item so far. You lose it by running out, or by being floored, which knocks it loose for anyone.
 - **Punch, punch, haymaker.** Fire without an item. The first two stagger and only the third floors, so a fight takes commitment. Each landed punch opens a 0.6 second window for the next. Three misses in a row trips you: one rule covers both missing and spamming.
+- **Sprinting is deliberate and runs out.** People held sprint all the time, so Fire was always a tackle and combos never happened. On touch, the whole circle is a jog, and you push past the rim to a dashed ring to lock a sprint. About 2 seconds of breath (`stamina`), and once empty you must ease off before sprinting again. A combo never turns into a tackle, even with the stick at full.
+- **Dodge is a double tap, not a button.** Same direction key twice, or lift and flick on touch. A step, or a roll if you were just sprinting (`ran` keeps that true through the tap). Hits pass through you early on, which counts as a miss for them. It costs breath and has a cooldown.
+- **One arrow for everything off screen**: a threat (red), then the ball, then a teammate when you have the ball. Measured on a phone in portrait: teammate off screen 25% of the time, nearest opponent 6%, ball almost never. Not worth a minimap.
+- **Drop ball.** If the ball sits still for 4 seconds with no person holding it, it pops back into play. Added after one unexplained stuck ball in a test, never reproduced.
 - **Health makes hits add up.** Two full combos, or a tackle and a combo, is a knockout: the long knockdown, then back at full. It heals after 3 seconds without a hit, and carries over between goals. Numbers are in `DAMAGE` in `sim/rules.js`.
 - **A night is first to 3 rounds, a round is first to 3 goals.** Before this, matches lasted about 84 seconds and nothing carried over, so it got old in five minutes. The losing team picks one of three twists, and twists stay all night.
 - **Looks are cosmetic and saved in the browser** (`localStorage`, not an account) with a checksum. Edited saves unlock the secret Hackerman look. It's a joke, not security: don't ever put anything that matters behind it.

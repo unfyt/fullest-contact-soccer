@@ -5,7 +5,7 @@
 // each one carries the full current state, so only the newest matters.
 import { STEP } from './sim.js';
 
-const ROOM = 'match2-';      // change the number when messages or saves change shape, so old and new versions never meet
+const ROOM = 'match3-';      // change the number when messages or saves change shape, so old and new versions never meet
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');
@@ -37,7 +37,7 @@ async function directTransport(code, on) {
 }
 
 // Sounds and effects a guest plays at once for their own actions, instead of waiting to hear back
-const OWN = new Set(['kick', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'hit', 'stun']);
+const OWN = new Set(['kick', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'puffed', 'step', 'roll', 'hit', 'stun']);
 const QUIET = new Set(['touch', 'up', 'tell', 'spark']);
 
 export async function createSession({ sim, code, hosting, nick, look = () => '', tune, hooks }) {
@@ -86,7 +86,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
     sim.events.length = 0; hooks.after();
   }
 
-  const pack = i => [Math.round(i.x * 100) / 100, Math.round(i.z * 100) / 100, (i.kick ? 1 : 0) | (i.fire ? 2 : 0) | (i.vote || 0) << 2], unpack = v => ({ x: +v[0] || 0, z: +v[1] || 0, kick: !!(v[2] & 1), fire: !!(v[2] & 2), vote: v[2] >> 2 & 3 });
+  const pack = i => [Math.round(i.x * 100) / 100, Math.round(i.z * 100) / 100, (i.kick ? 1 : 0) | (i.fire ? 2 : 0) | (i.vote || 0) << 2 | (i.dodge ? 16 : 0)], unpack = v => ({ x: +v[0] || 0, z: +v[1] || 0, kick: !!(v[2] & 1), fire: !!(v[2] & 2), vote: v[2] >> 2 & 3, dodge: !!(v[2] & 16) });
 
   // One physics tick. Returns the effects to show.
   function step(input) {
@@ -97,9 +97,9 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
         if (id === S.me) p.input = input;
         else if (p.human) {
           const r = peers.get(id);
-          while (r.q.length > 6) { const a = r.q.shift(); r.q[0][1] = [r.q[0][1][0], r.q[0][1][1], r.q[0][1][2] | a[1][2] & 3]; }     // fell behind: catch up without losing a press
+          while (r.q.length > 6) { const a = r.q.shift(); r.q[0][1] = [r.q[0][1][0], r.q[0][1][1], r.q[0][1][2] | a[1][2] & 19]; }     // fell behind: catch up without losing a press
           r.low = Math.min(r.low ?? 9, r.q.length);                 // a queue that never empties is pure lag: trim it
-          if (++r.count >= 45) { if (r.low > 2) { const a = r.q.shift(); r.q[0][1] = [r.q[0][1][0], r.q[0][1][1], r.q[0][1][2] | a[1][2] & 3]; } r.low = 9; r.count = 0; }
+          if (++r.count >= 45) { if (r.low > 2) { const a = r.q.shift(); r.q[0][1] = [r.q[0][1][0], r.q[0][1][1], r.q[0][1][2] | a[1][2] & 19]; } r.low = 9; r.count = 0; }
           if (r.q.length) { const [n, v] = r.q.shift(); r.ack = n; r.last = unpack(v); }
           p.input = r.last ? { ...r.last } : { x: 0, z: 0 };
         }

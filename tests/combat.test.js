@@ -36,6 +36,33 @@ const mash = i => i % 8 < 3;
   const { me, foe, seen, run } = duel(); foe.body.setTranslation({ x: -9, y: 0.9, z: 10 }, true); run(20, i => i < 3); assert(me.slow > 0.2 && me.missT > 0, 'a miss should slow you'); run(200, mash);
   assert(seen.some(e => e.type === 'hit' && e.kind === 'trip' && e.victim === 0), 'three misses in a row should trip you'); assert(me.stats.tripped > 0);
 }
+{ // Holding the stick at full during a combo still gives a combo, not a tackle
+  const { s, me, foe, seen } = duel(3.2); for (let i = 0; i < 90 && !seen.some(e => e.type === 'hit'); i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input = { x: 0, z: seen.some(e => e.type === 'stun') ? -1 : -0.7, fire: mash(i) }; s.step(); seen.push(...s.events.splice(0)); }
+  assert(!seen.some(e => e.type === 'dive'), 'a combo should not turn into a tackle'); assert.equal(seen.find(e => e.type === 'hit')?.kind, 'haymaker'); assert.equal(foe.state, 'down');
+}
+{ // Sprinting runs out, and holding on doesn't bring it back
+  const { s, me } = duel(); let far = 0; const go = (z, ticks) => { for (let i = 0; i < ticks; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.x = z * (me.body.translation().x > 6 ? (far = -1) : me.body.translation().x < -6 ? (far = 1) : far || (far = 1)); s.step(); } };
+  s.players[2].body.setTranslation({ x: 0, y: 0.9, z: -14 }, true); const left = () => { me.body.setTranslation({ x: -8, y: 0.9, z: 4 }, true); far = 1; };
+  left(); go(1, 45); assert(me.sprint > 0.5 && me.wind < 0.8, 'sprinting should use breath');
+  go(1, 400); assert(me.spent && me.sprint === 0, 'you should run out, and stay out while you hold on'); go(0.7, 200); assert(!me.spent, 'easing off should bring it back'); left(); go(1, 45); assert(me.sprint > 0.5);
+}
+{ // Dodging: a step or a roll goes where you point, slips a punch, and costs breath
+  for (const kind of ['step', 'roll']) {
+    const { s, me, foe } = duel(2.2), seen = []; if (kind === 'roll') me.ran = 0.3; foe.face = 0;
+    const tick = (mine, theirs) => { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input = { x: 0, z: 0, ...mine }; foe.input = { x: 0, z: 0, ...theirs }; s.step(); seen.push(...s.events.splice(0)); };
+    const x = me.body.translation().x; tick({ x: 1, dodge: true }, { fire: true }); for (let i = 0; i < 25; i++) tick({}, {});
+    assert(seen.some(e => e.type === kind), `should ${kind}`); assert(me.body.translation().x > x + 1.5, 'it should cover some ground'); assert(me.wind < 1); assert.equal(me.hp, HP, 'the punch should miss'); assert(!seen.some(e => e.type === 'stun'));
+  }
+  { // A real double tap out of a sprint: let go for a fifth of a second, then tap
+    const { s, me, seen, run } = duel(); s.players[2].body.setTranslation({ x: 9, y: 0.9, z: 0 }, true); for (let i = 0; i < 40; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.z = -1; s.step(); }
+    run(12); me.input = { x: -1, z: 0, dodge: true }; s.step(); seen.push(...s.events.splice(0)); assert(seen.some(e => e.type === 'roll'), 'a double tap out of a sprint should roll');
+  }
+  const { s, me, foe } = duel(1.6); foe.face = 0; let ole = false; me.input = { x: 0, z: -1, dodge: true }; foe.input = { x: 0, z: 0, fire: true };      // straight through it
+  for (let i = 0; i < 10; i++) { s.step(); ole ||= s.events.splice(0).some(e => e.type === 'ole' && e.by === 0); } assert(ole, 'slipping a hit should be noticed'); assert.equal(me.hp, HP);
+}
+{ // A ball nobody touches is dropped back in
+  const { s, run, seen } = duel(); s.ball.setTranslation({ x: 9, y: 0.42, z: 0 }, true); s.ball.setLinvel({ x: 0, y: 0, z: 0 }, true); s.players.forEach((p, i) => p.body.setTranslation({ x: -9 + i, y: 0.9, z: 14 }, true)); run(400); assert(seen.some(e => e.type === 'dropball'));
+}
 { // The losers pick a twist, it sticks, and the round starts again
   const { s, run } = duel(); s.score = [ROUND, 0]; s.first = 1; s.phase = 'goal'; s.timer = 0; run(2); assert.equal(s.phase, 'pick'); assert.equal(new Set(s.choices).size, 3); const want = s.choices[1];
   for (let i = 0; i < 60; i++) { for (const p of s.players) p.input = { x: 0, z: 0, vote: p.team === 0 ? 1 : 0 }; s.step(); } assert.equal(s.phase, 'pick', "the winners shouldn't get a say");
@@ -51,4 +78,4 @@ const mash = i => i % 8 < 3;
   }
   assert(worst < 600, 'the ball should not get stuck');
 }
-console.log('combat ok: combo, healing, knockout, whiffs, twists');
+console.log('combat ok: combo, healing, knockout, whiffs, breath, dodges, twists');
