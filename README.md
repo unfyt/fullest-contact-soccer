@@ -1,1 +1,37 @@
 # fullest-contact-soccer
+
+Low-poly, full-contact soccer in the browser. Play bots, or up to 2v2 online with friends. Works on phones and computers.
+
+Two buttons, and what they do depends on how fast you're going:
+
+| | Standing | Jogging | Sprinting |
+|---|---|---|---|
+| **Kick** (J) | Cannon | Pass, or shoot near goal | Strike |
+| **Fire** (K) | Shove. With the gun: hold to aim | Shove. With the gun: hip shot | Flying tackle |
+
+Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick to the rim to sprint.
+
+## Run it
+
+```
+npm start
+```
+
+Then open http://localhost:8000. Any static file server works. Opening `index.html` directly doesn't.
+
+## Test it
+
+```
+npm install
+npm test
+```
+
+## Put it online
+
+It's all static files with no build step. For GitHub Pages: Settings, Pages, then deploy from the `main` branch, `/ (root)`.
+
+Online matches connect browsers directly, so there's no game server. Some mobile and office networks block that. To cover them, add a TURN relay in `config.js`. Everything in that file is public, so use short-lived or restricted credentials.
+
+## Credits
+
+[Three.js](https://threejs.org), [Rapier](https://rapier.rs) and [Trystero](https://github.com/dmotz/trystero) (bundled as `p2p.js`, licence in `LICENSE-trystero.txt`).

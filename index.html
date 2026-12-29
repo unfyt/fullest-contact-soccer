@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Full contact soccer</title>
+<meta name="claude:search" content="A low-poly 3D full-contact soccer game played in the browser on a phone or computer, alone against bots or online with friends, up to 2v2. Two buttons, Kick and Fire, change with your speed: standing, jogging or sprinting. A cowboy hat and pistol drop onto the court as a pickup, with a swaying crosshair for aimed shots at the legs, body or head. Floppy ragdolls and comic impact frames on a coral street court. An arcade sports party game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=Bowlby+One&display=swap">
+<style>
+:root{--cream:#fff4dc;--ink:#16204f;--blue:#2748e0;--yellow:#ffce1f;--coral:#f0653f;--sky:#8fd6ea}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:light;background:var(--sky);color:var(--ink);font:600 16px/1.45 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0;touch-action:none}canvas{display:block;width:100%;height:100%}
+h1,h2,.big{font:400 40px/1.02 'Bowlby One',Impact,sans-serif;margin:0}
+button{font:700 17px/1 Barlow,system-ui,sans-serif;color:var(--ink);border:0;border-radius:14px;min-height:48px;padding:0 20px;background:var(--cream);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+#score{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;font:400 28px/46px 'Bowlby One',Impact,sans-serif;border-radius:12px;overflow:hidden;pointer-events:none}
+#score span{width:54px;text-align:center}#s0{background:var(--blue);color:#fff}#s1{background:var(--yellow)}
+.corner{position:absolute;top:10px;min-height:46px;padding:0 14px;font-size:15px}#tuneBtn{right:10px}#movesBtn{left:10px}
+#banner{position:absolute;inset:22% 0 auto;text-align:center;pointer-events:none;color:var(--cream);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;font-size:clamp(54px,17vw,120px);opacity:0;transform:scale(.4)}
+#banner.on{opacity:1;transform:none;transition:transform .18s cubic-bezier(.2,2,.5,1)}
+#ballArrow{position:absolute;left:0;top:0;width:0;height:0;border:13px solid transparent;border-left:22px solid var(--cream);border-right:0;margin:-13px 0 0 -11px;filter:drop-shadow(0 0 2px var(--ink));pointer-events:none}
+#stick{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;left:92px;top:calc(100% - 104px);border-radius:50%;background:#16204f40;border:4px solid #fff4dc90;pointer-events:none}
+#stick::before{content:'';position:absolute;inset:16px;border-radius:50%;border:2px dashed #fff4dc80}#stick.run{border-color:var(--yellow);background:#ffce1f55}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--cream)}#stick.run #knob{background:var(--yellow)}
+#pad{position:absolute;right:10px;bottom:16px;width:222px;height:184px;pointer-events:none}
+.act{position:absolute;width:116px;height:116px;border-radius:50%;padding:0 12px;touch-action:none;pointer-events:auto;font:700 17px/1.05 Barlow,system-ui,sans-serif;--c:1;background:radial-gradient(closest-side,var(--f) 87%,transparent 88%),conic-gradient(var(--cream) calc(var(--c)*1turn),#16204f66 0)}
+.act b{display:block;font:400 14px/1 'Bowlby One',Impact,sans-serif;margin-bottom:5px;opacity:.75}.act.down{transform:scale(.92)}
+#kick{--f:var(--yellow);right:0;top:0}#fire{--f:#ff8f6b;left:0;bottom:0}#fire.aim{--f:#ff2e4d;color:#fff}
+#scope{position:absolute;left:50%;top:66px;transform:translateX(-50%);border:6px solid var(--ink);outline:4px solid var(--cream);overflow:hidden;pointer-events:none;box-sizing:content-box}
+#scope.zoomed{animation:slam .16s}@keyframes slam{0%{transform:translateX(-50%) scale(1.25)}100%{transform:translateX(-50%)}}
+#cross{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 2px var(--ink),inset 0 0 0 2px var(--ink)}
+#cross::before,#cross::after{content:'';position:absolute;background:#ff2e4d;left:50%;top:50%;width:52px;height:4px;margin:-2px -26px}#cross::after{width:4px;height:52px;margin:-26px -2px}
+#cross.on{border-color:#ff2e4d}#zone{position:absolute;left:0;right:0;bottom:0;padding:5px 0;text-align:center;background:var(--ink);color:var(--cream);font:400 17px/1.1 'Bowlby One',Impact,sans-serif}
+.touch .act i{display:none}.act i{font-style:normal}body:not(.touch) #stick{display:none}
+#menu{position:absolute;inset:auto 0 0;padding:28px 24px max(28px,env(safe-area-inset-bottom));background:#16204ffc;color:var(--cream)}
+#menu>div{max-width:560px;margin:auto}#menu p{margin:10px 0 20px;max-width:46ch}
+#go{width:100%;min-height:52px;background:var(--cream);font:400 21px/1 'Bowlby One',Impact,sans-serif}#go:disabled{opacity:.6}
+.sheet{position:absolute;inset:auto 0 0;background:#fff4dcfc;padding:20px 24px 24px}
+.sheet>div{max-width:560px;margin:auto}.sheet h2{font-size:24px;margin-bottom:10px}
+#tune label{display:grid;grid-template-columns:1fr auto;padding-top:6px}#tune input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--blue);touch-action:pan-x}
+.sheet{max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;z-index:2}
+#list section{margin-bottom:18px}#list h3{font:400 17px/1.2 'Bowlby One',Impact,sans-serif;margin:0 0 2px}#list p{margin:0}#list dl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:5px 10px;margin:8px 0 0}#list dt{color:#4d5480}#list dd{margin:0}#list dd b{font-weight:700}
+.seg{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding-top:10px}.seg button{min-height:44px;background:#e9dcbc;font-size:15px}
+.sheet{padding-bottom:0}.sheet .row{position:sticky;bottom:0;margin:0;padding:12px 0 20px;background:#fff4dc}
+#menu{max-height:100%;overflow-y:auto}#menu h2{font-size:32px}#friends{width:100%;min-height:58px;background:var(--yellow);font:400 21px/1 'Bowlby One',Impact,sans-serif;margin-bottom:10px}#friends:disabled{opacity:.6}
+#menu input{width:100%;height:48px;border:0;border-radius:14px;padding:0 16px;font:700 17px Barlow,system-ui,sans-serif;background:var(--cream);color:var(--ink);-webkit-user-select:text;user-select:text}
+#menu #code{flex:1 1 0;width:0}#menu #join{flex:none}#menu label{display:block;font-size:15px}#menu label input{margin-top:4px}#lobby p,#party p{margin:8px 0 14px;min-height:2.9em}
+#seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#seats button{text-align:start;padding:8px 14px;min-height:56px;overflow:hidden}#seats b{display:block;font-size:16px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#seats small{font-size:13px;font-weight:600}
+#seats .b{background:var(--blue);color:#fff}#seats .y{background:var(--yellow)}#seats .bot{opacity:.55}#seats .you{outline:3px solid var(--cream);outline-offset:-3px}#seats .y.you{outline-color:var(--ink)}
+.main{width:100%;min-height:54px;background:var(--yellow);font:400 19px/1 'Bowlby One',Impact,sans-serif}.main:disabled{opacity:.55}#menu .row .y{background:var(--yellow);color:var(--ink)}
+#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 18px;border-radius:12px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
+.guest #sliders label:not([for=t-shake]),.guest #reset{display:none}#ammo{font-style:normal;position:absolute;right:4px;top:2px;min-width:30px;height:30px;border-radius:15px;background:var(--ink);color:var(--yellow);font:400 16px/30px 'Bowlby One',Impact,sans-serif}#ammo:empty{display:none}
+.row{display:flex;gap:10px;margin-top:12px}.row button{flex:1;background:var(--yellow)}claude-share{flex:1;display:flex}claude-share[hidden]{display:none}.row .alt{background:#e9dcbc}#menu .row button{background:#33407e;color:var(--cream)}
+@media(max-height:480px){#lobby p,#party p{min-height:0}#menu{padding-block:16px}#menu p{margin:6px 0 12px}h1{font-size:30px}#pad{bottom:6px}.sheet{padding-top:12px}.sheet .row{padding:8px 0 10px}#sliders{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#banner{top:14%;font-size:72px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
+</head><body>
+<div id="game" aria-label="Soccer court"></div>
+<div id="hud" hidden>
+  <div id="score" aria-live="polite"><span id="s0">0</span><span id="s1">0</span></div>
+  <div id="ballArrow" hidden></div>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="scope" hidden><div id="cross"></div><div id="zone">MISS</div></div>
+  <div id="pad">
+    <button class="act" id="fire"><b>FIRE <i>K</i></b><span></span><em id="ammo"></em></button><button class="act" id="kick"><b>KICK <i>J</i></b><span></span></button>
+  </div>
+</div>
+<button class="corner" id="movesBtn">Help</button><button class="corner" id="tuneBtn">Tune</button>
+<div id="banner" class="big"></div>
+<div id="toast" role="status" hidden></div>
+<section id="menu"><div>
+  <div id="home">
+    <h1 id="title">Full contact soccer</h1>
+    <p id="blurb">Two buttons, and what they do depends on how fast you're going. Push the stick to the edge to sprint. Grab the gun when it drops.</p>
+    <button id="friends" disabled>Play with friends</button>
+    <button id="go" disabled>Loading graphics</button>
+    <div class="row"><button id="practice" disabled>Practice</button><button id="menuMoves">How to play</button></div>
+  </div>
+  <div id="party" hidden>
+    <h2>Play with friends</h2><p id="partyMsg" role="status"></p>
+    <button id="make" class="main">Start a match</button>
+    <div class="row"><input id="code" maxlength="60" placeholder="Match code" aria-label="Match code" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="join" class="y">Join</button></div>
+    <div class="row"><button id="partyBack">Back</button></div>
+  </div>
+  <div id="lobby" hidden>
+    <h2 id="lobbyTitle">Match</h2><p id="lobbyMsg" role="status"></p>
+    <label>Your name<input id="nick" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Player"></label>
+    <div id="seats"></div>
+    <button id="startNet" class="main">Kick off</button>
+    <div class="row"><button id="copy">Copy link</button><claude-share hidden><button id="invite">Invite</button></claude-share><button id="leave">Leave</button></div>
+  </div>
+</div></section>
+<section id="moves" class="sheet" hidden><div>
+  <h2>How to play</h2><div id="list"></div>
+  <div class="row"><button class="alt" id="quit">Leave match</button><button class="shut">Back to game</button></div>
+</div></section>
+<section id="tune" class="sheet" hidden><div>
+  <h2>Tune the feel</h2><div class="seg"><span>Camera</span><button id="view"></button></div>
+  <div class="seg"><span>Impact flash</span><button id="flash"></button></div>
+  <div class="seg"><span>Sound</span><button id="snd"></button></div>
+  <div id="sliders"></div>
+  <div class="row"><button class="alt" id="reset">Reset sliders</button><button class="shut">Back to game</button></div>
+</div></section>
+<script type="module" src="game.js"></script>
+</body></html>
