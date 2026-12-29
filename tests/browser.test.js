@@ -1,0 +1,97 @@
+// Opens the real page in headless Chrome or Edge: every menu, every effect, aiming, both cameras, and an online lobby.
+// Fails on any page error. Needs the internet, because Three.js and Rapier load from a CDN.
+// Usage: node tests/browser.test.js [folder for screenshots]. Set CHROME_PATH if your browser is somewhere unusual.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = process.argv[2];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const env = process.env, browser = [
+  env.CHROME_PATH, ...[env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA].filter(Boolean).flatMap(d => [join(d, 'Google/Chrome/Application/chrome.exe'), join(d, 'Microsoft/Edge/Application/msedge.exe')]),
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+].find(p => p && existsSync(p));
+assert(browser, 'no Chrome or Edge found: set CHROME_PATH');
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const server = createServer(async (req, res) => {
+  const path = normalize(join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html')));
+  if (!path.startsWith(ROOT.endsWith(sep) ? ROOT : ROOT + sep)) { res.writeHead(403).end(); return; }
+  try { const data = await readFile(path); res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' }).end(data); } catch { res.writeHead(path.endsWith('favicon.ico') ? 204 : 404).end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/`;
+
+const profile = mkdtempSync(join(tmpdir(), 'soccer-test-'));
+const chrome = spawn(browser, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=900,600', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const closed = new Promise(r => chrome.once('exit', r));
+let ws;
+const problems = [];
+
+try {
+  const port = await new Promise((resolve, reject) => {
+    let text = ''; const t = setTimeout(() => reject(Error('the browser did not start: ' + text)), 15000);
+    chrome.stderr.on('data', d => { text += d; const m = text.match(/ws:\/\/127\.0\.0\.1:(\d+)/); if (m) { clearTimeout(t); resolve(m[1]); } });
+  });
+  const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
+  ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
+  let id = 0; const calls = new Map();
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.id) { calls.get(m.id)(m); calls.delete(m.id); }
+    if (m.method === 'Runtime.exceptionThrown') problems.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') problems.push('console: ' + m.params.args.map(a => a.description || a.value).join(' '));
+    if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) problems.push(`${m.params.response.status} ${m.params.response.url}`);
+  };
+  const cdp = (method, params = {}) => new Promise((r, x) => { calls.set(++id, m => (m.error ? x(Error(m.error.message)) : r(m.result))); ws.send(JSON.stringify({ id, method, params })); });
+  const run = async code => { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+  const until = async (code, what) => { for (let i = 0; i < 150; i++) { if (await run(`return !!(${code})`)) return; await wait(100); } throw Error(`timed out waiting for ${what}. Page errors: ${problems.join('\n') || 'none'}`); };
+  const click = sel => run(`document.querySelector('${sel}').click()`);
+  const shot = async name => { if (SHOTS) writeFileSync(join(SHOTS, name + '.png'), Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64')); };
+  const key = (type, code) => run(`document.body.dispatchEvent(new KeyboardEvent('${type}',{code:'${code}',bubbles:true}))`);
+  const ready = () => until(`window.__game && !document.querySelector('#go').disabled`, 'the game to load');
+  await Promise.all(['Runtime', 'Page', 'Network'].map(d => cdp(d + '.enable')));
+
+  // Menus, then practice with the gun
+  await cdp('Page.navigate', { url }); await ready(); await wait(500); await shot('home');
+  await click('#menuMoves'); assert(await run(`return !document.querySelector('#moves').hidden && document.querySelectorAll('#list section').length > 4`), 'the help sheet should open'); await shot('help');
+  await click('#moves .shut'); await click('#tuneBtn'); assert(await run(`return document.querySelectorAll('#sliders input').length > 4`), 'the sliders should be there'); await shot('tune'); await click('#tune .shut');
+  await click('#practice'); await until(`__game.sim.phase === 'play'`, 'kickoff');
+  await wait(300); await shot('practice');
+  const z = await run(`return __game.sim.players[0].body.translation().z`);
+  await key('keydown', 'KeyW'); await wait(700); await key('keyup', 'KeyW');
+  assert(await run(`return __game.sim.players[0].body.translation().z`) < z - 0.5, 'W should run up the pitch');
+  await wait(300); await key('keydown', 'KeyK'); await until(`!document.querySelector('#scope').hidden`, 'the aiming close-up'); await wait(200); await shot('aim');
+  await key('keyup', 'KeyK'); await until(`__game.sim.players[0].state !== 'aim'`, 'the shot');
+
+  // Every effect the sim can ask for, from both cameras
+  const EVENTS = [...['shove', 'tackle', 'cannon', 'head', 'body', 'leg', 'goal'].map(kind => ({ type: 'hit', kind, victim: 2, by: 0, dx: 0, dz: -1, power: 9 })), ...['pass', 'shot', 'strike', 'cannon', 'header'].map(kind => ({ type: 'kick', kind, by: 0, c: 0.6, dx: 0, dz: -1 })),
+    ...['call', 'item', 'empty', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'ping', 'spark', 'whistle', 'up', 'tell', 'touch', 'drop'].map(type => ({ type, by: 0 })),
+    { type: 'pickup', by: 0, item: 'gun' },     { type: 'shot', by: 0, dx: 0, dz: -1 }, ...['miss', 'head'].map(zone => ({ type: 'aimshot', by: 0, zone, dx: 0, dz: -1, tx: 1, ty: 1, tz: 2 })), { type: 'stun', victim: 0, by: 2, dx: 0, dz: 1 }, { type: 'goal', team: 0, by: 0 }, { type: 'goal', team: 1, by: 0, own: true }];
+  for (const view of ['top', 'side']) {
+    for (const e of EVENTS) await run(`__game.sim.events.push(${JSON.stringify({ x: 1, y: 1, z: 2, ...e })}); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
+    await wait(250); await shot(view); await run(`document.querySelector('#view').click()`);
+  }
+  await run(`__game.sim.score = [5, 3]; __game.sim.events.push({type:'over',x:0,y:0,z:0})`); await until(`document.querySelector('#title').textContent === 'You won'`, 'the result screen');
+
+  // A real match against bots, drawn for a few seconds
+  await click('#go'); await until(`__game.sim.phase === 'play'`, 'kickoff'); const tick = await run(`return __game.sim.tick`); await wait(3000); await shot('match');
+  assert(await run(`return __game.sim.tick`) > tick + 30, 'the match should keep running'); await click('#quit');
+
+  // Hosting an online match, over a pretend room with nobody else in it
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.claude={use:async()=>({join:async()=>({peers:()=>[{peer:'a',sameTab:true,presence:{}}],onPeers(){},presence:async()=>{},connected:()=>true,leave:async()=>{}})})}` });
+  await cdp('Page.navigate', { url: url + '?online' }); await ready(); await click('#friends'); await click('#make'); await until(`!document.querySelector('#lobby').hidden`, 'the lobby');
+  assert(await run(`return document.querySelector('#seats').textContent.includes('(you)')`), 'you should have a seat'); await shot('lobby');
+  await click('#startNet'); await until(`__game.net.st === 'play' && __game.sim.phase === 'play'`, 'the online kickoff'); await wait(500); await shot('online');
+  await click('#quit'); assert(await run(`return !__game.net && !document.querySelector('#home').hidden`), 'leaving should go home');
+  assert.deepEqual(problems, [], 'the page should not report any errors');
+  console.log('browser ok: menus, effects, aiming, both cameras, a match and an online lobby');
+} finally {
+  ws?.close(); chrome.kill(); await Promise.race([closed, wait(5000)]); server.close();
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* the browser may still hold a file; it is in the temp folder */ }
+}

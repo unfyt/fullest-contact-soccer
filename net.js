@@ -42,8 +42,8 @@ const QUIET = new Set(['touch', 'up', 'tell', 'spark']);
 export async function createSession({ sim, code, hosting, nick, tune, hooks }) {
   const now = () => performance.now(), peers = new Map();       // peer -> {t, n, w, q, ...input queue}
   const S = { code, role: hosting ? 'host' : 'guest', epoch: hosting ? 1 : 0, host: '', seats: ['', '', '', ''], names: {}, st: 'lobby', seat: -1, me: '', want: -1, waiting: !hosting };
-  let ring = [], evId = 0, seenEv = -1, lastSnap = 0, lastTick = -1, seq = 0, pending = [], recent = [], sentAt = 0, dead = false;
-  const mine = new Map();                                       // hits already shown locally, so the host's copy isn't shown twice
+  let ring = [], evId = 0, seenEv = -1, lastSnap = 0, lastTick = -1, seq = 0, pending = [], sentAt = 0, dead = false;
+  const recent = [], mine = new Map();                          // mine: hits already shown locally, so the host's copy isn't shown twice
 
   const link = await (window.claude?.use ? roomTransport : directTransport)(code, { data: onData, leave: p => { peers.delete(p); if (p === S.host) takeOver(); }, dead: () => { if (!dead) { dead = true; hooks.lost(); } } });
   S.me = link.id; if (hosting) { S.host = S.me; S.seats[0] = S.me; S.seat = 0; }

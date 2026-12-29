@@ -1,0 +1,28 @@
+// Loads the libraries, then holds what every other view file shares: the sim, settings, and what's on screen.
+import { createSim, DEFAULTS } from '../sim.js';
+
+export const $ = id => document.getElementById(id), go = $('go');
+export const fail = msg => { go.textContent = msg; go.disabled = $('practice').disabled = $('friends').disabled = true; };
+export let T, R;                                 // Three.js and Rapier
+try {
+  T = await import('three'); go.textContent = 'Loading physics';
+  R = (await import('rapier')).default; await R.init();
+} catch (e) { console.error(e); fail("Couldn't load. Check your connection and reopen."); throw e; }
+await Promise.race([document.fonts.load("40px 'Bowlby One'"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+
+export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+export const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
+export const tune = { ...DEFAULTS, shake: 1, ...store.get('fcs-tune2') };
+export const RULES = ['speed', 'sprint', 'shove', 'down', 'sway', 'bots', 'bounce'];
+export const sim = createSim(R, { ...tune });        // in someone else's match, sim.tune follows their settings instead of yours
+export const TEAM = [0x2748e0, 0xffce1f], CSS = ['#2748e0', '#ffce1f'];
+export const rand = (a, b) => a + Math.random() * (b - a);
+
+// What changes as you play. Kept in one object because modules can't reassign each other's variables.
+export const app = {
+  meId: 0,                                       // which player you are
+  net: null,                                     // the online match you're in, if any
+  playing: false, paused: false, time: 0, lastGoal: -1,
+  view: store.get('fcs-view') === 'side' ? 'side' : 'top', flash: store.get('fcs-flash') ?? !calm, muted: !!store.get('fcs-mute'),
+};
+export const fx = { shake: 0, slowmo: 0, impact: 0, fovKick: 0, scopeHold: 0, hype: 0 };      // set by events, faded out every frame

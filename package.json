@@ -4,9 +4,16 @@
   "type": "module",
   "scripts": {
     "start": "npx --yes http-server -c-1 -p 8000 .",
-    "test": "node tests/sim.test.js && node tests/net.test.js"
+    "test": "node --test tests/sim.test.js tests/save.test.js tests/net.test.js",
+    "test:browser": "node tests/browser.test.js",
+    "lint": "eslint .",
+    "fingerprint": "node tests/fingerprint.js",
+    "check": "npm run lint && npm test && npm run test:browser"
   },
   "devDependencies": {
-    "@dimforge/rapier3d-compat": "0.21.0"
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   }
 }

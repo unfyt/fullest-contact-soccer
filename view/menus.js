@@ -1,0 +1,119 @@
+// Every screen you tap through: home, help, settings, the online lobby and results. Also starts and ends matches.
+import { DEFAULTS } from '../sim.js';
+import { cleanCode, createSession, newCode } from '../net.js';
+import { $, RULES, app, go, sim, store, tune } from './setup.js';
+import { KIT } from './items.js';
+import { chars, setTag } from './characters.js';
+import { afterCorrection, beforeCorrection } from './motion.js';
+import { banner, showScore, toast } from './hud.js';
+import { release } from './input.js';
+import { showEvent } from './events.js';
+import { wake } from './sound.js';
+
+const DEFS = [['speed', 'Run speed', 5, 13, 0.5], ['sprint', 'Sprint boost', 1.1, 2.2, 0.05], ['shove', 'Hit power', 6, 30, 1], ['down', 'Time on the floor', 0.4, 3, 0.1], ['sway', 'Crosshair speed', 0.4, 2, 0.1], ['shake', 'Camera shake', 0, 2, 0.1], ['bots', 'Bot skill', 0.4, 2, 0.1]];
+$('sliders').innerHTML = DEFS.map(([k, n, a, b, s]) => `<label for="t-${k}">${n}<output id="o-${k}"></output><input type="range" id="t-${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
+const syncTune = () => { if (app.net?.role !== 'guest') for (const k of RULES) sim.tune[k] = tune[k]; };
+const showTune = () => DEFS.forEach(([k]) => { $('t-' + k).value = tune[k]; $('o-' + k).textContent = +(+tune[k]).toFixed(2); });
+DEFS.forEach(([k]) => $('t-' + k).addEventListener('input', e => { tune[k] = +e.target.value; syncTune(); showTune(); store.set('fcs-tune2', tune); }));
+showTune();
+$('reset').onclick = () => { Object.assign(tune, DEFAULTS, { shake: 1 }); syncTune(); showTune(); showOpts(); store.set('fcs-tune2', tune); };
+const sheet = id => { $('tune').hidden = id !== 'tune'; $('moves').hidden = id !== 'moves'; app.paused = !!id && !app.net; document.body.classList.toggle('guest', app.net?.role === 'guest'); $('quit').hidden = !app.playing; for (const b of document.querySelectorAll('.shut')) b.textContent = app.playing ? 'Back to game' : 'Close'; release(); };
+$('tuneBtn').onclick = () => sheet('tune'); $('movesBtn').onclick = $('menuMoves').onclick = () => sheet('moves');
+for (const b of document.querySelectorAll('.shut')) b.onclick = () => sheet(null);
+const showOpts = () => { $('snd').textContent = app.muted ? 'Off' : 'On'; $('view').textContent = app.view === 'side' ? 'Side on' : 'Top down'; $('flash').textContent = app.flash ? 'On' : 'Off'; }; showOpts();
+$('snd').onclick = () => { app.muted = !app.muted; store.set('fcs-mute', app.muted); wake(); showOpts(); };
+$('flash').onclick = () => { app.flash = !app.flash; store.set('fcs-flash', app.flash); showOpts(); };
+$('view').onclick = () => { app.view = app.view === 'side' ? 'top' : 'side'; store.set('fcs-view', app.view); showOpts(); };
+const GUIDE = [
+  ['Standing', 'Stick at rest', 'Cannon. A slow wind-up, then a shot that flattens anyone in its way.', 'Shove. With the gun: hold to aim, let go to shoot. You can\'t move while aiming.'],
+  ['Jogging', 'Stick inside the dashed ring', 'Pass. Close to goal and facing it, you shoot instead.', 'Shove. With the gun: a hip shot that staggers them and knocks the ball loose.'],
+  ['Sprinting', 'Stick at the rim, or Shift', 'Strike. A hard shot on the run.', 'Flying tackle. Miss and you\'re on your face. Near a loose ball, it\'s a diving header.'],
+];
+const HITS = [['Head', 'Hat gone, spinning, longest time on the floor'], ['Body', 'Sent flying, ball pops loose'], ['Leg', 'Faceplant, then a limp and no sprinting for five seconds']];
+$('list').innerHTML = GUIDE.map(([h, w, k, f]) => `<section><h3>${h}</h3><p>${w}</p><dl><dt>Kick</dt><dd>${k}</dd><dt>Fire</dt><dd>${f}</dd></dl></section>`).join('')
+  + Object.values(KIT).map(k => `<section><h3>${k.help[0]}</h3><p>${k.help[1]}</p></section>`).join('')
+  + `<section><h3>Where you hit them</h3><dl>${HITS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section><section><h3>Sprinting costs you</h3><p>You turn wide, your touches run loose enough to steal, and hits land harder. Without the ball, tap Kick to call for a pass.</p></section><br>`;
+let resume = null;
+const show = id => { for (const k of ['home', 'party', 'lobby']) $(k).hidden = k !== id; $('menu').hidden = !id; };
+function enter() { wake(); show(null); $('hud').hidden = false; app.playing = true; showScore(); banner('', '', 0); document.activeElement?.blur(); }
+function start(practice) {
+  syncTune(); app.meId = 0; sim.players.forEach((p, i) => { p.human = i === 0; }); sim.practice = practice === true; sim.newMatch(); sim.events.length = 0;
+  if (resume) { sim.score = resume; resume = null; } enter();
+}
+function idle() { app.playing = false; $('hud').hidden = true; release(); }
+function attract() { idle(); app.meId = 0; sim.remote = sim.practice = false; for (const p of sim.players) p.human = false; syncTune(); sim.newMatch(); sim.events.length = 0; }
+let overAt = 0;
+function matchOver() {
+  const mine = sim.players[app.meId].team, a = sim.score[mine], b = sim.score[1 - mine], won = a > b, watching = app.net && app.net.seat < 0; idle(); overAt = performance.now();
+  const title = watching ? (sim.score[0] > sim.score[1] ? 'Blue won' : 'Yellow won') : won ? 'You won' : 'You lost', text = `${Math.max(a, b)} to ${Math.min(a, b)}. ${won ? 'Nobody saw most of that.' : 'When you see the !, get moving or hit first.'}`;
+  if (app.net) { show('lobby'); drawLobby(title); } else { sim.players[0].human = false; $('title').textContent = title; $('blurb').textContent = text; go.textContent = 'Rematch'; show('home'); }
+}
+go.onclick = () => start(false); $('practice').onclick = () => start(true);
+const homeText = $('blurb').textContent;
+function goHome() { sheet(null); if (app.net) { app.net.leave(); app.net = null; } for (const c of chars) setTag(c, ''); attract(); $('title').textContent = 'Full contact soccer'; $('blurb').textContent = homeText; go.textContent = 'Play bots'; show('home'); if (location.hash) history.replaceState(null, '', ' '); }
+$('quit').onclick = goHome;
+
+// ---------- Playing with friends ----------
+const PAGE = window.claude?.use ? 'https://claude.ai/artifact/3kpDFX8Vxhr5saXdVuWeDu' : location.origin + location.pathname;
+const nick = () => $('nick').value.trim().slice(0, 12) || 'Player';
+$('nick').value = store.get('fcs-nick') || ''; $('nick').addEventListener('input', () => { store.set('fcs-nick', $('nick').value); if (app.net) drawLobby(); });
+const say2 = t => { $('partyMsg').textContent = t; };
+let joining = 0;
+async function connect(code, hosting) {
+  wake(); const mineJoin = ++joining; show('party'); say2(hosting ? 'Setting up your match.' : 'Looking for match ' + code + '.'); $('make').disabled = $('join').disabled = true;
+  try {
+    const s = await createSession({ sim, code, hosting, nick, tune: RULES, hooks: {
+      play: () => { overAt = 0; sheet(null); if (app.net.seat >= 0) { app.meId = app.net.seat; enter(); } else { app.meId = 0; attractWatch(); } },
+      event: onEvent,
+      lobby: () => drawLobby(), lost: () => { goHome(); show('party'); say2('The connection dropped. Try joining again.'); },
+      host: () => { if (app.playing) toast("The host left. You're running the match now."); },
+      before: beforeCorrection,
+      after: afterCorrection,
+    } });
+    if (mineJoin !== joining) { s.leave(); return; }
+    app.net = s; sim.practice = false; syncTune(); try { history.replaceState(null, '', '#play-' + code); } catch { } show('lobby'); drawLobby();
+  } catch (e) {
+    console.error(e); if (mineJoin !== joining) return;
+    say2(e.message === 'no-room' ? "Can't connect here. You need to be signed in to Claude and invited to this page." : "Couldn't connect. Check your internet and try again.");
+  } finally { $('make').disabled = $('join').disabled = false; }
+}
+function attractWatch() { show(null); $('hud').hidden = true; app.playing = false; toast('This match is full, so you are watching.'); }
+const SPOTS = ['Blue', 'Blue', 'Yellow', 'Yellow'];
+$('seats').innerHTML = [0, 2, 1, 3].map(i => `<button data-i="${i}" class="${i < 2 ? 'b' : 'y'}"><b></b><small>${SPOTS[i]}</small></button>`).join('');
+$('seats').onclick = e => { const b = e.target.closest('button'); if (b && app.net) app.net.pick(+b.dataset.i); };
+function drawLobby(title) {
+  if (!app.net) return; const host = app.net.role === 'host', over = !!overAt;
+  for (const b of $('seats').children) {
+    const i = +b.dataset.i, id = app.net.seats[i], you = id && id === app.net.me; b.firstChild.textContent = id ? (you ? nick() + ' (you)' : app.net.names[i] || 'Player') : 'Bot'; b.classList.toggle('you', !!you); b.classList.toggle('bot', !id); b.disabled = !!id || over;
+  }
+  chars.forEach((c, i) => setTag(c, app.net.seats[i] && i !== app.net.seat ? app.net.names[i] || 'Player' : ''));
+  if (typeof title === 'string') $('lobbyTitle').textContent = title; else if (!over) $('lobbyTitle').textContent = 'Match ' + app.net.code;
+  $('lobbyMsg').textContent = app.net.waiting ? 'Waiting for the host. Check the code if this takes a while.' : over ? `${Math.max(...sim.score)} to ${Math.min(...sim.score)}.` : host ? "Send friends the link. Tap an empty spot to switch. Bots fill the rest, and friends can join mid-match." : 'Tap an empty spot to switch. The host starts the match.';
+  $('startNet').disabled = !host; $('startNet').textContent = host ? (over ? 'Rematch' : 'Kick off') : over ? 'Waiting for a rematch' : 'Waiting for the host';
+}
+$('friends').onclick = () => { show('party'); say2('One person starts a match, and everyone else joins with the link or code.'); };
+$('make').onclick = () => connect(newCode(), true);
+$('join').onclick = () => { const c = cleanCode($('code').value); if (c.length < 4) { say2('Codes are four letters or numbers.'); return; } connect(c, false); };
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
+$('partyBack').onclick = () => { joining++; $('make').disabled = $('join').disabled = false; show('home'); }; $('leave').onclick = goHome;
+$('startNet').onclick = () => { if (app.net?.role !== 'host') return; syncTune(); overAt = 0; app.net.start(); app.meId = Math.max(0, app.net.seat); enter(); };
+$('copy').onclick = async () => { const link = PAGE + '#play-' + app.net.code; try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = link; } setTimeout(() => { $('copy').textContent = 'Copy link'; }, 2500); };
+// Keep the score if the page updates mid-match
+const boot = d => { if (d?.score && Math.max(...d.score) > 0) { resume = d.score; $('blurb').textContent = `The game was updated. You were at ${d.score[0]} to ${d.score[1]}.`; go.textContent = 'Keep playing'; } };
+const invited = () => /^#play-[a-z0-9]{4,8}$/.test(location.hash) && cleanCode(location.hash);
+addEventListener('hashchange', () => { const c = invited(); if (c && c !== app.net?.code) { if (app.net) goHome(); connect(c, false); } });
+const hot = window.claude?.hot; try { hot?.snapshot?.(() => (app.playing && !app.net ? { score: sim.score } : {})); hot?.ready ? hot.ready(boot) : boot(hot?.data); } catch { }
+
+// ---------- What game.js needs ----------
+export function onEvent(e) {
+  if (e.type === 'over') { if (app.playing || app.net) matchOver(); else sim.newMatch(); } else showEvent(e);
+}
+export function checkRematch() {                  // the host started another match while you were on the result screen
+  if (!app.net || app.net.st !== 'play' || !overAt || sim.phase === 'over' || performance.now() - overAt <= 400) return;
+  overAt = 0; if (app.net.seat >= 0) { app.meId = app.net.seat; enter(); } else attractWatch();
+}
+export function openMenu() {                      // everything has loaded
+  if (!resume) go.textContent = 'Play bots';
+  go.disabled = $('practice').disabled = $('friends').disabled = false;
+  if (invited()) connect(invited(), false);
+}

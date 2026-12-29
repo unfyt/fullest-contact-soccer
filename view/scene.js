@@ -1,0 +1,124 @@
+// The renderer, the court and the crowd, plus helpers for building low-poly things.
+import { PITCH } from '../sim.js';
+import { $, T, fail, fx, rand } from './setup.js';
+
+export let renderer;
+try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { fail('This browser has 3D graphics turned off.'); throw e; }
+export const stage = $('game');
+let ratio = Math.min(devicePixelRatio || 1, 2);
+renderer.setPixelRatio(ratio);
+renderer.shadowMap.enabled = true;
+stage.append(renderer.domElement);
+export const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, 0.1, 160);
+scene.background = new T.Color(0x8fd6ea); scene.fog = new T.Fog(0x8fd6ea, 45, 105);
+scene.add(new T.HemisphereLight(0xffffff, 0xd98a6a, 1.9));
+export const sun = new T.DirectionalLight(0xfff0d0, 2.4);
+sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.002; sun.shadow.normalBias = 0.03;
+Object.assign(sun.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 1, far: 60 });
+scene.add(sun, sun.target);
+
+const mats = {}, mat = c => mats[c] ??= new T.MeshLambertMaterial({ color: c, flatShading: true });
+export const mesh = (geo, c, x = 0, y = 0, z = 0, parent = scene, shadow = true) => {
+  const m = new T.Mesh(geo, typeof c === 'number' ? mat(c) : c); m.position.set(x, y, z); m.castShadow = shadow; parent.add(m); return m;
+};
+export const canvasTex = (w, h, draw) => {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+};
+const { w: W, l: L, goalW, goalH, goalD } = PITCH;
+
+{ // Court
+  const S = 48, court = canvasTex(W * S, L * S, g => {
+    for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#f0653f' : '#f47650'; g.fillRect(0, i * L * S / 10, W * S, L * S / 10 + 1); }
+    g.strokeStyle = '#fff4dc'; g.lineWidth = 8; g.translate(W * S / 2, L * S / 2);
+    g.beginPath(); g.moveTo(-W * S / 2, 0); g.lineTo(W * S / 2, 0); g.moveTo(3.4 * S, 0); g.arc(0, 0, 3.4 * S, 0, 7); g.stroke();
+    for (const s of [-1, 1]) {
+      g.fillStyle = s < 0 ? '#ffce1f' : '#2748e0';
+      g.beginPath(); g.arc(0, s * L * S / 2, 6 * S, 0, 7); g.fill(); g.stroke();
+    }
+    g.strokeRect(-W * S / 2 + 4, -L * S / 2 + 4, W * S - 8, L * S - 8);
+  });
+  const m = new T.Mesh(new T.PlaneGeometry(W, L), new T.MeshLambertMaterial({ map: court }));
+  m.rotation.x = -Math.PI / 2; m.receiveShadow = true; scene.add(m);
+  const out = mesh(new T.PlaneGeometry(200, 200), 0x3aa7a0, 0, -0.03, 0, scene, false); out.rotation.x = -Math.PI / 2; out.receiveShadow = true;
+
+  // Boards with adverts
+  const ads = ['NO REFS', 'PLAY ON', 'SHOVE FIRST', 'WALK IT OFF'];
+  const ad = canvasTex(2048, 64, g => {
+    ads.forEach((t, i) => { g.fillStyle = i % 2 ? '#16204f' : '#fff4dc'; g.fillRect(i * 512, 0, 512, 64); g.fillStyle = i % 2 ? '#fff4dc' : '#16204f'; g.font = "42px 'Bowlby One',Impact,sans-serif"; g.textAlign = 'center'; g.fillText(t, i * 512 + 256, 48); });
+  });
+  const adMat = new T.MeshLambertMaterial({ map: ad }), cream = 0xfff4dc, bh = 0.95;
+  const board = (x, z, len, yaw) => {
+    mesh(new T.BoxGeometry(len, bh, 0.24), cream, x, bh / 2, z).rotation.y = yaw;
+    const geo = new T.PlaneGeometry(len, bh - 0.12); const uv = geo.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, uv.getX(i) * Math.max(1, Math.round(len / 7)) / 4);
+    const p = mesh(geo, adMat, x + Math.sin(yaw) * 0.13, bh / 2, z + Math.cos(yaw) * 0.13, scene, false); p.rotation.y = yaw;
+  };
+  board(-W / 2 - 0.12, 0, L, Math.PI / 2); board(W / 2 + 0.12, 0, L, -Math.PI / 2);
+  const side = (W - goalW) / 2;
+  for (const s of [-1, 1]) for (const t of [-1, 1]) {
+    board(t * (goalW / 2 + side / 2), s * (L / 2 + 0.12), side, s < 0 ? 0 : Math.PI);
+    mesh(new T.BoxGeometry(4.1, bh, 1), 0x16204f, t * W / 2, bh / 2, s * L / 2).rotation.y = t * s * Math.PI / 4;
+  }
+  // Goals
+  for (const s of [-1, 1]) {
+    const post = new T.CylinderGeometry(0.14, 0.14, goalH, 6), z = s * L / 2;
+    for (const t of [-1, 1]) mesh(post, 0xffffff, t * goalW / 2, goalH / 2, z);
+    const bar = mesh(new T.CylinderGeometry(0.14, 0.14, goalW + 0.28, 6), 0xffffff, 0, goalH, z); bar.rotation.z = Math.PI / 2;
+    const pts = [], N = 10, x0 = -goalW / 2, b = z + s * goalD;
+    for (let i = 0; i <= N; i++) { const x = x0 + goalW * i / N; pts.push(x, 0, b, x, goalH, b, x, goalH, b, x, goalH, z); }
+    for (let i = 0; i <= 5; i++) { const y = goalH * i / 5, d = z + s * goalD * i / 5; pts.push(x0, y, b, -x0, y, b, x0, goalH, d, -x0, goalH, d); for (const x of [x0, -x0]) pts.push(x, y, z, x, y, b, x, 0, d, x, goalH, d); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+    scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })));
+  }
+}
+
+// Stands, crowd and skyline
+export const dummy = new T.Object3D(), tint = new T.Color();
+const crowd = [];
+{
+  const step = (x, y, z, w, d) => mesh(new T.BoxGeometry(w, 0.9, d), 0x2c8f8a, x, y, z, scene, false);
+  for (let r = 0; r < 3; r++) {
+    for (const s of [-1, 1]) { step(s * (W / 2 + 2.6 + r * 1.5), 0.45 + r * 0.9, 0, 1.5, L); for (let i = 0; i < 24; i++) if (Math.random() < 0.75) crowd.push([s * (W / 2 + 2.6 + r * 1.5), 0.9 + r * 0.9, -L / 2 + 1 + i * 1.38]); }
+    for (const s of [-1, 1]) { step(0, 0.45 + r * 0.9, s * (L / 2 + 4.6 + r * 1.5), W, 1.5); for (let i = 0; i < 16; i++) if (Math.random() < 0.8) crowd.push([-W / 2 + 1 + i * 1.33, 0.9 + r * 0.9, s * (L / 2 + 4.6 + r * 1.5)]); }
+  }
+}
+const fans = new T.InstancedMesh(new T.CylinderGeometry(0.26, 0.38, 1.1, 5), new T.MeshLambertMaterial({ flatShading: true }), crowd.length);
+const heads = new T.InstancedMesh(new T.IcosahedronGeometry(0.27, 0), new T.MeshLambertMaterial({ flatShading: true }), crowd.length);
+crowd.forEach((c, i) => {
+  fans.setColorAt(i, tint.set([0x2748e0, 0xffce1f, 0xfff4dc, 0xf0653f][i * 7 % 4])); heads.setColorAt(i, tint.set([0xf2c29b, 0x8d5a3b, 0xd99b6c, 0x5b3a29][i * 5 % 4])); c.push(Math.random() * 6);
+});
+fans.frustumCulled = heads.frustumCulled = false; scene.add(fans, heads);
+export function cheer(t) {
+  crowd.forEach(([x, y, z, o], i) => {
+    const j = Math.abs(Math.sin(t * (3 + fx.hype * 6) + o)) * (0.06 + fx.hype * 0.7);
+    dummy.position.set(x, y + 0.55 + j, z); dummy.updateMatrix(); fans.setMatrixAt(i, dummy.matrix);
+    dummy.position.y += 0.78; dummy.updateMatrix(); heads.setMatrixAt(i, dummy.matrix);
+  });
+  fans.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
+}
+cheer(0);
+{
+  const n = 100, city = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial(), n);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, r = rand(42, 64), h = rand(5, 20);
+    dummy.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); dummy.scale.set(rand(5, 9), h, rand(5, 9)); dummy.updateMatrix();
+    city.setMatrixAt(i, dummy.matrix); city.setColorAt(i, tint.set([0xfff4dc, 0xf7b59a, 0x5f8fd8, 0xffdf7a][i % 4]));
+  }
+  dummy.scale.set(1, 1, 1); city.frustumCulled = false; scene.add(city);
+}
+
+// ---------- Fitting the screen ----------
+export let baseFov = 50;
+export function resize() {
+  const w = stage.clientWidth || 1, h = stage.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h;
+  baseFov = cam.aspect < 1 ? 58 : 46;
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+let slowFrames = 0, frames = 0;
+export function easeOff(raw) {                    // struggling device: draw fewer pixels
+  if (++frames <= 60 || ratio <= 1) return;
+  slowFrames = raw > 0.024 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5);
+  if (slowFrames > 45) { ratio = Math.max(1, ratio - 0.35); renderer.setPixelRatio(ratio); resize(); slowFrames = 0; }
+}

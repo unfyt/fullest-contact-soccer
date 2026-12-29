@@ -1,0 +1,74 @@
+// Bots. They only choose an input, the same {x, z, kick, fire} a person sends, and everything else follows from the rules.
+// Only the host runs this, so Math.random() is fine here. Anything a bot remembers between ticks is lost if the host changes.
+import { JOG, PITCH, STEP, clamp, wrap } from './rules.js';
+import { ITEMS } from './items.js';
+
+export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit }) {
+  const { players, ball, tune } = sim, { w, l } = PITCH;
+
+  function think(p) {
+    const me = at(p), b = ball.translation(), bv = ball.linvel(), a = attack(p.team), own = sim.owner, skill = tune.bots, mate = mateOf(p);
+    const inp = p.input = { x: 0, z: 0, kick: false, fire: false };
+    p.force = null;
+    if (p.recv && (p.recv.t -= STEP) <= 0) p.recv = null;
+    if (p.state === 'aim') { inp.fire = p.aim.t < p.aimFor; return; }
+    if (p.state !== 'up') return;
+    const to = (x, z, run = false, stop = 0.4) => { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), m = run ? 1 : JOG; if (d > stop) { inp.x = dx / d * m; inp.z = dz / d * m; } };
+    if (sim.practice && p.team !== 0) { to(p.home.x, p.home.z, false, 0.5); if (own === p) pass(p); return; }
+    const distTo = v => flat(at(v), me);
+    const foes = players.filter(v => v.team !== p.team && v.state !== 'down').sort((u, v) => distTo(u) - distTo(v)), f = foes[0];
+
+    // Bots show their hand before they swing
+    if (p.tell > 0 && !p.plan) p.tell = 0;
+    const it = !p.item && sim.items.find(i => i.t > 0.5 && flat(i, me) < 9);
+    if (p.tell > 0) {
+      const { v, g } = p.plan, q = at(v); p.tell -= STEP;
+      if (g === 'sprint') to(q.x, q.z, true, 0); else { inp.x = clamp((q.x - me.x) * 0.2, -0.4, 0.4); inp.z = clamp((q.z - me.z) * 0.2, -0.4, 0.4); }
+      if (p.tell <= 0) { p.face = angTo(p, v, g === 'sprint' ? 0.05 : 0); inp.fire = true; p.force = g; p.aimFor = 0.7 + Math.random() * 1.1; }
+      return;
+    }
+    const wind = (v, g) => { p.tell = 0.3 / (0.6 + 0.4 * skill); p.plan = { v, g }; emit('tell', me, { by: p.id }); };
+    const tryHit = (v, wait) => {
+      if (sim.practice) return;                         // leave the targets standing
+      const d = distTo(v), dive = p.sprint > 0.6 && d < 4 && d > 2 && Math.abs(wrap(angTo(p, v) - p.face)) < 0.5;
+      if (v.inv > 0 || p.cdFire > 0 || p.slow > 0 || (!dive && d > 2.6)) { p.think = Math.min(p.think, wait * (0.5 + Math.random()) / skill); return; }
+      if ((p.think -= STEP) <= 0) { p.think = wait; wind(v, dive ? 'sprint' : 'jog'); }
+    };
+
+    if (own === p) {
+      const gz = a * l / 2, d = Math.hypot(me.x, gz - me.z), ahead = (at(mate).z - me.z) * a, near = f ? distTo(f) : 99, open = !f || near > 3.5 || (at(f).z - me.z) * a < 0;
+      if (p.call > 0 && mate.state !== 'down') { p.call = 0; pass(p); return; }
+      to(clamp(me.x, -2, 2), gz, open);
+      if (!open) {
+        if (mate.state === 'up' && distTo(mate) > 4 && distTo(mate) < 17 && ahead > -6 && Math.random() < 0.03) { pass(p); return; }
+        if (Math.random() < 0.02) p.side *= -1;
+        inp.x += (me.x > w / 2 - 3 ? -1 : me.x < 3 - w / 2 ? 1 : p.side) * 0.7; const m = Math.hypot(inp.x, inp.z) / JOG; if (m > 1) { inp.x /= m; inp.z /= m; }
+      }
+      if (d < 12 && Math.abs(wrap(p.face - Math.atan2(-me.x, gz - me.z))) < 0.9 && Math.random() < 0.05) { inp.kick = true; p.force = near > 4.5 && Math.random() < 0.5 ? 'still' : 'sprint'; }
+      return;
+    }
+    if (p.recv) { if (flat(b, me) < 6) to(b.x + bv.x * 0.25, b.z + bv.z * 0.25, false, 0.1); else to(p.recv.x, p.recv.z, true); return; }
+    if (own && own.team !== p.team) {                  // one bot presses, the other holds the goal side
+      const q = at(own), v = own.body.linvel(), d = distTo(own);
+      if (mate.state === 'down' || d <= flat(q, at(mate))) { to(q.x + v.x * 0.2, q.z + v.z * 0.2, d > 3 || own.sprint > 0.3, 0.2); tryHit(own, 0.4); }
+      else if (it) to(it.x, it.z, true, 0.1);
+      else { to(q.x * 0.5, (q.z - a * l / 2) / 2, d > 9); if (d < 1.9) tryHit(own, 0.6); }
+      if (ITEMS[p.item]?.ranged && !(p.tell > 0) && p.cdFire <= 0 && d > 4 && Math.random() < 0.012 * skill) wind(own, d > 7 ? 'still' : 'jog');
+      return;
+    }
+    if (own) {                                         // a teammate has it: run ahead, or clear the road
+      const o = at(own), c = foes.slice().sort((u, v) => flat(at(u), o) - flat(at(v), o))[0];
+      if (c && distTo(c) < 4 && p.cdFire <= 0) { const q = at(c); to(q.x, q.z, distTo(c) > 2.5, 0.2); tryHit(c, 0.5); }
+      else if (it) to(it.x, it.z, true, 0.1);
+      else to(o.x > 0 ? -5 : 5, clamp(o.z + a * 6, -13, 13), Math.abs(o.z + a * 6 - me.z) > 4);
+      return;
+    }
+    const dMe = flat(b, me), dMate = flat(b, at(mate));
+    if (mate.state === 'down' || dMe <= dMate + 0.3) to(b.x + bv.x * 0.2, b.z + bv.z * 0.2, dMe > 5, 0.1);
+    else if (it) to(it.x, it.z, true, 0.1);
+    else to(b.x * 0.5, clamp((b.z - a * l / 2) / 2, -14, 14));
+    if (f && dMe < 3) tryHit(f, 1.2);
+  }
+
+  return think;
+}

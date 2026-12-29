@@ -1,0 +1,54 @@
+# The soul of the game
+
+What this game is, and how to tell whether a change belongs in it. If an idea is good but breaks something here, change the idea, or change this page on purpose.
+
+## In one breath
+
+Soccer where the foul is the point. You and your friends, a ball, two buttons, and nobody refereeing. It says so on the walls: NO REFS. PLAY ON. SHOVE FIRST. WALK IT OFF.
+
+## The moment we're building for
+
+You're through on goal. Your friend arrives sideways at full sprint. Everything stops for a tenth of a second, the screen says WIPEOUT, and you leave the ground with your arms trailing behind you. Both of you laugh. You get up and want revenge.
+
+Every feature should make that moment happen more often, land harder, or be funnier.
+
+## What we believe
+
+**The hit is the reward.** A goal is why you're running, but contact is what you remember. Freeze, flash, camera punch, ragdoll, big word. When something feels flat, make it hit harder before adding anything new.
+
+**Simple hands, rich situations.** Two buttons and a stick. What they do depends on how fast you're going, so there's depth without anything to memorise. We tried about 20 moves. It was confusing, and they felt the same.
+
+**Your friends are the content.** The best thing on the pitch is someone you know getting flattened. Joining takes a link, on whatever phone they have, even mid-match. Bots fill the gaps.
+
+**You got got, and you saw it coming.** Every big hit can be read and answered: the "!" over a bot, the laser on your chest, the cannon's wind-up, the wide turn of a sprinter. Losing should feel like your fault, or your friend's. Never the dice's.
+
+**Power costs something.** Sprinting turns wide and falls harder. Aiming roots you to the spot. A missed tackle leaves you on your face. The gun makes you the target. The strongest option is always the one that can embarrass you.
+
+**Down, not out.** Nobody is eliminated and nobody watches. You're on the floor for a second or two, then back in it.
+
+**Everyone starts equal.** No characters to pick, nothing to unlock. What makes you special fell from the sky, and someone can knock it off you.
+
+## How it looks and sounds
+
+- Toy-like and low-poly: chunky shapes, flat colour, big heads, small worried faces.
+- A coral street court under a bright sky, with blue against yellow. Ink navy for outlines and cream for paper, like a comic.
+- Cartoon violence only. Hats fly off and people go limp and spin. No blood, no injuries that last, and everyone gets up.
+- Sounds are thumps, whooshes and toy pops.
+- The words are short and deadpan: BONK, OOF, MY LEG. The game never explains its own joke.
+
+## Before adding something
+
+1. Does it make people laugh, or want revenge?
+2. Can someone holding a phone for the first time get it within a minute, without reading?
+3. Can the person on the receiving end see it coming?
+4. Does it work with two thumbs, and with a laggy friend?
+5. Could we make something we already have hit harder instead?
+
+A new item gets one more: is it a new way to get into trouble, or just a stronger gun?
+
+## What this isn't
+
+- A soccer simulation. No offside, fouls, stamina bars or formations.
+- A fighting game. No combos, no move list.
+- A shooter. The gun is a joke with six bullets, and the ball still decides the match.
+- A grind. No levels, currency or daily anything.

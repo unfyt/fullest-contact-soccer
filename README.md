@@ -2,6 +2,8 @@
 
 Low-poly, full-contact soccer in the browser. Play bots, or up to 2v2 online with friends. Works on phones and computers.
 
+**Play it: https://unfyt.github.io/fullest-contact-soccer/**
+
 Two buttons, and what they do depends on how fast you're going:
 
 | | Standing | Jogging | Sprinting |
@@ -23,12 +25,14 @@ Then open http://localhost:8000. Any static file server works. Opening `index.ht
 
 ```
 npm install
-npm test
+npm run check
 ```
+
+That runs the linter, the match and online tests, and the real page in headless Chrome or Edge. [CLAUDE.md](CLAUDE.md) explains how the code is laid out and how to add things. [SOUL.md](SOUL.md) explains what the game is trying to be.
 
 ## Put it online
 
-It's all static files with no build step. For GitHub Pages: Settings, Pages, then deploy from the `main` branch, `/ (root)`.
+It's all static files with no build step. GitHub Pages serves the `main` branch, so pushing there updates the live game.
 
 Online matches connect browsers directly, so there's no game server. Some mobile and office networks block that. To cover them, add a TURN relay in `config.js`. Everything in that file is public, so use short-lived or restricted credentials.
 

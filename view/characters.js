@@ -1,0 +1,117 @@
+// The ball and the four players: models, animation, ragdolls and flying hats.
+import { BALL_R } from '../sim.js';
+import { ITEMS } from '../sim/items.js';
+import { T, TEAM, app, rand, sim } from './setup.js';
+import { canvasTex, mesh, scene, tint } from './scene.js';
+import { KIT } from './items.js';
+import { burst } from './particles.js';
+
+export const ballMesh = (() => {
+  const g = new T.IcosahedronGeometry(BALL_R, 2), p = g.attributes.position, col = [], v = new T.Vector3();
+  const corners = []; { const q = new T.IcosahedronGeometry(1, 0).attributes.position; for (let i = 0; i < q.count; i++) corners.push(new T.Vector3().fromBufferAttribute(q, i)); }
+  for (let i = 0; i < p.count; i += 3) {
+    let dark = false;
+    for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, i + k).normalize(); if (corners.some(c => c.distanceTo(v) < 0.02)) dark = true; }
+    tint.set(dark ? 0x16204f : 0xffffff); for (let k = 0; k < 3; k++) col.push(tint.r, tint.g, tint.b);
+  }
+  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  return mesh(g, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+})();
+
+const LOOKS = [{ skin: 0xd99b6c, hair: 0x3a2418, style: 'band' }, { skin: 0x7a4a30, hair: 0xfff4dc, style: 'mohawk' }, { skin: 0xf2c29b, hair: 0xc4482a, style: 'bun' }, { skin: 0xb87a50, hair: 0x16204f, style: 'cap' }];
+const tagFor = () => { const s = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true })); s.scale.set(3.6, 0.9, 1); s.renderOrder = 8; s.visible = false; scene.add(s); return s; };
+export const setTag = (c, name) => {
+  if (c.name === name) return; c.name = name; c.tag.material.map?.dispose(); if (!name) return;
+  c.tag.material.map = canvasTex(256, 64, g => { g.font = "38px 'Bowlby One',Impact,sans-serif"; g.textAlign = 'center'; g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = '#16204f'; g.strokeText(name, 128, 46, 240); g.fillStyle = c.p.team ? '#ffce1f' : '#a9c1ff'; g.fillText(name, 128, 46, 240); }); c.tag.material.needsUpdate = true;
+};
+const bangMat = new T.SpriteMaterial({ depthTest: false, transparent: true, map: canvasTex(128, 192, g => { g.font = "150px 'Bowlby One',Impact,sans-serif"; g.textAlign = 'center'; g.lineWidth = 22; g.lineJoin = 'round'; g.strokeStyle = '#16204f'; g.strokeText('!', 64, 150); g.fillStyle = '#ffce1f'; g.fillText('!', 64, 150); }) });
+export const chars = sim.players.map((p, i) => {
+  const look = LOOKS[i], c = TEAM[p.team], root = new T.Group(), body = new T.Group(); scene.add(root); root.add(body); body.rotation.order = 'YXZ';
+  const top = new T.Group(); top.position.y = -0.25; body.add(top);
+  mesh(new T.CylinderGeometry(0.36, 0.27, 0.68, 6), c, 0, 0.36, 0, top);
+  mesh(new T.BoxGeometry(0.5, 0.24, 0.36), 0xfff4dc, 0, -0.02, 0, top);
+  const head = new T.Group(), hat = new T.Group(); head.position.y = 0.98; top.add(head); head.add(hat);
+  mesh(new T.IcosahedronGeometry(0.36, 1), look.skin, 0, 0, 0, head);
+  for (const s of [-1, 1]) { mesh(new T.BoxGeometry(0.09, 0.14, 0.06), 0x16204f, s * 0.13, 0.02, 0.32, head, false); mesh(new T.BoxGeometry(0.15, 0.045, 0.06), look.hair === 0xfff4dc ? 0x2a1a12 : look.hair, s * 0.14, 0.15, 0.32, head, false).rotation.z = s * 0.3; }
+  if (look.style === 'band') { mesh(new T.IcosahedronGeometry(0.34, 1), look.hair, 0, 0.1, -0.07, hat); mesh(new T.CylinderGeometry(0.375, 0.385, 0.1, 8), 0xf0653f, 0, 0.17, 0, hat); }
+  if (look.style === 'mohawk') for (let k = 0; k < 4; k++) mesh(new T.ConeGeometry(0.1, 0.32, 4), look.hair, 0, 0.42 - Math.abs(k - 1) * 0.06, 0.2 - k * 0.14, hat);
+  if (look.style === 'bun') { mesh(new T.IcosahedronGeometry(0.35, 1), look.hair, 0, 0.09, -0.08, hat); mesh(new T.IcosahedronGeometry(0.17, 0), look.hair, 0, 0.45, -0.12, hat); }
+  if (look.style === 'cap') { mesh(new T.CylinderGeometry(0.28, 0.37, 0.22, 7), look.hair, 0, 0.27, 0, hat); mesh(new T.BoxGeometry(0.42, 0.05, 0.28), look.hair, 0, 0.2, 0.42, hat); }
+  const limb = (x, y, parent, geo, col, end, endC, len) => { const g = new T.Group(); g.position.set(x, y, 0); parent.add(g); mesh(geo, col, 0, -len / 2, 0, g); mesh(end, endC, 0, -len, endC === 0x16204f ? 0.06 : 0, g); return g; };
+  const armG = new T.CylinderGeometry(0.1, 0.08, 0.5, 5), legG = new T.CylinderGeometry(0.12, 0.1, 0.52, 5), hand = new T.IcosahedronGeometry(0.13, 0), boot = new T.BoxGeometry(0.2, 0.16, 0.34);
+  const arms = [-1, 1].map(s => limb(s * 0.42, 0.62, top, armG, look.skin, hand, look.skin, 0.52));
+  const kit = Object.entries(KIT).map(([id, k]) => { const held = k.held(arms[0]), worn = k.worn(head); held.position.set(0, -0.58, 0.02); return { id, held, worn }; });
+  const tell = new T.Sprite(bangMat); tell.scale.set(0.9, 1.35, 1); tell.renderOrder = 9; tell.visible = false; scene.add(tell);
+  const legs = [-1, 1].map(s => limb(s * 0.15, -0.3, body, legG, look.skin, boot, 0x16204f, 0.52));
+  return { p, root, body, top, head, hat, kit, arms, legs, tell, tag: tagFor(), name: '', err: new T.Vector3(), rag: null, hatFly: null, dust: 0, phase: 0, prev: new T.Vector3(), cur: new T.Vector3(), q0: new T.Quaternion(), q1: new T.Quaternion(), face: p.face, up: 1 };
+});
+
+// ---------- Ragdolls (looks only: the body tumbles in the sim, the limbs just hang off it) ----------
+const UP = new T.Vector3(0, 1, 0), DOWN = new T.Vector3(0, -1, 0), tv = new T.Vector3(), tw = new T.Vector3(), tq = new T.Quaternion();
+const NECK = new T.Vector3(0, 0.66, 0);
+const ropes = c => [...c.arms.map(g => ({ g, par: c.top, at: g.position, len: 0.52, rest: DOWN })), ...c.legs.map(g => ({ g, par: c.body, at: g.position, len: 0.52, rest: DOWN })), { g: c.head, par: c.top, at: NECK, len: 0.4, rest: UP, neck: true }];
+function flop(c, dt) {
+  c.root.updateMatrixWorld(true);
+  if (!c.rag) c.rag = ropes(c).map(o => { const p = o.par.localToWorld(tv.copy(o.rest).applyQuaternion(o.g.quaternion).multiplyScalar(o.len).add(o.at)).clone(); return { ...o, p, old: p.clone() }; });
+  const n = Math.max(dt > 0 ? 1 : 0, Math.round(dt * 120));
+  for (const o of c.rag) {
+    const root = o.par.localToWorld(tw.copy(o.at));
+    for (let i = 0; i < n; i++) {
+      tv.copy(o.p).sub(o.old).multiplyScalar(0.985); o.old.copy(o.p); o.p.add(tv); o.p.y -= 22 / 14400;
+      o.p.sub(root).setLength(o.len).add(root); if (o.p.y < 0.1) { o.p.y = 0.1; o.old.lerp(o.p, 0.4); }
+    }
+    o.par.worldToLocal(tv.copy(o.p)).sub(o.at).normalize(); if (o.neck) tv.lerp(UP, 0.45).normalize();
+    o.g.quaternion.setFromUnitVectors(o.rest, tv); if (o.neck) o.g.position.copy(NECK).addScaledVector(tv, 0.32);
+  }
+}
+export function knockHat(c, dx, dz) { if (c.hatFly) return; c.hat.visible = true; scene.attach(c.hat); c.hatFly = { v: new T.Vector3(dx * 5 + rand(-2, 2), 10, dz * 5 + rand(-2, 2)), s: rand(8, 14) }; }
+function hatStep(c, dt) {
+  const h = c.hatFly; if (!h) return;
+  if (c.p.state !== 'down') { c.head.add(c.hat); c.hat.position.set(0, 0, 0); c.hat.quaternion.identity(); c.hat.scale.setScalar(1); c.hatFly = null; return; }
+  h.v.y -= 18 * dt; c.hat.position.addScaledVector(h.v, dt); c.hat.rotation.x += h.s * dt; c.hat.rotation.z += h.s * 0.6 * dt;
+  if (c.hat.position.y < 0.05) { c.hat.position.y = 0.05; h.v.multiplyScalar(0.5); h.v.y = Math.abs(h.v.y) * 0.6; h.s *= 0.5; }
+}
+
+// ---------- Animation ----------
+export function animateChar(c, a, dt) {
+  const p = c.p, v = p.body.linvel(), sp = Math.hypot(v.x, v.z), down = p.state === 'down', A = p.act?.kind, S = p.sprint;
+  c.root.position.lerpVectors(c.prev, c.cur, a);
+  if (down) { c.root.quaternion.slerpQuaternions(c.q0, c.q1, a); c.up = 0; }
+  else { c.up = Math.min(1, c.up + dt * 5); c.root.quaternion.slerp(c.q1, c.up * c.up); }
+  c.face += Math.atan2(Math.sin(p.face - c.face), Math.cos(p.face - c.face)) * Math.min(1, dt * 18);
+  c.body.rotation.y = c.face;
+  for (const k of c.kit) k.held.visible = k.worn.visible = p.item === k.id;
+  if (!c.hatFly) c.hat.visible = !p.item;
+  c.err.multiplyScalar(Math.exp(-dt * 11)); c.root.position.add(c.err);      // online: glide out any correction from the host
+  c.phase += sp * dt * 1.7;
+  const run = Math.min(1, sp / 6), sw = Math.sin(c.phase) * run, [aL, aR] = c.arms, [lL, lR] = c.legs, k = Math.min(1, dt * 22);
+  const ease = (o, ax, t) => { o.rotation[ax] += (t - o.rotation[ax]) * k; };
+  const hit = p.stop > 0;                              // frozen on impact: the victim squashes and rattles
+  c.root.scale.set(1 + (hit && down ? 0.22 : 0), 1 - (hit && down ? 0.2 : 0), 1 + (hit && down ? 0.22 : 0));
+  if (hit && down) { c.root.position.x += rand(-0.1, 0.1); c.root.position.z += rand(-0.1, 0.1); }
+  ease(c.body, 'x', A === 'dive' ? 1.45 : 0);
+  if (down) { flop(c, hit ? 0 : dt); hatStep(c, dt); }
+  else {
+    if (c.rag) c.rag = null;
+    hatStep(c, dt); c.head.position.lerp(tv.set(0, 0.98, 0), k); c.head.quaternion.slerp(tq.identity(), k);
+    for (const m of [...c.arms, ...c.legs]) ease(m, 'y', 0);
+    if (p.state === 'stun') { ease(c.top, 'x', -0.4); ease(c.top, 'z', Math.sin(app.time * 26) * 0.4); [aL, aR].forEach((m, i) => { ease(m, 'x', 0.6); ease(m, 'z', i ? 1.1 : -1.1); }); }
+    else if (p.state === 'aim') { ease(aL, 'x', -1.57); ease(aL, 'z', 0.1); ease(aR, 'x', -1.2); ease(aR, 'z', -0.5); ease(lL, 'x', -0.45); ease(lR, 'x', 0.45); ease(c.top, 'x', 0.08); ease(c.top, 'z', 0); }
+    else if (A === 'dive') { ease(aL, 'x', -2.9); ease(aR, 'x', -2.9); ease(aL, 'z', 0); ease(aR, 'z', 0); ease(lL, 'x', 0.3); ease(lR, 'x', 0.1); ease(c.top, 'x', 0); }
+    else if (A === 'shove') { ease(aL, 'x', -1.7); ease(aR, 'x', -1.7); ease(aL, 'z', 0.15); ease(aR, 'z', -0.15); ease(lL, 'x', 0.9); ease(lR, 'x', -0.6); ease(c.top, 'x', 0.55); }
+    else if (A === 'windup') { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(aL, 'x', -1.4); ease(aR, 'x', 1.3); ease(c.top, 'x', -0.55); c.root.position.x += rand(-0.03, 0.03); }
+    else if (p.tell > 0 && S < 0.5) { ease(aL, 'x', ITEMS[p.item]?.ranged ? -1.57 : 1.1); ease(aR, 'x', 1.1); ease(c.top, 'x', -0.35); }
+    else {
+      const party = sim.phase === 'goal' && app.lastGoal === p.team, limp = p.limp > 0;
+      ease(aL, 'x', party ? -2.8 : sw * (0.9 + S * 0.7)); ease(aR, 'x', party ? -2.8 : -sw * (0.9 + S * 0.7)); ease(aL, 'z', -0.25); ease(aR, 'z', 0.25);
+      ease(lL, 'x', limp ? 0.35 : -sw * (1 + S * 0.35)); ease(lR, 'x', p.kickAnim > 0 ? -1.9 : sw * (1 + S * 0.35)); ease(lL, 'z', 0); ease(lR, 'z', 0);
+      ease(c.top, 'x', p.kickAnim > 0 ? 0.35 : run * 0.14 + S * 0.42); ease(c.top, 'z', limp ? Math.sin(c.phase) * 0.35 : 0);
+      if (p.aimAnim > 0) { ease(aL, 'x', p.aimAnim > 0.3 ? -2.3 : -1.57); ease(aL, 'z', 0.1); }
+      c.root.position.y += Math.abs(Math.sin(c.phase)) * (limp ? 0.14 : 0.07 + S * 0.06) * run;
+      if (S > 0.5 && (c.dust -= dt) < 0) { c.dust = 0.09; burst(c.root.position.x, 0.08, c.root.position.z, 2, [0xfff4dc], 1.6, 0.14, 0.4); }
+    }
+  }
+  c.tag.visible = !!c.name && !!app.net; if (c.tag.visible) c.tag.position.set(c.root.position.x, 2.85, c.root.position.z);
+  c.tell.visible = p.tell > 0; if (c.tell.visible) c.tell.position.set(c.root.position.x, 2.9, c.root.position.z);
+  c.root.visible = !(p.inv > 0 && !down && Math.sin(app.time * 38) > 0.35);   // blinking means you can't be hit
+}

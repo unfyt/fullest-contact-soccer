@@ -1,0 +1,90 @@
+// What each thing that happens in the sim looks, sounds and feels like. The sim decides, this only reacts.
+// To add an effect: emit the event in the sim, then add a function with the same name here.
+import { CSS, T, TEAM, app, fx } from './setup.js';
+import { chars, knockHat } from './characters.js';
+import { burst, pickupWords, say, special, trail, wave, words } from './particles.js';
+import { boom, punch } from './camera.js';
+import { banner, showScore } from './hud.js';
+import { KIT } from './items.js';
+import { buzz, hiss, tone } from './sound.js';
+
+const shake = k => { fx.shake = Math.max(fx.shake, k); };
+const thump = k => { tone(150, 30, 0.35, 0.8 * k); tone(75, 28, 0.45, 0.6 * k); hiss(1500, 0.07, 0.7 * k); hiss(420, 0.28, 0.45 * k); };
+const HEAVY = { head: 1, cannon: 1, body: 0.9, tackle: 0.85, leg: 0.6, shove: 0.55, goal: 0.4 };      // how hard each kind of hit lands
+let wordNo = 0;
+
+// me: you did it or it happened to you. near: a match is on, so other people's events make sound too.
+const ON = {
+  hit(e, me, near) {
+    const h = HEAVY[e.kind], onMe = e.victim === app.meId;
+    burst(e.x, 0.9, e.z, 8 + h * 18 | 0, [0xfff4dc, 0xffce1f, 0xf7a184], 4 + h * 6, 0.16 + h * 0.12); wave(e.x, e.z, 2 + h * 3.5);
+    say(special[e.kind] || words[wordNo++ % words.length], e.x, e.z);
+    if (near) thump((me ? 1 : 0.35) * (0.5 + h * 0.5));
+    if (e.kind === 'head') knockHat(chars[e.victim], e.dx, e.dz);
+    if (!me) return;
+    shake(0.45 + h * 0.55); punch(e.dx, e.dz, 0.4 + h * 0.8); buzz(onMe ? 80 : 30 + h * 30);
+    if (h > 0.5 || onMe) boom(e.x, 1, e.z, 0.06 + h * 0.05);
+  },
+  stun(e, me, near) {
+    burst(e.x, 1.2, e.z, 12, [0xffe36b, 0xffffff], 5, 0.17, 0.45);
+    if (near) { tone(320, 90, 0.16, 0.45, 'triangle'); hiss(1200, 0.08, 0.3); }
+    if (me) { shake(0.45); punch(e.dx, e.dz, 0.45); }
+  },
+
+  // Kicking
+  kick(e, me, near) {
+    const can = e.kind === 'cannon';
+    burst(e.x, 0.3, e.z, can ? 22 : 6, [0xfff4dc, can ? 0xffce1f : 0xfff4dc], can ? 7 : 2.5, can ? 0.24 : 0.14, 0.45);
+    if (can) wave(e.x, e.z, 4);
+    if (near) { tone(can ? 200 : 260 + e.c * 80, can ? 35 : 70, can ? 0.32 : 0.12, 0.3 + e.c * 0.5, can ? 'sine' : 'triangle'); hiss(1800, can ? 0.16 : 0.05, 0.2 + e.c * 0.3); }
+    if (me && e.kind !== 'pass') { shake(e.c * 0.7); punch(e.dx, e.dz, e.c * 0.8); buzz(20 + e.c * 30); }
+    if (e.kind === 'header') say(special.header, e.x, e.z);
+  },
+  windup(e, me, near) { if (near) tone(90, 260, 0.42, 0.25, 'sawtooth'); },
+  call(e, me) { if (me) say(special.call, e.x, e.z); },
+
+  // Shoves, tackles and running
+  lunge(e, me, near) { if (near) hiss(1100, 0.16, e.by === app.meId ? 0.2 : 0.07, 0.05); },
+  dive(e, me, near) { burst(e.x, 0.1, e.z, 10, [0xfff4dc], 3, 0.18, 0.5); if (near) hiss(800, 0.35, me ? 0.35 : 0.1, 0.08); },
+  flop(e, me, near) { burst(e.x, 0.1, e.z, 8, [0xfff4dc], 3, 0.16, 0.45); if (near) tone(120, 50, 0.12, me ? 0.4 : 0.12); if (me) shake(0.3); },
+  sprint(e, me) { if (me) { buzz(12); hiss(600, 0.25, 0.14, 0.1); } },
+  skid(e, me, near) { burst(e.x, 0.1, e.z, 9, [0xfff4dc], 3, 0.15, 0.45); if (near) hiss(2600, 0.16, me ? 0.18 : 0.05); },
+
+  // Items and shooting
+  item(e, me, near) { if (near) tone(1400, 500, 0.6, 0.12, 'triangle'); },
+  pickup(e, me, near) {
+    burst(e.x, 1.4, e.z, 14, [0xffce1f, 0xfff4dc], 4, 0.18, 0.5); wave(e.x, e.z, 2.5);
+    if (me || !app.playing) say(pickupWords[e.item], e.x, e.z);
+    if (near) KIT[e.item].jingle.forEach((f, k) => tone(f, f, 0.09, me ? 0.2 : 0.07, 'square', k * 0.07));
+    if (me) buzz(30);
+  },
+  empty(e, me) { if (me) say(special.empty, e.x, e.z); },
+  aim(e, me) { if (me) tone(500, 900, 0.09, 0.12, 'triangle'); },
+  shot(e, me, near) { gunshot(e, me, near, false); },
+  aimshot(e, me, near) {
+    gunshot(e, me, near, true); trail(new T.Vector3(e.x, e.y, e.z), new T.Vector3(e.tx, Math.max(0.1, e.ty), e.tz));
+    if (e.zone === 'miss' && me) say(special.miss, e.tx - e.dx * 11, e.tz - e.dz * 11);
+    if (e.by === app.meId) fx.scopeHold = 0.7;
+  },
+  ping(e, me, near) { sparks(e); if (near) tone(1300, 700, 0.12, 0.3, 'triangle'); },
+  spark(e) { sparks(e); },
+
+  // The match
+  whistle(e, me, near) { if (near) for (const f of [2050, 2140]) tone(f, f, 0.22, 0.05, 'square'); },
+  goal(e, me, near) {
+    app.lastGoal = e.team; fx.hype = 1; fx.slowmo = app.net ? 0 : 0.7;      // players online share one clock, so nothing slows it
+    burst(e.x, 1.2, e.z, 90, [TEAM[e.team], 0xfff4dc, 0xffffff], 12, 0.3, 1.6); wave(e.x, e.z, 9);
+    if (!near) return;
+    fx.shake = 1.1; punch(0, Math.sign(e.z), 1); showScore(); banner(e.own ? 'OWN GOAL' : 'GOAL', e.team ? CSS[1] : '#8fb0ff', 1900);
+    thump(1); hiss(900, 2.2, 0.35, 0.25); buzz([40, 40, 120]);
+  },
+};
+
+const sparks = e => burst(e.x, e.y, e.z, 6, [0xffe36b, 0xffffff], 4, 0.12, 0.3);
+function gunshot(e, me, near, big) {
+  burst(e.x, e.y, e.z, big ? 14 : 6, [0xffe36b, 0xffffff], big ? 6 : 3, 0.15, 0.22);
+  if (near) { tone(big ? 300 : 420, 40, big ? 0.24 : 0.15, 0.5, 'square'); hiss(2600, big ? 0.22 : 0.12, 0.5); }
+  if (me || (big && near)) { shake(big ? 0.6 : 0.3); punch(-e.dx, -e.dz, big ? 0.6 : 0.3); buzz(20); }
+}
+
+export function showEvent(e) { ON[e.type]?.(e, app.playing && (e.by === app.meId || e.victim === app.meId), app.playing); }
