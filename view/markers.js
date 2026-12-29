@@ -1,4 +1,5 @@
 // Things on the court that show what's going on: your ring, aiming lasers, shots in flight and dropped items.
+import { HP } from '../sim/rules.js';
 import { T, app, sim } from './setup.js';
 import { mesh, scene } from './scene.js';
 import { KIT } from './items.js';
@@ -14,6 +15,16 @@ const drops = Array.from({ length: 4 }, () => {
   const kinds = Object.entries(KIT).map(([id, k]) => { const m = new T.Group(); top.add(m); k.worn(m); const h = k.held(m); h.position.set(0.1, -0.15, 0.2); h.rotation.set(0, 0.4, 1.3); return { id, m }; });
   const halo = mesh(new T.RingGeometry(0.75, 1, 20), new T.MeshBasicMaterial({ color: 0xfff4dc, transparent: true, opacity: 0.8, depthWrite: false }), 0, 0.04, 0, g, false); halo.rotation.x = -Math.PI / 2; return { g, top, halo, kinds };
 });
+// Health, shown over anyone who's missing some
+const plain = color => new T.SpriteMaterial({ color, depthTest: false, transparent: true, fog: false });
+const barBack = plain(0x16204f), bars = chars.map(() => { const back = new T.Sprite(barBack), fill = new T.Sprite(plain(0xffffff)); back.scale.set(1.36, 0.24, 1); back.renderOrder = 6; fill.renderOrder = 7; scene.add(back, fill); return { back, fill }; });
+function updateBars() {
+  chars.forEach((c, i) => {
+    const { back, fill } = bars[i], k = c.p.hp / HP; back.visible = fill.visible = k < 0.999; if (!back.visible) return;
+    back.position.set(c.root.position.x, c.root.position.y + 1.55, c.root.position.z); fill.position.copy(back.position);
+    const w = Math.max(0.001, 1.24 * k); fill.scale.set(w, 0.14, 1); fill.center.set(0.62 / w, 0.5); fill.material.color.set(k > 0.6 ? 0x7fe0a0 : k > 0.3 ? 0xffce1f : 0xff2e4d);
+  });
+}
 const RED = new T.MeshBasicMaterial({ color: 0xff2e4d, transparent: true, opacity: 0.75, depthWrite: false });
 export const lasers = chars.map(() => { const m = mesh(new T.BoxGeometry(0.05, 0.05, 1), RED, 0, 0, 0, scene, false); m.visible = false; return m; });
 const mark = mesh(new T.RingGeometry(0.75, 0.95, 20), new T.MeshBasicMaterial({ color: 0xff2e4d, transparent: true, depthWrite: false }), 0, 0.04, 0, scene, false); mark.rotation.x = -Math.PI / 2;
@@ -21,6 +32,7 @@ const pellets = Array.from({ length: 14 }, () => { const m = mesh(new T.BoxGeome
 
 const tv = new T.Vector3(), aimPt = new T.Vector3();
 export function updateMarkers(dt) {
+  updateBars();
   const me = chars[app.meId], pm = me.p;
   pellets.forEach((m, i) => { const s = sim.shots[i]; m.visible = !!s; if (s) { m.position.set(s.x, s.y, s.z); m.rotation.y = Math.atan2(s.dx, s.dz); } });
   ring.visible = app.playing && pm.state !== 'down'; pointer.visible = ring.visible; ring.material.color.set(pm.sprint > 0.5 ? 0xffce1f : 0xffffff);

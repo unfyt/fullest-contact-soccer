@@ -13,6 +13,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `sim.js`: the arena, moves, hits, ball and match flow. Start here.
 - `sim/rules.js`: shared numbers and small maths.
 - `sim/items.js`: the list of pickups.
+- `sim/twists.js`: the house rules losers pick from.
 - `sim/bots.js`: how bots choose their input.
 - `sim/snapshot.js`: `save` and `load`.
 
@@ -21,7 +22,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `game.js`: starts everything and runs the loop.
 - `view/setup.js`: loads the libraries. Holds shared state: `app` (what's on screen), `fx` (fading effects), `tune` (settings).
 - `view/events.js`: how each sim event looks, sounds and feels. One function per event name.
-- `view/scene.js` court and crowd, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `menus.js` every screen and the lobby, `sound.js`.
+- `view/scene.js` court and crowd, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `menus.js` every screen and the lobby, `looks.js` awards and the hats they unlock, `sound.js`.
 
 **The rest**
 
@@ -32,10 +33,11 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 ## Commands
 
 - `npm start`: serve on port 8000
-- `npm test`: bot matches and every move, saving and loading, then a laggy online match with the host dropping out. About 25 seconds. Run it after any change to the sim or `net.js`.
+- `npm test`: bot matches and every move, saving and loading, combat and house rules, then a laggy online match with the host dropping out. About 25 seconds. Run it after any change to the sim or `net.js`.
 - `npm run test:browser`: opens the real page in headless Chrome or Edge and goes through every menu, effect and camera. About 30 seconds, needs the internet. Run it after any change to `game.js`, `view/` or `index.html`. Add a folder name to get screenshots: `npm run test:browser -- <folder>`.
 - `npm run lint`: missing imports, leftovers, and browser code in the rules.
 - `npm run check`: all of the above. Run it before pushing, because pushing to `main` puts the game live on GitHub Pages.
+- `node tests/pace.js`: how long bot nights last, and how often each hit happens. Compare before and after tuning.
 - `npm run fingerprint`: hashes of three seeded matches. When refactoring the sim, run it before and after: the hashes must not change.
 
 The online test runs in real time, so don't run it alongside the browser test. A busy computer makes it fail.
@@ -44,6 +46,8 @@ The online test runs in real time, so don't run it alongside the browser test. A
 
 - **An item:** add it to the end of `sim/items.js`, give it Fire moves in `FIRE_WITH` in `sim.js`, and its look, sound and help text in `view/items.js`. Dropping, picking up, saving, button labels and the help screen then work by themselves. Check whether bots need to know how to use it (`ranged` in `sim/bots.js`).
 - **A move:** write a function in `sim.js` that emits an event, then give that event a function in `view/events.js`, and a pose in `animateChar`. If it's a new `act` kind, add it to the end of `ACTS` in `sim/snapshot.js`. Read "Two buttons, three speeds" below first.
+- **A twist:** add it to the end of `sim/twists.js`, then use `on('id')` in `sim.js` where things should differ, or `applyTwists` if the world itself changes. Anything visible goes in `dressCourt` in `view/scene.js`. `tests/combat.test.js` plays all of them at once.
+- **A look:** an entry in `LOOKS` in `view/looks.js`. A new kind of award may need a new count in `STATS` in `sim/rules.js`.
 - **A player or match field:** save and load it in `sim/snapshot.js`. `tests/save.test.js` fails if you forget.
 - **A setting:** `DEFAULTS` in `sim/rules.js`, `DEFS` in `view/menus.js`, and `RULES` in `view/setup.js` if it affects play, so guests follow the host's.
 
@@ -51,7 +55,11 @@ The online test runs in real time, so don't run it alongside the browser test. A
 
 - **Two buttons, three speeds.** An earlier version had four buttons with a different move for each stick direction (about 20 moves). It was confusing and the moves felt the same. Don't grow the move list; make moves hit harder instead.
 - **Items, not fixed characters.** Everyone is the same default player. A dropped item changes the Fire moves and the model. Kick never changes. The gun (cowboy hat and pistol, six shots) is the only item so far. You lose it by running out, or by being floored, which knocks it loose for anyone.
-- **The aimed shot is timing, not luck.** The crosshair sways over the nearest opponent and passes the head quickly. Leg: faceplant, then a limp and no sprinting. Body: launched, ball pops loose. Head: hat flies off, longest knockdown. The shooter can't move and the target can see it.
+- **Punch, punch, haymaker.** Fire without an item. The first two stagger and only the third floors, so a fight takes commitment. Each landed punch opens a 0.6 second window for the next. Three misses in a row trips you: one rule covers both missing and spamming.
+- **Health makes hits add up.** Two full combos, or a tackle and a combo, is a knockout: the long knockdown, then back at full. It heals after 3 seconds without a hit, and carries over between goals. Numbers are in `DAMAGE` in `sim/rules.js`.
+- **A night is first to 3 rounds, a round is first to 3 goals.** Before this, matches lasted about 84 seconds and nothing carried over, so it got old in five minutes. The losing team picks one of three twists, and twists stay all night.
+- **Looks are cosmetic and saved in the browser** (`localStorage`, not an account) with a checksum. Edited saves unlock the secret Hackerman look. It's a joke, not security: don't ever put anything that matters behind it.
+- **The aimed shot is timing, not luck.** The crosshair sways over the nearest opponent and passes the head quickly. Leg: faceplant, then a limp and no sprinting. Body: launched, ball pops loose. Head: instant knockout, hat flies off. The shooter can't move and the target can see it.
 - **Impact matters most.** Hit-freeze, impact frame, camera punch, ragdoll, big words. Hit-freeze locks only the two players involved, and nothing slows time during online play, because players share one clock.
 - **Bots show a "!" before they swing**, so there's time to react.
 - **Whoever concedes kicks off.** Without this, one team won far more bot matches.
@@ -65,6 +73,7 @@ One player's browser is the host and runs the real match. Guests run the same si
 - `sim.save()` and `sim.load()` must cover **every field that affects the simulation**. Miss one and guests drift and takeovers break.
 - Randomness that affects physics uses `rnd()`, which is seeded and saved. Bot decisions can use `Math.random()`, since only the host thinks for bots.
 - Decisions that must happen once (goals, kickoffs, pickups) are skipped when `sim.remote` is true.
+- Change the number in `ROOM` in `net.js` whenever saves or messages change shape, so people on an old cached version can't join a new match and break it.
 - Messages may be lost, so each one carries the full current state. They must stay under 4096 bytes.
 - There are two transports. Inside a Claude artifact, `window.claude.use('room')` relays messages. Anywhere else, Trystero connects browsers over WebRTC. Everything above that layer is shared.
 
@@ -74,3 +83,4 @@ The same files, minus `p2p.js` and `config.js`, also run as a Claude artifact. I
 
 - Test online play between real devices on different networks. So far it has only been tested in simulation.
 - A second item: a karate headband, with a charged kick that uses the same leg, body and head targets.
+- Bots almost never land a cannon knockdown or a headshot. Teach them, so people see those more.

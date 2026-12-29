@@ -18,7 +18,7 @@ const word = (t, col) => {
   s.visible = false; s.life = 0; s.renderOrder = 9; scene.add(s); return s;
 };
 export const words = ['BONK', 'OOF', 'WHAM', 'SPLAT'].map((t, i) => word(t, i % 2 ? '#fff4dc' : '#ffce1f'));
-export const special = { head: word('HEADSHOT', '#ff5c74'), body: word('GUT SHOT', '#ffce1f'), leg: word('MY LEG', '#7fe0d2'), empty: word('EMPTY', '#fff4dc'), tackle: word('WIPEOUT', '#ffce1f'), cannon: word('FLATTENED', '#ff8f6b'), miss: word('MISS', '#fff4dc'), call: word('HEY', '#8fb0ff'), header: word('HEADER', '#8fb0ff') };
+export const special = { head: word('HEADSHOT', '#ff5c74'), body: word('GUT SHOT', '#ffce1f'), leg: word('MY LEG', '#7fe0d2'), empty: word('EMPTY', '#fff4dc'), tackle: word('WIPEOUT', '#ffce1f'), ko: word('K.O.', '#ff5c74'), trip: word('WHOOPS', '#7fe0d2'), cannon: word('FLATTENED', '#ff8f6b'), miss: word('MISS', '#fff4dc'), call: word('HEY', '#8fb0ff'), header: word('HEADER', '#8fb0ff') };
 export const pickupWords = Object.fromEntries(Object.entries(KIT).map(([id, k]) => [id, word(k.word, '#ffce1f')]));
 export const say = (s, x, z) => { s.position.set(x, 2.6, z); s.life = 0.75; s.visible = true; };
 

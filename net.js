@@ -5,6 +5,7 @@
 // each one carries the full current state, so only the newest matters.
 import { STEP } from './sim.js';
 
+const ROOM = 'match2-';      // change the number when messages or saves change shape, so old and new versions never meet
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');
@@ -14,7 +15,7 @@ export const cleanCode = s => String(s || '').toLowerCase().replace(/^.*#/, '').
 async function roomTransport(code, on) {
   const lobby = await Promise.race([window.claude.use('room'), wait(15000)]);
   if (!lobby) throw Error('no-room');
-  const room = await lobby.join('match-' + code), self = () => room.peers().find(p => p.sameTab)?.peer;
+  const room = await lobby.join(ROOM + code), self = () => room.peers().find(p => p.sameTab)?.peer;
   for (let i = 0; i < 50 && !self(); i++) await wait(100);
   if (!self()) throw Error('no-room');
   room.onPeers(({ joined, updated, left }) => {
@@ -27,7 +28,7 @@ async function roomTransport(code, on) {
 // Hosted anywhere else: browsers connect straight to each other (WebRTC, introduced by public Nostr relays)
 async function directTransport(code, on) {
   const [{ joinRoom }, cfg] = await Promise.all([import('./p2p.js'), import('./config.js')]);
-  const room = joinRoom({ appId: cfg.APP_ID, identity: 'none', ...cfg.P2P }, 'match-' + code), act = room.makeAction('u');
+  const room = joinRoom({ appId: cfg.APP_ID, identity: 'none', ...cfg.P2P }, ROOM + code), act = room.makeAction('u');
   act.onMessage((d, { peerId }) => on.data(peerId, d));
   room.onPeerLeave(({ peerId }) => on.leave(peerId));
   const { peerId } = await room.getSelf();
@@ -39,11 +40,11 @@ async function directTransport(code, on) {
 const OWN = new Set(['kick', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'hit', 'stun']);
 const QUIET = new Set(['touch', 'up', 'tell', 'spark']);
 
-export async function createSession({ sim, code, hosting, nick, tune, hooks }) {
+export async function createSession({ sim, code, hosting, nick, look = () => '', tune, hooks }) {
   const now = () => performance.now(), peers = new Map();       // peer -> {t, n, w, q, ...input queue}
-  const S = { code, role: hosting ? 'host' : 'guest', epoch: hosting ? 1 : 0, host: '', seats: ['', '', '', ''], names: {}, st: 'lobby', seat: -1, me: '', want: -1, waiting: !hosting };
+  const S = { code, role: hosting ? 'host' : 'guest', epoch: hosting ? 1 : 0, host: '', seats: ['', '', '', ''], names: {}, looks: {}, st: 'lobby', seat: -1, me: '', want: -1, waiting: !hosting };
   let ring = [], evId = 0, seenEv = -1, lastSnap = 0, lastTick = -1, seq = 0, pending = [], sentAt = 0, dead = false;
-  const recent = [], mine = new Map();                          // mine: hits already shown locally, so the host's copy isn't shown twice
+  const recent = [], mine = [];                                 // mine: [who, when] for hits already shown locally, so the host's copy isn't shown twice
 
   const link = await (window.claude?.use ? roomTransport : directTransport)(code, { data: onData, leave: p => { peers.delete(p); if (p === S.host) takeOver(); }, dead: () => { if (!dead) { dead = true; hooks.lost(); } } });
   S.me = link.id; if (hosting) { S.host = S.me; S.seats[0] = S.me; S.seat = 0; }
@@ -53,14 +54,14 @@ export async function createSession({ sim, code, hosting, nick, tune, hooks }) {
   function onData(id, m) {
     if (!m || typeof m !== 'object' || dead) return;
     let p = peers.get(id); if (!p) peers.set(id, p = { got: 0, ack: 0, q: [], last: null, count: 0 });
-    p.t = now(); p.n = String(m.n || '').slice(0, 12); p.w = m.w | 0;
+    p.t = now(); p.n = String(m.n || '').slice(0, 12); p.w = m.w | 0; p.c = String(m.c || '').slice(0, 12);
     if (Array.isArray(m.i)) {                                   // inputs come with a short history, so a lost message costs nothing
       const [last, list] = m.i; list.forEach((v, k) => { const n = last - list.length + 1 + k; if (n > p.got) { p.got = n; p.q.push([n, v]); } });
     }
     if (!m.e || m.e < S.epoch || (m.e === S.epoch && S.role === 'host' && id > S.me)) return;
     if (S.role === 'host' || m.e > S.epoch) { S.role = 'guest'; lastTick = -1; pending = []; sim.remote = true; }
     const first = S.waiting || S.host !== id;
-    S.host = id; S.epoch = m.e; S.waiting = false; lastSnap = now(); S.names = m.nm || {};
+    S.host = id; S.epoch = m.e; S.waiting = false; lastSnap = now(); S.names = m.nm || {}; S.looks = m.lk || {};
     const was = S.st, seat0 = S.seat; S.seats = m.seats; S.seat = S.seats.indexOf(S.me); S.st = m.st;
     if (m.tu) tune.forEach((k, i) => { sim.tune[k] = m.tu[i]; });
     if (S.st === 'play') {
@@ -73,7 +74,8 @@ export async function createSession({ sim, code, hosting, nick, tune, hooks }) {
   const already = e => {
     if (e.by !== S.seat || !OWN.has(e.type)) return false;
     if (e.type !== 'hit' && e.type !== 'stun') return true;
-    const t = mine.get(e.victim); mine.delete(e.victim); return !!t && now() - t < 1500;
+    while (mine.length && now() - mine[0][1] > 1500) mine.shift();
+    const i = mine.findIndex(m => m[0] === e.victim); if (i >= 0) mine.splice(i, 1); return i >= 0;
   };
 
   // Jump to the host's truth, then replay what we've pressed since. The view glides over any difference.
@@ -84,7 +86,7 @@ export async function createSession({ sim, code, hosting, nick, tune, hooks }) {
     sim.events.length = 0; hooks.after();
   }
 
-  const pack = i => [Math.round(i.x * 100) / 100, Math.round(i.z * 100) / 100, (i.kick ? 1 : 0) | (i.fire ? 2 : 0)], unpack = v => ({ x: +v[0] || 0, z: +v[1] || 0, kick: !!(v[2] & 1), fire: !!(v[2] & 2) });
+  const pack = i => [Math.round(i.x * 100) / 100, Math.round(i.z * 100) / 100, (i.kick ? 1 : 0) | (i.fire ? 2 : 0) | (i.vote || 0) << 2], unpack = v => ({ x: +v[0] || 0, z: +v[1] || 0, kick: !!(v[2] & 1), fire: !!(v[2] & 2), vote: v[2] >> 2 & 3 });
 
   // One physics tick. Returns the effects to show.
   function step(input) {
@@ -95,9 +97,9 @@ export async function createSession({ sim, code, hosting, nick, tune, hooks }) {
         if (id === S.me) p.input = input;
         else if (p.human) {
           const r = peers.get(id);
-          while (r.q.length > 6) { const a = r.q.shift(); r.q[0][1] = [r.q[0][1][0], r.q[0][1][1], r.q[0][1][2] | a[1][2]]; }     // fell behind: catch up without losing a press
+          while (r.q.length > 6) { const a = r.q.shift(); r.q[0][1] = [r.q[0][1][0], r.q[0][1][1], r.q[0][1][2] | a[1][2] & 3]; }     // fell behind: catch up without losing a press
           r.low = Math.min(r.low ?? 9, r.q.length);                 // a queue that never empties is pure lag: trim it
-          if (++r.count >= 45) { if (r.low > 2) { const a = r.q.shift(); r.q[0][1] = [r.q[0][1][0], r.q[0][1][1], r.q[0][1][2] | a[1][2]]; } r.low = 9; r.count = 0; }
+          if (++r.count >= 45) { if (r.low > 2) { const a = r.q.shift(); r.q[0][1] = [r.q[0][1][0], r.q[0][1][1], r.q[0][1][2] | a[1][2] & 3]; } r.low = 9; r.count = 0; }
           if (r.q.length) { const [n, v] = r.q.shift(); r.ack = n; r.last = unpack(v); }
           p.input = r.last ? { ...r.last } : { x: 0, z: 0 };
         }
@@ -112,7 +114,7 @@ export async function createSession({ sim, code, hosting, nick, tune, hooks }) {
     if (now() - lastSnap > 1200) { sim.events.length = 0; return []; }
     const v = pack(input), inp = unpack(v); seq++; pending.push([seq, inp]); recent.push(v); if (recent.length > 10) recent.shift();
     sim.remote = true; if (S.seat >= 0) sim.players[S.seat].input = inp; sim.step();
-    return sim.events.splice(0).filter(e => { const ok = S.seat >= 0 && e.by === S.seat && OWN.has(e.type); if (ok && (e.type === 'hit' || e.type === 'stun')) mine.set(e.victim, now()); return ok; });
+    return sim.events.splice(0).filter(e => { const ok = S.seat >= 0 && e.by === S.seat && OWN.has(e.type); if (ok && (e.type === 'hit' || e.type === 'stun')) mine.push([e.victim, now()]); return ok; });
   }
 
   function seatPeople() {
@@ -124,6 +126,7 @@ export async function createSession({ sim, code, hosting, nick, tune, hooks }) {
       else if (S.st === 'lobby' && p.w >= 0 && p.w !== at && p.w < 4 && !s[p.w]) { set(at, ''); set(p.w, id); }
     }
     S.names = {}; s.forEach((id, i) => { if (id) S.names[i] = id === S.me ? nick() : peers.get(id)?.n || 'Player'; });
+    S.looks = {}; s.forEach((id, i) => { const c = id === S.me ? look() : peers.get(id)?.c; if (id && c) S.looks[i] = c; });
     S.seat = s.indexOf(S.me); if (changed) hooks.lobby();
   }
 
@@ -139,9 +142,9 @@ export async function createSession({ sim, code, hosting, nick, tune, hooks }) {
   // Call often; sends at most ~28 times a second in play
   function pump() {
     const t = now(); if (dead || t - sentAt < (S.st === 'play' ? 35 : 200)) return; sentAt = t;
-    const m = { n: nick(), w: S.want };
+    const m = { n: nick(), w: S.want, c: look() };
     if (S.role === 'host') {
-      seatPeople(); Object.assign(m, { e: S.epoch, seats: S.seats, st: S.st, nm: S.names, tu: tune.map(k => sim.tune[k]) });
+      seatPeople(); Object.assign(m, { e: S.epoch, seats: S.seats, st: S.st, nm: S.names, lk: S.looks, tu: tune.map(k => sim.tune[k]) });
       if (S.st === 'play') { m.s = sim.save(); m.a = S.seats.map(id => peers.get(id)?.ack || 0); m.ev = ring.map(r => r[1]); while (m.ev.length && JSON.stringify(m).length > 3900) m.ev.shift(); }
     } else {
       if (S.st === 'play' && recent.length) m.i = [seq, recent];

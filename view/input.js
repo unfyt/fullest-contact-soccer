@@ -36,6 +36,7 @@ for (const t of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(t,
 addEventListener('keydown', e => {
   if (!app.playing || app.paused || e.metaKey || e.ctrlKey || e.target.closest('input')) return;
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+  if (sim.phase === 'pick' && /^Digit[123]$/.test(e.code)) app.vote = +e.code[5];
   if (!e.repeat) for (const n of names) if (BTN[n].includes(e.code)) taps[n] = 2;
   keys.add(e.code);
 });
@@ -48,5 +49,5 @@ export function readInput() {
   const kx = any('KeyD', 'ArrowRight') - any('KeyA', 'ArrowLeft'), ky = any('KeyS', 'ArrowDown') - any('KeyW', 'ArrowUp'), km = (any('ShiftLeft', 'ShiftRight') ? 1 : JOG) / (Math.hypot(kx, ky) || 1), sx = stick.x + kx * km, sy = stick.z + ky * km;
   const f = flip(), inp = app.view === 'side' ? { x: sy * f, z: -sx * f } : { x: sx * f, z: sy * f };      // on your own screen you always attack up, or right when side on
   for (const n of names) inp[n] = held[n] !== null || any(...BTN[n]) || taps[n]-- > 0;   // quick taps shorter than a physics step still count
-  return inp;
+  inp.vote = app.vote; return inp;
 }

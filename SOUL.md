@@ -16,17 +16,19 @@ Every feature should make that moment happen more often, land harder, or be funn
 
 **The hit is the reward.** A goal is why you're running, but contact is what you remember. Freeze, flash, camera punch, ragdoll, big word. When something feels flat, make it hit harder before adding anything new.
 
-**Simple hands, rich situations.** Two buttons and a stick. What they do depends on how fast you're going, so there's depth without anything to memorise. We tried about 20 moves. It was confusing, and they felt the same.
+**Simple hands, rich situations.** Two buttons and a stick. What they do depends on how fast you're going, so there's depth without anything to memorise. We tried about 20 moves. It was confusing, and they felt the same. The one combo is the same button three times: punch, punch, haymaker.
 
 **Your friends are the content.** The best thing on the pitch is someone you know getting flattened. Joining takes a link, on whatever phone they have, even mid-match. Bots fill the gaps.
 
 **You got got, and you saw it coming.** Every big hit can be read and answered: the "!" over a bot, the laser on your chest, the cannon's wind-up, the wide turn of a sprinter. Losing should feel like your fault, or your friend's. Never the dice's.
 
-**Power costs something.** Sprinting turns wide and falls harder. Aiming roots you to the spot. A missed tackle leaves you on your face. The gun makes you the target. The strongest option is always the one that can embarrass you.
+**Power costs something.** Sprinting turns wide and falls harder. Aiming roots you to the spot. Swinging at nothing slows you down, and doing it three times in a row puts you on the floor. The gun makes you the target. The strongest option is always the one that can embarrass you.
 
-**Down, not out.** Nobody is eliminated and nobody watches. You're on the floor for a second or two, then back in it.
+**Down, not out.** Nobody is eliminated and nobody watches. Run out of health and you're on the floor for a couple of seconds, then back in it at full.
 
-**Everyone starts equal.** No characters to pick, nothing to unlock. What makes you special fell from the sky, and someone can knock it off you.
+**A night, not a match.** Every round should make the next one stranger. The losers change the rules, the rules pile up, and by the end you're on ice with a beach ball. Losing buys you something, and no two nights go the same way.
+
+**Everyone starts equal.** No characters to pick, and nothing you unlock changes how you play. What makes you special fell from the sky, and someone can knock it off you. Awards unlock silly hats, mostly for doing badly. Cheat to get one and we'll give you a hat for that too.
 
 ## How it looks and sounds
 
@@ -49,6 +51,6 @@ A new item gets one more: is it a new way to get into trouble, or just a stronge
 ## What this isn't
 
 - A soccer simulation. No offside, fouls, stamina bars or formations.
-- A fighting game. No combos, no move list.
+- A fighting game. One short combo on one button. No move list, no inputs to learn.
 - A shooter. The gun is a joke with six bullets, and the ball still decides the match.
-- A grind. No levels, currency or daily anything.
+- A grind. No levels, currency or daily anything. Every hat can be won in a single night.

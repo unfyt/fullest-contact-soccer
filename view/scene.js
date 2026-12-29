@@ -28,6 +28,7 @@ export const canvasTex = (w, h, draw) => {
 };
 const { w: W, l: L, goalW, goalH, goalD } = PITCH;
 
+let buildEnds;
 { // Court
   const S = 48, court = canvasTex(W * S, L * S, g => {
     for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#f0653f' : '#f47650'; g.fillRect(0, i * L * S / 10, W * S, L * S / 10 + 1); }
@@ -49,29 +50,41 @@ const { w: W, l: L, goalW, goalH, goalD } = PITCH;
     ads.forEach((t, i) => { g.fillStyle = i % 2 ? '#16204f' : '#fff4dc'; g.fillRect(i * 512, 0, 512, 64); g.fillStyle = i % 2 ? '#fff4dc' : '#16204f'; g.font = "42px 'Bowlby One',Impact,sans-serif"; g.textAlign = 'center'; g.fillText(t, i * 512 + 256, 48); });
   });
   const adMat = new T.MeshLambertMaterial({ map: ad }), cream = 0xfff4dc, bh = 0.95;
-  const board = (x, z, len, yaw) => {
-    mesh(new T.BoxGeometry(len, bh, 0.24), cream, x, bh / 2, z).rotation.y = yaw;
+  const board = (x, z, len, yaw, parent = scene) => {
+    mesh(new T.BoxGeometry(len, bh, 0.24), cream, x, bh / 2, z, parent).rotation.y = yaw;
     const geo = new T.PlaneGeometry(len, bh - 0.12); const uv = geo.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, uv.getX(i) * Math.max(1, Math.round(len / 7)) / 4);
-    const p = mesh(geo, adMat, x + Math.sin(yaw) * 0.13, bh / 2, z + Math.cos(yaw) * 0.13, scene, false); p.rotation.y = yaw;
+    const p = mesh(geo, adMat, x + Math.sin(yaw) * 0.13, bh / 2, z + Math.cos(yaw) * 0.13, parent, false); p.rotation.y = yaw;
   };
   board(-W / 2 - 0.12, 0, L, Math.PI / 2); board(W / 2 + 0.12, 0, L, -Math.PI / 2);
-  const side = (W - goalW) / 2;
-  for (const s of [-1, 1]) for (const t of [-1, 1]) {
-    board(t * (goalW / 2 + side / 2), s * (L / 2 + 0.12), side, s < 0 ? 0 : Math.PI);
-    mesh(new T.BoxGeometry(4.1, bh, 1), 0x16204f, t * W / 2, bh / 2, s * L / 2).rotation.y = t * s * Math.PI / 4;
-  }
-  // Goals
-  for (const s of [-1, 1]) {
-    const post = new T.CylinderGeometry(0.14, 0.14, goalH, 6), z = s * L / 2;
-    for (const t of [-1, 1]) mesh(post, 0xffffff, t * goalW / 2, goalH / 2, z);
-    const bar = mesh(new T.CylinderGeometry(0.14, 0.14, goalW + 0.28, 6), 0xffffff, 0, goalH, z); bar.rotation.z = Math.PI / 2;
-    const pts = [], N = 10, x0 = -goalW / 2, b = z + s * goalD;
-    for (let i = 0; i <= N; i++) { const x = x0 + goalW * i / N; pts.push(x, 0, b, x, goalH, b, x, goalH, b, x, goalH, z); }
-    for (let i = 0; i <= 5; i++) { const y = goalH * i / 5, d = z + s * goalD * i / 5; pts.push(x0, y, b, -x0, y, b, x0, goalH, d, -x0, goalH, d); for (const x of [x0, -x0]) pts.push(x, y, z, x, y, b, x, 0, d, x, goalH, d); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
-    scene.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })));
-  }
+  for (const s of [-1, 1]) for (const t of [-1, 1]) mesh(new T.BoxGeometry(4.1, bh, 1), 0x16204f, t * W / 2, bh / 2, s * L / 2).rotation.y = t * s * Math.PI / 4;
+  // Both ends: the goals, and the boards beside them. Built again if the goals change size.
+  buildEnds = (gw, gh) => {
+    const g = new T.Group(), side = (W - gw) / 2; scene.add(g);
+    for (const s of [-1, 1]) {
+      const post = new T.CylinderGeometry(0.14, 0.14, gh, 6), z = s * L / 2;
+      for (const t of [-1, 1]) { board(t * (gw / 2 + side / 2), s * (L / 2 + 0.12), side, s < 0 ? 0 : Math.PI, g); mesh(post, 0xffffff, t * gw / 2, gh / 2, z, g); }
+      const bar = mesh(new T.CylinderGeometry(0.14, 0.14, gw + 0.28, 6), 0xffffff, 0, gh, z, g); bar.rotation.z = Math.PI / 2;
+      const pts = [], N = 10, x0 = -gw / 2, b = z + s * goalD;
+      for (let i = 0; i <= N; i++) { const x = x0 + gw * i / N; pts.push(x, 0, b, x, gh, b, x, gh, b, x, gh, z); }
+      for (let i = 0; i <= 5; i++) { const y = gh * i / 5, d = z + s * goalD * i / 5; pts.push(x0, y, b, -x0, y, b, x0, gh, d, -x0, gh, d); for (const x of [x0, -x0]) pts.push(x, y, z, x, y, b, x, 0, d, x, gh, d); }
+      const net = new T.BufferGeometry(); net.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+      g.add(new T.LineSegments(net, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })));
+    }
+    return g;
+  };
 }
+const ice = mesh(new T.PlaneGeometry(W, L), new T.MeshLambertMaterial({ color: 0x86d4ff, transparent: true, opacity: 0.86 }), 0, 0.012, 0, scene, false); ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true; ice.visible = false;
+
+// Make the place match the house rules
+let ends = null, endsW = 0;
+export function dressCourt({ twists, goal }) {
+  ice.visible = twists.includes('ice');
+  scene.background.set(twists.includes('moon') ? 0x3a3f8f : 0x8fd6ea); scene.fog.color.copy(scene.background);
+  if (goal.w === endsW) return;
+  if (ends) { scene.remove(ends); ends.traverse(o => o.geometry?.dispose()); }
+  ends = buildEnds(goal.w, goal.h); endsW = goal.w;
+}
+dressCourt({ twists: [], goal: { w: goalW, h: goalH } });
 
 // Stands, crowd and skyline
 export const dummy = new T.Object3D(), tint = new T.Color();

@@ -17,6 +17,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 #score{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;font:400 28px/46px 'Bowlby One',Impact,sans-serif;border-radius:12px;overflow:hidden;pointer-events:none}
 #score span{width:54px;text-align:center}#s0{background:var(--blue);color:#fff}#s1{background:var(--yellow)}
 .corner{position:absolute;top:10px;min-height:46px;padding:0 14px;font-size:15px}#tuneBtn{right:10px}#movesBtn{left:10px}
+#score span{position:relative;line-height:38px;padding-bottom:12px}#score span::after{content:attr(data-pips);position:absolute;left:0;right:0;bottom:4px;font:700 11px/1 system-ui,sans-serif;letter-spacing:2px}#score.practice span{line-height:46px;padding:0}#score.practice span::after{content:none}
+#rules{position:absolute;left:10px;top:66px;display:grid;gap:4px;justify-items:start;pointer-events:none}#rules span{background:var(--ink);color:var(--cream);font-size:13px;line-height:1;padding:6px 10px;border-radius:9px}
+#pick{position:absolute;inset:auto 0 0;padding:20px 24px max(24px,env(safe-area-inset-bottom));background:#16204ffc;color:var(--cream);z-index:1}#pick>div{max-width:680px;margin:auto}#pick h2{font-size:24px;padding-right:50px}#pickTime{position:absolute;right:24px;top:18px;font:400 28px/1 'Bowlby One',Impact,sans-serif;color:var(--yellow)}
+#choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}#choices button{padding:14px 12px;font-size:14px;line-height:1.3;font-weight:600;text-align:start;background:var(--yellow)}#choices b{display:block;font:400 17px/1.1 'Bowlby One',Impact,sans-serif;margin-bottom:6px}#choices button:disabled{opacity:.6;cursor:default}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:0 0 16px}.awards:empty{display:none}.awards div{background:#33407e;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.3}.awards b{display:block;color:var(--yellow);font-size:15px}.awards em{display:block;font-style:normal;font-weight:700}.awards .new{background:var(--blue);outline:3px solid var(--yellow);outline-offset:-3px}
+#lookList{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#lookList button{text-align:start;padding:9px 14px;min-height:58px;background:#e9dcbc}#lookList b{display:block;font-size:16px;line-height:1.3}#lookList small{font-size:13px;font-weight:600;line-height:1.2}#lookList .on{background:var(--yellow)}#lookList :disabled{opacity:.55}#menu .row button{padding:0 8px}
 #banner{position:absolute;inset:22% 0 auto;text-align:center;pointer-events:none;color:var(--cream);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;font-size:clamp(54px,17vw,120px);opacity:0;transform:scale(.4)}
 #banner.on{opacity:1;transform:none;transition:transform .18s cubic-bezier(.2,2,.5,1)}
 #ballArrow{position:absolute;left:0;top:0;width:0;height:0;border:13px solid transparent;border-left:22px solid var(--cream);border-right:0;margin:-13px 0 0 -11px;filter:drop-shadow(0 0 2px var(--ink));pointer-events:none}
@@ -49,9 +55,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 #seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#seats button{text-align:start;padding:8px 14px;min-height:56px;overflow:hidden}#seats b{display:block;font-size:16px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#seats small{font-size:13px;font-weight:600}
 #seats .b{background:var(--blue);color:#fff}#seats .y{background:var(--yellow)}#seats .bot{opacity:.55}#seats .you{outline:3px solid var(--cream);outline-offset:-3px}#seats .y.you{outline-color:var(--ink)}
 .main{width:100%;min-height:54px;background:var(--yellow);font:400 19px/1 'Bowlby One',Impact,sans-serif}.main:disabled{opacity:.55}#menu .row .y{background:var(--yellow);color:var(--ink)}
-#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 18px;border-radius:12px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
+#toast{position:absolute;z-index:3;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 18px;border-radius:12px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
 .guest #sliders label:not([for=t-shake]),.guest #reset{display:none}#ammo{font-style:normal;position:absolute;right:4px;top:2px;min-width:30px;height:30px;border-radius:15px;background:var(--ink);color:var(--yellow);font:400 16px/30px 'Bowlby One',Impact,sans-serif}#ammo:empty{display:none}
 .row{display:flex;gap:10px;margin-top:12px}.row button{flex:1;background:var(--yellow)}claude-share{flex:1;display:flex}claude-share[hidden]{display:none}.row .alt{background:#e9dcbc}#menu .row button{background:#33407e;color:var(--cream)}
+@media(max-width:520px){#choices{grid-template-columns:1fr;gap:8px}#choices button{padding:10px 14px}#choices b{margin-bottom:2px}.awards{grid-template-columns:1fr 1fr}#pick{padding-inline:16px}}
 @media(max-height:480px){#lobby p,#party p{min-height:0}#menu{padding-block:16px}#menu p{margin:6px 0 12px}h1{font-size:30px}#pad{bottom:6px}.sheet{padding-top:12px}.sheet .row{padding:8px 0 10px}#sliders{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#banner{top:14%;font-size:72px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
@@ -59,12 +66,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 <div id="game" aria-label="Soccer court"></div>
 <div id="hud" hidden>
   <div id="score" aria-live="polite"><span id="s0">0</span><span id="s1">0</span></div>
+  <div id="rules"></div>
   <div id="ballArrow" hidden></div>
   <div id="stick"><div id="knob"></div></div>
   <div id="scope" hidden><div id="cross"></div><div id="zone">MISS</div></div>
   <div id="pad">
     <button class="act" id="fire"><b>FIRE <i>K</i></b><span></span><em id="ammo"></em></button><button class="act" id="kick"><b>KICK <i>J</i></b><span></span></button>
   </div>
+  <section id="pick" hidden><div><h2 id="pickTitle"></h2><span id="pickTime"></span><div id="choices"></div></div></section>
 </div>
 <button class="corner" id="movesBtn">Help</button><button class="corner" id="tuneBtn">Tune</button>
 <div id="banner" class="big"></div>
@@ -72,10 +81,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 <section id="menu"><div>
   <div id="home">
     <h1 id="title">Full contact soccer</h1>
-    <p id="blurb">Two buttons, and what they do depends on how fast you're going. Push the stick to the edge to sprint. Grab the gun when it drops.</p>
+    <p id="blurb">Two buttons, and what they do depends on how fast you're going. Push the stick to the edge to sprint. Land a punch and keep tapping. Lose a round and you get to change the rules.</p>
+    <div class="awards"></div>
     <button id="friends" disabled>Play with friends</button>
     <button id="go" disabled>Loading graphics</button>
-    <div class="row"><button id="practice" disabled>Practice</button><button id="menuMoves">How to play</button></div>
+    <div class="row"><button id="practice" disabled>Practice</button><button id="menuMoves">How to play</button><button id="looksBtn">Looks</button></div>
   </div>
   <div id="party" hidden>
     <h2>Play with friends</h2><p id="partyMsg" role="status"></p>
@@ -84,7 +94,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
     <div class="row"><button id="partyBack">Back</button></div>
   </div>
   <div id="lobby" hidden>
-    <h2 id="lobbyTitle">Match</h2><p id="lobbyMsg" role="status"></p>
+    <h2 id="lobbyTitle">Match</h2><p id="lobbyMsg" role="status"></p><div class="awards"></div>
     <label>Your name<input id="nick" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Player"></label>
     <div id="seats"></div>
     <button id="startNet" class="main">Kick off</button>
@@ -94,6 +104,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 <section id="moves" class="sheet" hidden><div>
   <h2>How to play</h2><div id="list"></div>
   <div class="row"><button class="alt" id="quit">Leave match</button><button class="shut">Back to game</button></div>
+</div></section>
+<section id="looks" class="sheet" hidden><div>
+  <h2>Your looks</h2><p>Win an award at the end of a night to unlock what goes with it. They're saved in this browser.</p><div id="lookList"></div>
+  <div class="row"><button class="shut">Close</button></div>
 </div></section>
 <section id="tune" class="sheet" hidden><div>
   <h2>Tune the feel</h2><div class="seg"><span>Camera</span><button id="view"></button></div>

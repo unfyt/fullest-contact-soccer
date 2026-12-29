@@ -9,7 +9,11 @@ Two buttons, and what they do depends on how fast you're going:
 | | Standing | Jogging | Sprinting |
 |---|---|---|---|
 | **Kick** (J) | Cannon | Pass, or shoot near goal | Strike |
-| **Fire** (K) | Shove. With the gun: hold to aim | Shove. With the gun: hip shot | Flying tackle |
+| **Fire** (K) | Punch. With the gun: hold to aim | Punch. With the gun: hip shot | Flying tackle |
+
+Land a punch and keep tapping: the third is a haymaker. Miss three in a row and you fall over. Run out of health and you're out cold for a bit.
+
+First to three goals wins the round, and the losers pick a new rule that stays all night: an ice court, a beach ball, low gravity and so on. First to three rounds wins. Awards at the end unlock hats.
 
 Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick to the rim to sprint.
 

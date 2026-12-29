@@ -30,20 +30,20 @@ export const chars = sim.players.map((p, i) => {
   const top = new T.Group(); top.position.y = -0.25; body.add(top);
   mesh(new T.CylinderGeometry(0.36, 0.27, 0.68, 6), c, 0, 0.36, 0, top);
   mesh(new T.BoxGeometry(0.5, 0.24, 0.36), 0xfff4dc, 0, -0.02, 0, top);
-  const head = new T.Group(), hat = new T.Group(); head.position.y = 0.98; top.add(head); head.add(hat);
+  const head = new T.Group(), hat = new T.Group(), hair = new T.Group(); head.position.y = 0.98; top.add(head); head.add(hat); hat.add(hair);
   mesh(new T.IcosahedronGeometry(0.36, 1), look.skin, 0, 0, 0, head);
   for (const s of [-1, 1]) { mesh(new T.BoxGeometry(0.09, 0.14, 0.06), 0x16204f, s * 0.13, 0.02, 0.32, head, false); mesh(new T.BoxGeometry(0.15, 0.045, 0.06), look.hair === 0xfff4dc ? 0x2a1a12 : look.hair, s * 0.14, 0.15, 0.32, head, false).rotation.z = s * 0.3; }
-  if (look.style === 'band') { mesh(new T.IcosahedronGeometry(0.34, 1), look.hair, 0, 0.1, -0.07, hat); mesh(new T.CylinderGeometry(0.375, 0.385, 0.1, 8), 0xf0653f, 0, 0.17, 0, hat); }
-  if (look.style === 'mohawk') for (let k = 0; k < 4; k++) mesh(new T.ConeGeometry(0.1, 0.32, 4), look.hair, 0, 0.42 - Math.abs(k - 1) * 0.06, 0.2 - k * 0.14, hat);
-  if (look.style === 'bun') { mesh(new T.IcosahedronGeometry(0.35, 1), look.hair, 0, 0.09, -0.08, hat); mesh(new T.IcosahedronGeometry(0.17, 0), look.hair, 0, 0.45, -0.12, hat); }
-  if (look.style === 'cap') { mesh(new T.CylinderGeometry(0.28, 0.37, 0.22, 7), look.hair, 0, 0.27, 0, hat); mesh(new T.BoxGeometry(0.42, 0.05, 0.28), look.hair, 0, 0.2, 0.42, hat); }
+  if (look.style === 'band') { mesh(new T.IcosahedronGeometry(0.34, 1), look.hair, 0, 0.1, -0.07, hair); mesh(new T.CylinderGeometry(0.375, 0.385, 0.1, 8), 0xf0653f, 0, 0.17, 0, hair); }
+  if (look.style === 'mohawk') for (let k = 0; k < 4; k++) mesh(new T.ConeGeometry(0.1, 0.32, 4), look.hair, 0, 0.42 - Math.abs(k - 1) * 0.06, 0.2 - k * 0.14, hair);
+  if (look.style === 'bun') { mesh(new T.IcosahedronGeometry(0.35, 1), look.hair, 0, 0.09, -0.08, hair); mesh(new T.IcosahedronGeometry(0.17, 0), look.hair, 0, 0.45, -0.12, hair); }
+  if (look.style === 'cap') { mesh(new T.CylinderGeometry(0.28, 0.37, 0.22, 7), look.hair, 0, 0.27, 0, hair); mesh(new T.BoxGeometry(0.42, 0.05, 0.28), look.hair, 0, 0.2, 0.42, hair); }
   const limb = (x, y, parent, geo, col, end, endC, len) => { const g = new T.Group(); g.position.set(x, y, 0); parent.add(g); mesh(geo, col, 0, -len / 2, 0, g); mesh(end, endC, 0, -len, endC === 0x16204f ? 0.06 : 0, g); return g; };
   const armG = new T.CylinderGeometry(0.1, 0.08, 0.5, 5), legG = new T.CylinderGeometry(0.12, 0.1, 0.52, 5), hand = new T.IcosahedronGeometry(0.13, 0), boot = new T.BoxGeometry(0.2, 0.16, 0.34);
   const arms = [-1, 1].map(s => limb(s * 0.42, 0.62, top, armG, look.skin, hand, look.skin, 0.52));
   const kit = Object.entries(KIT).map(([id, k]) => { const held = k.held(arms[0]), worn = k.worn(head); held.position.set(0, -0.58, 0.02); return { id, held, worn }; });
   const tell = new T.Sprite(bangMat); tell.scale.set(0.9, 1.35, 1); tell.renderOrder = 9; tell.visible = false; scene.add(tell);
   const legs = [-1, 1].map(s => limb(s * 0.15, -0.3, body, legG, look.skin, boot, 0x16204f, 0.52));
-  return { p, root, body, top, head, hat, kit, arms, legs, tell, tag: tagFor(), name: '', err: new T.Vector3(), rag: null, hatFly: null, dust: 0, phase: 0, prev: new T.Vector3(), cur: new T.Vector3(), q0: new T.Quaternion(), q1: new T.Quaternion(), face: p.face, up: 1 };
+  return { p, root, body, top, head, hat, hair, extra: null, wearing: '', kit, arms, legs, tell, tag: tagFor(), name: '', err: new T.Vector3(), rag: null, hatFly: null, dust: 0, phase: 0, prev: new T.Vector3(), cur: new T.Vector3(), q0: new T.Quaternion(), q1: new T.Quaternion(), face: p.face, up: 1 };
 });
 
 // ---------- Ragdolls (looks only: the body tumbles in the sim, the limbs just hang off it) ----------
@@ -94,11 +94,11 @@ export function animateChar(c, a, dt) {
   else {
     if (c.rag) c.rag = null;
     hatStep(c, dt); c.head.position.lerp(tv.set(0, 0.98, 0), k); c.head.quaternion.slerp(tq.identity(), k);
-    for (const m of [...c.arms, ...c.legs]) ease(m, 'y', 0);
+    for (const m of [...c.arms, ...c.legs]) ease(m, 'y', 0); if (A !== 'punch') ease(c.top, 'y', 0);
     if (p.state === 'stun') { ease(c.top, 'x', -0.4); ease(c.top, 'z', Math.sin(app.time * 26) * 0.4); [aL, aR].forEach((m, i) => { ease(m, 'x', 0.6); ease(m, 'z', i ? 1.1 : -1.1); }); }
     else if (p.state === 'aim') { ease(aL, 'x', -1.57); ease(aL, 'z', 0.1); ease(aR, 'x', -1.2); ease(aR, 'z', -0.5); ease(lL, 'x', -0.45); ease(lR, 'x', 0.45); ease(c.top, 'x', 0.08); ease(c.top, 'z', 0); }
     else if (A === 'dive') { ease(aL, 'x', -2.9); ease(aR, 'x', -2.9); ease(aL, 'z', 0); ease(aR, 'z', 0); ease(lL, 'x', 0.3); ease(lR, 'x', 0.1); ease(c.top, 'x', 0); }
-    else if (A === 'shove') { ease(aL, 'x', -1.7); ease(aR, 'x', -1.7); ease(aL, 'z', 0.15); ease(aR, 'z', -0.15); ease(lL, 'x', 0.9); ease(lR, 'x', -0.6); ease(c.top, 'x', 0.55); }
+    else if (A === 'punch') { const n = p.act.n; ease(aL, 'x', n === 1 ? 0.7 : n ? -2.5 : -1.65); ease(aR, 'x', n === 0 ? 0.7 : n === 2 ? -2.5 : -1.65); ease(aL, 'z', 0.2); ease(aR, 'z', -0.2); ease(c.top, 'y', n === 2 ? 0 : n ? 0.5 : -0.5); ease(lL, 'x', 0.9); ease(lR, 'x', -0.6); ease(c.top, 'x', 0.55); }
     else if (A === 'windup') { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(aL, 'x', -1.4); ease(aR, 'x', 1.3); ease(c.top, 'x', -0.55); c.root.position.x += rand(-0.03, 0.03); }
     else if (p.tell > 0 && S < 0.5) { ease(aL, 'x', ITEMS[p.item]?.ranged ? -1.57 : 1.1); ease(aR, 'x', 1.1); ease(c.top, 'x', -0.35); }
     else {

@@ -1,5 +1,6 @@
 // The sim ticks 60 times a second and the screen may not, so this blends between ticks. Online, it also hides the
 // host's corrections by gliding from where things were drawn to where they really are.
+import { BALL_R } from '../sim.js';
 import { T, sim } from './setup.js';
 import { ballMesh, chars } from './characters.js';
 
@@ -18,5 +19,6 @@ function shiftBall() { const p = sim.ball.translation(); bPrev.add(tv.copy(p).su
 export function beforeCorrection() { for (const c of chars) c.old = c.cur.clone(); bOld.copy(bCur); }
 export function afterCorrection() { for (const c of chars) shift(c, c.p.body.translation(), c.p.body.rotation()); shiftBall(); }
 export function placeBall(a, dt) {
+  ballMesh.scale.setScalar(sim.ballR / BALL_R);
   bErr.multiplyScalar(Math.exp(-dt * 11)); ballMesh.position.lerpVectors(bPrev, bCur, a).add(bErr); ballMesh.quaternion.slerpQuaternions(bq0, bq1, a);
 }

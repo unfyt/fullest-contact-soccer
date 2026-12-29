@@ -23,6 +23,7 @@ export const app = {
   meId: 0,                                       // which player you are
   net: null,                                     // the online match you're in, if any
   playing: false, paused: false, time: 0, lastGoal: -1,
+  vote: 0,                                       // the twist you tapped, 1 to 3
   view: store.get('fcs-view') === 'side' ? 'side' : 'top', flash: store.get('fcs-flash') ?? !calm, muted: !!store.get('fcs-mute'),
 };
 export const fx = { shake: 0, slowmo: 0, impact: 0, fovKick: 0, scopeHold: 0, hype: 0 };      // set by events, faded out every frame

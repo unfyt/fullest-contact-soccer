@@ -1,5 +1,6 @@
 // What each thing that happens in the sim looks, sounds and feels like. The sim decides, this only reacts.
 // To add an effect: emit the event in the sim, then add a function with the same name here.
+import { TWISTS } from '../sim/twists.js';
 import { CSS, T, TEAM, app, fx } from './setup.js';
 import { chars, knockHat } from './characters.js';
 import { burst, pickupWords, say, special, trail, wave, words } from './particles.js';
@@ -10,7 +11,7 @@ import { buzz, hiss, tone } from './sound.js';
 
 const shake = k => { fx.shake = Math.max(fx.shake, k); };
 const thump = k => { tone(150, 30, 0.35, 0.8 * k); tone(75, 28, 0.45, 0.6 * k); hiss(1500, 0.07, 0.7 * k); hiss(420, 0.28, 0.45 * k); };
-const HEAVY = { head: 1, cannon: 1, body: 0.9, tackle: 0.85, leg: 0.6, shove: 0.55, goal: 0.4 };      // how hard each kind of hit lands
+const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, haymaker: 0.8, leg: 0.6, goal: 0.4, trip: 0.2 };      // how hard each kind of hit lands
 let wordNo = 0;
 
 // me: you did it or it happened to you. near: a match is on, so other people's events make sound too.
@@ -20,15 +21,17 @@ const ON = {
     burst(e.x, 0.9, e.z, 8 + h * 18 | 0, [0xfff4dc, 0xffce1f, 0xf7a184], 4 + h * 6, 0.16 + h * 0.12); wave(e.x, e.z, 2 + h * 3.5);
     say(special[e.kind] || words[wordNo++ % words.length], e.x, e.z);
     if (near) thump((me ? 1 : 0.35) * (0.5 + h * 0.5));
-    if (e.kind === 'head') knockHat(chars[e.victim], e.dx, e.dz);
+    if (e.kind === 'head' || e.kind === 'ko') knockHat(chars[e.victim], e.dx, e.dz);
     if (!me) return;
     shake(0.45 + h * 0.55); punch(e.dx, e.dz, 0.4 + h * 0.8); buzz(onMe ? 80 : 30 + h * 30);
     if (h > 0.5 || onMe) boom(e.x, 1, e.z, 0.06 + h * 0.05);
   },
   stun(e, me, near) {
-    burst(e.x, 1.2, e.z, 12, [0xffe36b, 0xffffff], 5, 0.17, 0.45);
-    if (near) { tone(320, 90, 0.16, 0.45, 'triangle'); hiss(1200, 0.08, 0.3); }
-    if (me) { shake(0.45); punch(e.dx, e.dz, 0.45); }
+    const punch1 = e.n >= 0;                      // a punch, rising in pitch through the combo. Otherwise it's a hip shot
+    burst(e.x, 1.2, e.z, punch1 ? 8 + e.n * 5 : 12, [0xffe36b, 0xffffff], 5, 0.17, 0.45);
+    if (near && punch1) { const k = me ? 1 : 0.35; tone(190 + e.n * 70, 55, 0.12, 0.7 * k); hiss(1300 + e.n * 500, 0.07, 0.6 * k); }
+    else if (near) { tone(320, 90, 0.16, 0.45, 'triangle'); hiss(1200, 0.08, 0.3); }
+    if (me) { shake(punch1 ? 0.3 + e.n * 0.1 : 0.45); punch(e.dx, e.dz, 0.45); buzz(e.victim === app.meId ? 40 : 15); }
   },
 
   // Kicking
@@ -44,7 +47,7 @@ const ON = {
   call(e, me) { if (me) say(special.call, e.x, e.z); },
 
   // Shoves, tackles and running
-  lunge(e, me, near) { if (near) hiss(1100, 0.16, e.by === app.meId ? 0.2 : 0.07, 0.05); },
+  lunge(e, me, near) { if (near) hiss(1100 - (e.n || 0) * 250, 0.16, e.by === app.meId ? 0.2 : 0.07, 0.05); },
   dive(e, me, near) { burst(e.x, 0.1, e.z, 10, [0xfff4dc], 3, 0.18, 0.5); if (near) hiss(800, 0.35, me ? 0.35 : 0.1, 0.08); },
   flop(e, me, near) { burst(e.x, 0.1, e.z, 8, [0xfff4dc], 3, 0.16, 0.45); if (near) tone(120, 50, 0.12, me ? 0.4 : 0.12); if (me) shake(0.3); },
   sprint(e, me) { if (me) { buzz(12); hiss(600, 0.25, 0.14, 0.1); } },
@@ -70,6 +73,8 @@ const ON = {
   spark(e) { sparks(e); },
 
   // The match
+  round(e, me, near) { fx.hype = 1; if (near) { banner(e.team ? "YELLOW'S ROUND" : "BLUE'S ROUND", e.team ? CSS[1] : '#8fb0ff', 1800); for (const [k, f] of [392, 523, 659].entries()) tone(f, f, 0.14, 0.12, 'square', k * 0.12); } },
+  twist(e, me, near) { if (near) { showScore(); banner(TWISTS[e.id].name.toUpperCase(), '#7fe0d2', 1700); thump(0.5); tone(300, 900, 0.3, 0.15, 'triangle'); } },
   whistle(e, me, near) { if (near) for (const f of [2050, 2140]) tone(f, f, 0.22, 0.05, 'square'); },
   goal(e, me, near) {
     app.lastGoal = e.team; fx.hype = 1; fx.slowmo = app.net ? 0 : 0.7;      // players online share one clock, so nothing slows it

@@ -1,7 +1,7 @@
 // Starts the game and runs the loop. The rules live in sim.js, online play in net.js, and everything you see or hear in view/.
 import { STEP } from './sim.js';
 import { app, calm, fx, sim } from './view/setup.js';
-import { cam, cheer, easeOff, renderer } from './view/scene.js';
+import { cam, cheer, dressCourt, easeOff, renderer } from './view/scene.js';
 import { animateChar, chars } from './view/characters.js';
 import { updateParticles } from './view/particles.js';
 import { updateMarkers } from './view/markers.js';
@@ -11,7 +11,7 @@ import { updateHud } from './view/hud.js';
 import { readInput, release } from './view/input.js';
 import { checkRematch, onEvent, openMenu } from './view/menus.js';
 
-let last = performance.now(), acc = 0, drawn = 0, bgLast = 0;
+let last = performance.now(), acc = 0, drawn = 0, bgLast = 0, dressedFor = '';
 
 // Run the sim in fixed steps, however long the frame took
 function advance(dt) {
@@ -36,6 +36,7 @@ function frame(now) {
   if (app.paused) dt = 0; else if (fx.slowmo > 0) { fx.slowmo -= raw; dt *= 0.35; }
   app.time += dt; advance(dt); app.net?.pump();
 
+  const rules = sim.twists.join(); if (rules !== dressedFor) { dressedFor = rules; dressCourt(sim); }
   const between = acc / STEP;
   placeBall(between, dt); for (const c of chars) animateChar(c, between, dt);
   updateMarkers(dt); updateParticles(dt, raw);

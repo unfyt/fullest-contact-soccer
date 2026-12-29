@@ -27,6 +27,9 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
       if (p.tell <= 0) { p.face = angTo(p, v, g === 'sprint' ? 0.05 : 0); inp.fire = true; p.force = g; p.aimFor = 0.7 + Math.random() * 1.1; }
       return;
     }
+    if (p.comboT > 0 && !p.item && f && !f.inv && distTo(f) < 3.2) {      // landed one: keep swinging, if they're quick enough
+      const q = at(f); to(q.x, q.z, false, 0.2); p.force = 'jog'; inp.fire = p.cdFire <= 0 && Math.random() < 0.16 * skill; return;
+    }
     const wind = (v, g) => { p.tell = 0.3 / (0.6 + 0.4 * skill); p.plan = { v, g }; emit('tell', me, { by: p.id }); };
     const tryHit = (v, wait) => {
       if (sim.practice) return;                         // leave the targets standing

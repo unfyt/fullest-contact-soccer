@@ -54,6 +54,7 @@ try {
   const click = sel => run(`document.querySelector('${sel}').click()`);
   const shot = async name => { if (SHOTS) writeFileSync(join(SHOTS, name + '.png'), Buffer.from((await cdp('Page.captureScreenshot')).data, 'base64')); };
   const key = (type, code) => run(`document.body.dispatchEvent(new KeyboardEvent('${type}',{code:'${code}',bubbles:true}))`);
+  const phone = on => (on ? cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: true }) : cdp('Emulation.clearDeviceMetricsOverride'));
   const ready = () => until(`window.__game && !document.querySelector('#go').disabled`, 'the game to load');
   await Promise.all(['Runtime', 'Page', 'Network'].map(d => cdp(d + '.enable')));
 
@@ -70,22 +71,34 @@ try {
   await key('keyup', 'KeyK'); await until(`__game.sim.players[0].state !== 'aim'`, 'the shot');
 
   // Every effect the sim can ask for, from both cameras
-  const EVENTS = [...['shove', 'tackle', 'cannon', 'head', 'body', 'leg', 'goal'].map(kind => ({ type: 'hit', kind, victim: 2, by: 0, dx: 0, dz: -1, power: 9 })), ...['pass', 'shot', 'strike', 'cannon', 'header'].map(kind => ({ type: 'kick', kind, by: 0, c: 0.6, dx: 0, dz: -1 })),
+  const EVENTS = [...['haymaker', 'ko', 'trip', 'tackle', 'cannon', 'head', 'body', 'leg', 'goal'].map(kind => ({ type: 'hit', kind, victim: 2, by: 0, dx: 0, dz: -1, power: 9 })), ...['pass', 'shot', 'strike', 'cannon', 'header'].map(kind => ({ type: 'kick', kind, by: 0, c: 0.6, dx: 0, dz: -1 })),
     ...['call', 'item', 'empty', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'ping', 'spark', 'whistle', 'up', 'tell', 'touch', 'drop'].map(type => ({ type, by: 0 })),
-    { type: 'pickup', by: 0, item: 'gun' },     { type: 'shot', by: 0, dx: 0, dz: -1 }, ...['miss', 'head'].map(zone => ({ type: 'aimshot', by: 0, zone, dx: 0, dz: -1, tx: 1, ty: 1, tz: 2 })), { type: 'stun', victim: 0, by: 2, dx: 0, dz: 1 }, { type: 'goal', team: 0, by: 0 }, { type: 'goal', team: 1, by: 0, own: true }];
+    { type: 'pickup', by: 0, item: 'gun' },     { type: 'shot', by: 0, dx: 0, dz: -1 }, ...['miss', 'head'].map(zone => ({ type: 'aimshot', by: 0, zone, dx: 0, dz: -1, tx: 1, ty: 1, tz: 2 })), ...[-1, 0, 1].map(n => ({ type: 'stun', victim: 0, by: 2, dx: 0, dz: 1, n })), { type: 'round', team: 1 }, { type: 'twist', id: 'ice' }, { type: 'goal', team: 0, by: 0 }, { type: 'goal', team: 1, by: 0, own: true }];
   for (const view of ['top', 'side']) {
     for (const e of EVENTS) await run(`__game.sim.events.push(${JSON.stringify({ x: 1, y: 1, z: 2, ...e })}); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
     await wait(250); await shot(view); await run(`document.querySelector('#view').click()`);
   }
-  await run(`__game.sim.score = [5, 3]; __game.sim.events.push({type:'over',x:0,y:0,z:0})`); await until(`document.querySelector('#title').textContent === 'You won'`, 'the result screen');
+  await run(`__game.sim.rounds = [3, 1]; Object.assign(__game.sim.players[0].stats, { floored: 9, kos: 4 }); __game.sim.events.push({type:'over',x:0,y:0,z:0})`); await until(`document.querySelector('#title').textContent === 'You won'`, 'the result screen');
+  assert(await run(`return document.querySelector('#home .awards .new')?.textContent.includes('Bandages')`), 'an award should unlock a look'); await shot('awards'); await phone(true); await wait(300); await shot('awards-phone'); await phone(false);
+  await click('#looksBtn'); await run(`[...document.querySelectorAll('#lookList button')].find(b => b.textContent.includes('Crown')).click()`); await shot('looks'); await click('#looks .shut');
 
   // A real match against bots, drawn for a few seconds
   await click('#go'); await until(`__game.sim.phase === 'play'`, 'kickoff'); const tick = await run(`return __game.sim.tick`); await wait(3000); await shot('match');
-  assert(await run(`return __game.sim.tick`) > tick + 30, 'the match should keep running'); await click('#quit');
+  assert(await run(`return __game.sim.tick`) > tick + 30, 'the match should keep running');
+
+  // Lose a round, pick a twist, then see every twist at once
+  await run(`const s = __game.sim; s.score = [0, 3]; s.first = 0; s.phase = 'goal'; s.timer = 0; s.players[2].hp = 40; s.players[0].hp = 70`); await until(`!document.querySelector('#pick').hidden`, 'the twist cards'); await wait(1200); await shot('pick'); await phone(true); await wait(900); await shot('pick-phone'); await phone(false);
+  await click('#choices button:nth-child(2)'); await until(`__game.sim.twists.length === 1 && document.querySelector('#rules').children.length === 1`, 'the twist to stick');
+  await run(`const s = __game.sim; s.twists = ['ice', 'ball', 'moon', 'fists', 'armed', 'goals']; s.load(s.save()); s.players[2].hp = 40; s.players[0].hp = 70`); await wait(2200); await shot('twists'); await run(`const { dress } = await import('/view/looks.js'), { chars } = await import('/view/characters.js'); ['bandage', 'cone', 'hackerman', 'halo'].forEach((id, i) => { dress(chars[i], id); }); const s = __game.sim; s.twists = []; s.load(s.save()); s.newMatch(); s.players.forEach((p, i) => { p.human = true; p.item = null; p.face = 0; p.body.setTranslation({ x: i * 1.7 - 2.5, y: 0.9, z: 5 }, true); }); s.remote = true; s.phase = 'goal'`); await wait(300); await shot('hats'); await click('#quit');
+
+  // Editing your saved looks gets you caught
+  await run(`const k = 'fcs-looks', s = JSON.parse(localStorage.getItem(k)); s.won.push('halo'); localStorage.setItem(k, JSON.stringify(s))`);
+  await cdp('Page.navigate', { url: url + '?edited' }); await until(`location.search === '?edited' && window.__game`, 'the page to reload'); await ready(); assert(await run(`return document.querySelector('#toast').textContent.includes('hackerman')`), 'editing should be noticed'); await wait(400); await shot('hackerman');
+  await cdp('Page.navigate', { url: url + '?again' }); await until(`location.search === '?again' && window.__game`, 'the page to reload'); await ready(); assert(!(await run(`return document.querySelector('#toast').textContent.includes('hackerman')`)), 'but only once');
 
   // Hosting an online match, over a pretend room with nobody else in it
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.claude={use:async()=>({join:async()=>({peers:()=>[{peer:'a',sameTab:true,presence:{}}],onPeers(){},presence:async()=>{},connected:()=>true,leave:async()=>{}})})}` });
-  await cdp('Page.navigate', { url: url + '?online' }); await ready(); await click('#friends'); await click('#make'); await until(`!document.querySelector('#lobby').hidden`, 'the lobby');
+  await cdp('Page.navigate', { url: url + '?online' }); await until(`location.search === '?online' && window.__game`, 'the page to reload'); await ready(); await click('#friends'); await click('#make'); await until(`!document.querySelector('#lobby').hidden`, 'the lobby');
   assert(await run(`return document.querySelector('#seats').textContent.includes('(you)')`), 'you should have a seat'); await shot('lobby');
   await click('#startNet'); await until(`__game.net.st === 'play' && __game.sim.phase === 'play'`, 'the online kickoff'); await wait(500); await shot('online');
   await click('#quit'); assert(await run(`return !__game.net && !document.querySelector('#home').hidden`), 'leaving should go home');
