@@ -21,7 +21,7 @@ Question mark bubbles drop onto the court and turn you into a character, which c
 
 Land a punch and keep tapping: the third is a haymaker. A miss costs breath, and three in a row puts you on the floor. Run out of health and you're out cold for a bit.
 
-First to three goals wins the round, and the losers pick a new rule that stays all night: an ice court, a beach ball, low gravity and so on. First to three rounds wins. Awards at the end unlock hats.
+First to three goals wins the round, and the losers get even: they pick a curse for the winners or a perk for themselves, and it stays all night. If it gets to two rounds each, the last round adds one more rule for everybody: an ice court, a beach ball, low gravity and so on. First to three rounds wins. Awards at the end unlock hats.
 
 Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick past the rim until it clicks. You run out of breath, shown by the ring at your feet. To dodge, flick any direction with your other thumb, or tap a direction key twice.
 

@@ -25,7 +25,7 @@ try {
 
   // Dress everyone, then keep hitting things
   await run(`const { dress } = await import('/view/looks.js'), { chars } = await import('/view/characters.js'), { app } = await import('/view/setup.js'); app.flash = true;
-    const s = __game.sim; ['crown', 'cone', 'hackerman', 'flame'].forEach((id, i) => dress(chars[i], id)); s.twists = ['ice', 'ball', 'moon', 'fists', 'armed', 'goals']; s.load(s.save()); await new Promise(r => setTimeout(r, 400));`);
+    const s = __game.sim; ['crown', 'cone', 'hackerman', 'flame'].forEach((id, i) => dress(chars[i], id)); s.twists = ['ice', 'ball', 'moon', 'fists', 'armed', 'goals'].flatMap(id => [-1, 0, 1].map(team => ({ id, team }))); s.load(s.save()); await new Promise(r => setTimeout(r, 400));`);
   const dressed = await memory();
   await run(`const s = __game.sim, step = s.step; let n = 0; const kinds = ['ko', 'tackle', 'head', 'haymaker', 'body', 'cannon', 'leg', 'trip'];
     s.step = () => {

@@ -8,15 +8,17 @@ import { BUTTONS, flip } from './input.js';
 
 export function showScore() {
   for (const i of [0, 1]) { const el = $('s' + i); el.textContent = sim.score[i]; el.dataset.pips = '★'.repeat(sim.rounds[i]) + '☆'.repeat(NIGHT - sim.rounds[i]); }
-  $('score').classList.toggle('practice', sim.practice); $('rules').textContent = ''; $('rules').append(...sim.twists.map(id => Object.assign(document.createElement('span'), { textContent: TWISTS[id].name })));
+  $('score').classList.toggle('practice', sim.practice); $('rules').textContent = ''; $('rules').append(...sim.twists.map(t => Object.assign(document.createElement('span'), { textContent: t.team < 0 ? TWISTS[t.id].shared : (TWISTS[t.id].for === 'us' ? '▲ ' : '▼ ') + TWISTS[t.id].name, className: ['b', 'y'][t.team] || '' })));
 }
+// The same choices, read by the team they're aimed at
+const THEIRS = { ice: "You won't be able to stop.", moon: "Get hit and you'll float away.", fists: 'Every hit will hurt you more.', armed: 'They start every kickoff with a gun.', goals: 'The goal you defend gets a lot bigger.' };
 // Between rounds: the losers choose a twist
 function showPick() {
   const on = sim.phase === 'pick', el = $('pick'); if (!on) { app.vote = 0; if (!el.hidden) el.hidden = true; return; }
   const ours = sim.players[app.meId].team === sim.first, key = sim.choices.join() + ours;
   if (el.hidden || el.dataset.key !== key) {
-    el.hidden = false; el.dataset.key = key; $('pickTitle').textContent = ours ? 'You lost the round. Change the rules.' : "They lost, so they're changing the rules.";
-    $('choices').textContent = ''; sim.choices.forEach((id, i) => { const b = document.createElement('button'), n = document.createElement('b'); n.textContent = TWISTS[id].name; b.append(n, TWISTS[id].text); b.disabled = !ours; b.onclick = () => { app.vote = i + 1; }; $('choices').append(b); });
+    el.hidden = false; el.dataset.key = key; $('pickTitle').textContent = ours ? 'You lost the round. Get even.' : "They lost, so they're getting even with you.";
+    $('choices').textContent = ''; sim.choices.forEach((id, i) => { const b = document.createElement('button'), n = document.createElement('b'); n.textContent = TWISTS[id].name; b.append(n, ours ? TWISTS[id].text : THEIRS[id]); b.disabled = !ours; b.onclick = () => { app.vote = i + 1; }; $('choices').append(b); });
   }
   const left = String(Math.max(0, Math.ceil(sim.timer))); if ($('pickTime').textContent !== left) $('pickTime').textContent = left;
 }
@@ -28,7 +30,7 @@ const v3 = new T.Vector3(); let lastScore = '', lastReady = '', lastHold = '';
 const inSteps = k => (Math.round(k * 12) / 12).toFixed(2);      // the button rings are repainted at every change, which phones are slow at
 export function updateHud({ fx, fz }) {           // fx, fz: where the camera is looking
   const pm = chars[app.meId].p, fl = flip(), side = app.view === 'side';
-  const s = [sim.score, sim.rounds, sim.twists].join('|'); if (s !== lastScore) { lastScore = s; showScore(); }
+  const s = [sim.score, sim.rounds, sim.twists.map(t => t.id + t.team)].join('|'); if (s !== lastScore) { lastScore = s; showScore(); }
   showPick();
   for (const n of BUTTONS) { const el = $(n), t = sim.label(pm, n); if (el.dataset.t !== t) { el.dataset.t = t; el.querySelector('span').textContent = t; } }
   const shots = pm.item && !sim.practice ? pm.ammo : ''; if ($('ammo').textContent !== String(shots)) $('ammo').textContent = shots;

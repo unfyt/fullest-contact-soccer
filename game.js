@@ -37,7 +37,7 @@ function frame(now) {
   if (app.paused) dt = 0; else if (fx.slowmo > 0) { fx.slowmo -= raw; dt *= 0.35; }
   app.time += dt; advance(dt); app.net?.pump();
 
-  const rules = sim.twists.join(); if (rules !== dressedFor) { dressedFor = rules; dressCourt(sim); }
+  const rules = sim.twists.map(t => t.id + t.team).join(); if (rules !== dressedFor) { dressedFor = rules; dressCourt(sim); }
   const between = acc / STEP;
   placeBall(between, dt); for (const c of chars) animateChar(c, between, dt);
   updateMarkers(dt); updateParticles(dt, raw);

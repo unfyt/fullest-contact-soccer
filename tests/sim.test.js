@@ -20,7 +20,7 @@ for (let i = 0; i < 60 * 60 * MINUTES; i++) {
     const q = p.body.translation();
     assert(Math.abs(q.x) < 12 && Math.abs(q.z) < 21 && q.y > 0 && q.y < 14, `player ${p.id} left the arena: ${JSON.stringify(q)}`);
   }
-  if (!live.twists.includes('armed')) mostLoot = Math.max(mostLoot, live.items.length + live.players.filter(p => p.item || p.roll).length);
+  if (!live.twists.some(t => t.id === 'armed')) mostLoot = Math.max(mostLoot, live.items.length + live.players.filter(p => p.item || p.roll).length);
   const v = live.ball.linvel();
   idle = live.phase === 'play' && Math.hypot(v.x, v.z) < 0.3 ? idle + 1 : 0;
   longestIdle = Math.max(longestIdle, idle);

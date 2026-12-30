@@ -3,7 +3,7 @@
 // Around it: sim/rules.js (numbers), sim/items.js (characters and crates), sim/twists.js (house rules), sim/bots.js (bot decisions), sim/snapshot.js (save and load).
 import { BALL_R, BREAK, CARRY, CATCH, DAMAGE, DEFAULTS, DODGE, DRAG, DRAG_TIME, G, HEAL, HEAL_WAIT, HEFT, HP, JOG, LEVITATE, MISS_COST, NIGHT, PARRY, PICK_TIME, PITCH, QUAKE, REST, ROUND, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, TOSS, WRIGGLE, clamp, mix, moveName, turn, wrap, zoneAt } from './sim/rules.js';
 import { GOLD, ITEMS, ITEM_IDS, MAX_LOOT, SPIN, draw } from './sim/items.js';
-import { TWIST_IDS } from './sim/twists.js';
+import { TWISTS, TWIST_IDS, landsOn } from './sim/twists.js';
 import { createBots } from './sim/bots.js';
 import { createSnapshot } from './sim/snapshot.js';
 export { PITCH, DEFAULTS, BALL_R, STEP, JOG } from './sim/rules.js';
@@ -24,15 +24,14 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     for (const t of [-1, 1]) box(t * w / 2, H / 2, s * l / 2, 2, H / 2, 0.5, t * s * Math.PI / 4);
   }
   // The end walls and goals, rebuilt when a twist changes their size
-  const goal = { w: 0, h: 0 }; let ends = [];
-  function buildEnds(gw, gh) {
-    if (goal.w === gw) return;
-    for (const c of ends) world.removeCollider(c, false);
-    goal.w = gw; goal.h = gh; ends = []; const side = (w - gw) / 4, deep = goalD / 2;      // solid all the way back: a ball once got wedged in a gap above the goal
-    for (const s of [-1, 1]) {
-      for (const t of [-1, 1]) ends.push(box(t * (gw / 2 + side), H / 2, s * (l / 2 + deep), side, H / 2, deep));
-      ends.push(box(0, gh + 5, s * (l / 2 + deep), gw / 2, 5, deep), box(0, H / 2, s * (l / 2 + goalD + 0.5), gw / 2 + 1, H / 2, 0.5));
-    }
+  const goals = [0, 1].map(() => ({ w: 0, h: 0 })), walls = [[], []];      // by the team defending it
+  const goalAt = z => goals[z < 0 ? 1 : 0];
+  function buildEnd(team, gw, gh) {
+    const goal = goals[team], ends = [], s = team ? -1 : 1; if (goal.w === gw) return;
+    for (const c of walls[team]) world.removeCollider(c, false);
+    goal.w = gw; goal.h = gh; walls[team] = ends; const side = (w - gw) / 4, deep = goalD / 2;      // solid all the way back: a ball once got wedged in a gap above the goal
+    for (const t of [-1, 1]) ends.push(box(t * (gw / 2 + side), H / 2, s * (l / 2 + deep), side, H / 2, deep));
+    ends.push(box(0, gh + 5, s * (l / 2 + deep), gw / 2, 5, deep), box(0, H / 2, s * (l / 2 + goalD + 0.5), gw / 2 + 1, H / 2, 0.5));
   }
 
   const ball = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(0, 1, 0).setLinearDamping(DRAG).setAngularDamping(0.8).setCcdEnabled(true));
@@ -46,7 +45,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   });
 
   const sim = {
-    world, ball, players, tune, remote: false, practice: false, tick: 0, rng: 1, items: [], itemT: 4, itemId: 0, owner: null, score: [0, 0], phase: 'ready', timer: 1, events: [], shots: [], goal, ballR: BALL_R,
+    world, ball, players, tune, remote: false, practice: false, tick: 0, rng: 1, items: [], itemT: 4, itemId: 0, owner: null, score: [0, 0], phase: 'ready', timer: 1, events: [], shots: [], goals, ballR: BALL_R,
     hot: null, lastTouch: null, idle: 0, rounds: [0, 0], twists: [], choices: [],      // rounds won, house rules so far, and the three on offer
     step, kickoff, label, gait, wantsFlick, first: 0,
     newMatch() {
@@ -61,12 +60,13 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   const attack = team => (team === 0 ? -1 : 1);      // team 0 attacks toward -z
   const at = p => p.body.translation();
   const mateOf = p => players.find(v => v.team === p.team && v !== p);
-  const on = id => sim.twists.includes(id);
+  const on = (id, team = -1) => sim.twists.some(t => t.id === id && (t.team === team || t.team < 0));      // does it affect this team? Without one: is it shared?
   const fat = () => sim.ballR - BALL_R;                // how much further out things happen with a bigger ball
+  const SLIP = 0.6, ALL_SLIP = 0.28, HURT = 1.5, FLY = 1.4, BARN = [12, 4.5];      // how strong each one is. Check with tests/curses.js: sliding as much as everyone does on shared ice, a cursed team let in 87% of the goals
   function applyTwists() {
-    world.gravity = { x: 0, y: on('moon') ? -9 : -G, z: 0 };
+    for (const p of players) p.body.setGravityScale(on('moon', p.team) ? 0.41 : 1, true); ball.setGravityScale(on('moon') ? 0.41 : 1, true);
     sim.ballR = on('ball') ? 0.9 : BALL_R; ballCol.setRadius(sim.ballR);
-    if (on('goals')) buildEnds(12, 4.5); else buildEnds(PITCH.goalW, PITCH.goalH);
+    for (const t of [0, 1]) if (on('goals', t)) buildEnd(t, ...BARN); else buildEnd(t, PITCH.goalW, PITCH.goalH);
   }
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const go = (p, x, z) => p.body.setLinvel({ x, y: p.body.linvel().y, z }, true);
@@ -80,7 +80,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   function facingGoal(p) {
     const q = at(p), gz = attack(p.team) * l / 2, dz = Math.cos(p.face);
     if (dz * gz <= 0 || Math.abs(gz - q.z) > 11) return false;
-    return Math.abs(q.x + Math.sin(p.face) * (gz - q.z) / dz) < goal.w / 2 + 1;
+    return Math.abs(q.x + Math.sin(p.face) * (gz - q.z) / dz) < goalAt(gz).w / 2 + 1;
   }
   function label(p, btn) {                             // drives the text on the buttons
     const g = gait(p); if (p.state === 'held') return 'Wriggle!';
@@ -111,7 +111,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
         face: attack(p.team) > 0 ? 0 : Math.PI, think: 0, tell: 0, plan: null, force: null, recv: null, side: i % 3 ? 1 : -1, aimFor: 1,
         home: { x: front ? 0 : (p.team ? -5 : 5), z: back * (front ? (p.team === sim.first ? 4 : 7) : 11) },
       });
-      if (on('armed') && !p.item && !p.roll && !sim.practice) { p.item = 'gun'; p.ammo = ITEMS.gun.ammo; }
+      if (on('armed', p.team) && !p.item && !p.roll && !sim.practice) { p.item = 'gun'; p.ammo = ITEMS.gun.ammo; }
       p.body.setTranslation({ x: p.home.x, y: STAND_Y, z: p.home.z }, true);
       p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     });
@@ -125,7 +125,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   }
   // Running out of health turns any hit into this one: the long way down
   const KO = { up: 11, spin: 24, extra: 1.1, stop: 0.16 };
-  function damage(v, n) { v.hurt = HEAL_WAIT; v.hp = Math.max(0, v.hp - n * (on('fists') ? 1.5 : 1)); return v.hp <= 0; }
+  function damage(v, n) { v.hurt = HEAL_WAIT; v.hp = Math.max(0, v.hp - n * (on('fists', v.team) ? HURT : 1)); return v.hp <= 0; }
   // Did they dodge it? Only counts as a trick once per dodge
   function slipped(v, by) {
     const A = v.act, D = A && DODGE[A.kind]; if (!D || !by || A.t < A.dur * (1 - D.safe)) return false;
@@ -136,7 +136,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   function knock(v, dx, dz, power, by, o = {}) {
     if (v.state === 'down' || v.inv > 0 || slipped(v, by) || parried(v, by, o.ranged)) return false;
     const ko = o.ko || (!!o.dmg && damage(v, o.dmg)); if (ko) o = { ...o, ...KO, kind: o.kind === 'head' ? 'head' : 'ko' };
-    const fast = v.sprint > 0.5, pw = power * (fast ? 1.25 : 1) * (on('fists') ? 1.4 : 1), stop = o.stop ?? 0.09, sp = o.spin ?? pw * 0.8;
+    const fast = v.sprint > 0.5, pw = power * (fast ? 1.25 : 1) * (on('fists', v.team) ? FLY : 1), stop = o.stop ?? 0.09, sp = o.spin ?? pw * 0.8;
     drop(v, dx, dz, 6);
     v.state = 'down'; v.act = null; v.aim = null; v.t = tune.down + (fast ? 0.4 : 0) + (o.extra || 0); v.buf = null; v.tell = 0; v.sprint = 0; v.combo = 0; v.comboT = 0; v.flung = 0;
     if (o.kind !== 'trip' && o.kind !== 'goal') v.stats.floored++;
@@ -175,7 +175,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     }
     sim.items = sim.items.filter(i => i.t < 16);
     if (sim.practice || sim.phase !== 'play' || (sim.itemT -= STEP) > 0) return;
-    sim.itemT = on('armed') ? 6 : 9;
+    sim.itemT = 9;
     if (sim.items.length + players.filter(p => p.item || p.roll).length >= MAX_LOOT) return;
     const b = ball.translation(); let x = 0, z = 0;    // somewhere away from the ball, so going for it costs you
     for (let k = 0; k < 12; k++) { x = (rnd() - 0.5) * 17; z = (rnd() - 0.5) * 24; if (Math.hypot(x - b.x, z - b.z) > 8) break; }
@@ -233,7 +233,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   // Aim assist: pull near misses inside the posts. Null if it's nowhere near the goal
   function onTarget(p, from, dx, dz) {
     const gz = attack(p.team) * l / 2; if (dz * gz <= 0) return null;
-    const hitX = from.x + dx * (gz - from.z) / dz, r = goal.w / 2 - 0.5 - sim.ballR, tx = clamp(hitX + (p.human ? 0 : (Math.random() - 0.5) * 8), -r, r);
+    const hitX = from.x + dx * (gz - from.z) / dz, r = goalAt(gz).w / 2 - 0.5 - sim.ballR, tx = clamp(hitX + (p.human ? 0 : (Math.random() - 0.5) * 8), -r, r);
     if (Math.abs(hitX - tx) >= 3) return null;
     const x = tx - from.x, z = gz - from.z, m = Math.hypot(x, z) || 1; return { dx: x / m, dz: z / m };
   }
@@ -551,7 +551,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (p.limp > 0) sp *= 0.55;
     if (p.slow > 0) sp *= 0.3;
     if (mag > 0.12) p.face = turn(p.face, dir, mix(0.26, 0.05, S));
-    const h = S > 0.3 ? p.face : dir, k = mix(0.2, 0.11, S) * (on('ice') ? 0.28 : 1), push = mag > 0.12 ? 1 : 0;     // at speed you go where you face, not where you point
+    const h = S > 0.3 ? p.face : dir, k = mix(0.2, 0.11, S) * (on('ice') ? ALL_SLIP : on('ice', p.team) ? SLIP : 1), push = mag > 0.12 ? 1 : 0;     // at speed you go where you face, not where you point
     go(p, vel.x + (Math.sin(h) * sp * push - vel.x) * k, vel.z + (Math.cos(h) * sp * push - vel.z) * k);
 
     if (p.buf && p.buf.b !== 'dodge') { const b = p.buf.b; if (b === 'kick' || p.cdFire <= 0) { p.buf = null; (b === 'kick' ? doKick : doFire)(p, gait(p)); } }
@@ -621,16 +621,20 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   function endRound() {
     const team = sim.score[0] > sim.score[1] ? 0 : 1; sim.rounds[team]++;
     if (sim.rounds[team] >= NIGHT) { sim.phase = 'over'; emit('over', { x: 0, y: 0, z: 0 }); return; }
-    const left = TWIST_IDS.filter(id => !on(id)); sim.choices = Array.from({ length: 3 }, () => left.splice(rnd() * left.length | 0, 1)[0]);
+    const left = TWIST_IDS.filter(id => TWISTS[id].for !== 'all' && !on(id, landsOn(id, 1 - team))); sim.choices = Array.from({ length: 3 }, () => left.splice(rnd() * left.length | 0, 1)[0]);
     sim.phase = 'pick'; sim.timer = PICK_TIME; emit('round', { x: 0, y: 0, z: 0 }, { team });
   }
-  // The losers pick, and they conceded last, so that's sim.first. The first person to tap decides; bots take a moment.
+  // The losers pick what lands on the winners, or a perk for themselves. They conceded last, so that's sim.first. The first person to tap decides; bots take a moment.
   function waitForPick() {
     sim.timer -= STEP; if (sim.timer > PICK_TIME - 0.4) return;
     const people = players.filter(p => p.human && p.team === sim.first), vote = people.map(p => p.input.vote).find(v => v >= 1 && v <= 3);
     if (!vote && sim.timer > (people.length ? 0 : PICK_TIME - 3)) return;
     const id = sim.choices[vote ? vote - 1 : rnd() * 3 | 0];
-    sim.twists.push(id); sim.choices = []; sim.score = [0, 0]; applyTwists(); emit('twist', { x: 0, y: 0, z: 0 }, { id }); kickoff();
+    const team = landsOn(id, sim.first), extra = {}; sim.twists.push({ id, team });
+    if (Math.min(...sim.rounds) === NIGHT - 1) {       // the last round: one more, for everyone
+      const left = TWIST_IDS.filter(t => !sim.twists.some(u => u.id === t)); extra.last = left[rnd() * left.length | 0]; sim.twists.push({ id: extra.last, team: -1 });
+    }
+    sim.choices = []; sim.score = [0, 0]; applyTwists(); emit('twist', { x: 0, y: 0, z: 0 }, { id, team, ...extra }); kickoff();
   }
 
   // ---------- One tick ----------
@@ -658,7 +662,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (sim.phase === 'play') { updateBall(); if (!sim.remote) unstick(); } else sim.hot = null;
     world.step();
 
-    const b = ball.translation();
+    const b = ball.translation(), goal = goalAt(b.z);
     if (!(Math.abs(b.x) < w / 2 + 0.2 && Math.abs(b.z) < l / 2 + (b.y > goal.h + 0.3 || Math.abs(b.x) > goal.w / 2 + 0.3 ? 0.2 : goalD + 1) && b.y > -2 && b.y < 20)) {      // anywhere but the court or a goal
       ball.setTranslation({ x: 0, y: 2, z: 0 }, true); ball.setLinvel({ x: 0, y: 0, z: 0 }, true); sim.owner = null; sim.hot = null;
     }

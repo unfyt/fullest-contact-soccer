@@ -51,7 +51,7 @@ export const canvasTex = (w, h, draw) => {
 };
 const { w: W, l: L, goalW, goalH, goalD } = PITCH;
 
-let buildEnds;
+let buildEnd;
 { // Court
   const S = 48, court = canvasTex(W * S, L * S, g => {
     for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#f0653f' : '#f47650'; g.fillRect(0, i * L * S / 10, W * S, L * S / 10 + 1); }
@@ -81,10 +81,10 @@ let buildEnds;
   const fixed = new T.Group(); scene.add(fixed); board(-W / 2 - 0.12, 0, L, Math.PI / 2, fixed); board(W / 2 + 0.12, 0, L, -Math.PI / 2, fixed);
   for (const s of [-1, 1]) for (const t of [-1, 1]) mesh(new T.BoxGeometry(4.1, bh, 1), 0x16204f, t * W / 2, bh / 2, s * L / 2, fixed).rotation.y = t * s * Math.PI / 4;
   fuse(fixed);
-  // Both ends: the goals, and the boards beside them. Built again if the goals change size.
-  buildEnds = (gw, gh) => {
+  // One end: the goal, and the boards beside it. s is which end. Built again if the goal changes size.
+  buildEnd = (s, gw, gh) => {
     const g = new T.Group(), side = (W - gw) / 2; scene.add(g);
-    for (const s of [-1, 1]) {
+    {
       const post = new T.CylinderGeometry(0.14, 0.14, gh, 6), z = s * L / 2;
       for (const t of [-1, 1]) { board(t * (gw / 2 + side / 2), s * (L / 2 + 0.12), side, s < 0 ? 0 : Math.PI, g); mesh(post, 0xffffff, t * gw / 2, gh / 2, z, g); }
       const bar = mesh(new T.CylinderGeometry(0.14, 0.14, gw + 0.28, 6), 0xffffff, 0, gh, z, g); bar.rotation.z = Math.PI / 2;
@@ -100,15 +100,18 @@ let buildEnds;
 const ice = mesh(new T.PlaneGeometry(W, L), new T.MeshLambertMaterial({ color: 0x86d4ff, transparent: true, opacity: 0.86 }), 0, 0.012, 0, scene, false); ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true; ice.visible = false;
 
 // Make the place match the house rules
-let ends = null, endsW = 0;
-export function dressCourt({ twists, goal }) {
-  ice.visible = twists.includes('ice');
-  scene.background.set(twists.includes('moon') ? 0x3a3f8f : 0x8fd6ea); scene.fog.color.copy(scene.background);
-  if (goal.w === endsW) return;
-  if (ends) { scene.remove(ends); ends.traverse(o => o.geometry?.dispose()); }
-  ends = buildEnds(goal.w, goal.h); endsW = goal.w;
+const ends = [null, null];
+export function dressCourt({ twists, goals }) {
+  const shared = id => twists.some(t => t.id === id && t.team < 0);
+  ice.visible = shared('ice');
+  scene.background.set(shared('moon') ? 0x3a3f8f : 0x8fd6ea); scene.fog.color.copy(scene.background);
+  goals.forEach(({ w, h }, team) => {                // by the team defending it
+    const was = ends[team]; if (was?.w === w) return;
+    if (was) { scene.remove(was.g); was.g.traverse(o => o.geometry?.dispose()); }
+    ends[team] = { w, g: buildEnd(team ? -1 : 1, w, h) };
+  });
 }
-dressCourt({ twists: [], goal: { w: goalW, h: goalH } });
+dressCourt({ twists: [], goals: [0, 1].map(() => ({ w: goalW, h: goalH })) });
 
 // Stands, crowd and skyline
 export const dummy = new T.Object3D(), tint = new T.Color();

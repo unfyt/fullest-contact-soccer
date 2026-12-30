@@ -99,7 +99,7 @@ const ON = {
 
   // The match
   round(e, me, near) { fx.hype = 1; if (near) { banner(e.team ? "YELLOW'S ROUND" : "BLUE'S ROUND", e.team ? CSS[1] : '#8fb0ff', 1800); for (const [k, f] of [392, 523, 659].entries()) tone(f, f, 0.14, 0.12, 'square', k * 0.12); } },
-  twist(e, me, near) { if (near) { showScore(); banner(TWISTS[e.id].name.toUpperCase(), '#7fe0d2', 1700); thump(0.5); tone(300, 900, 0.3, 0.15, 'triangle'); } },
+  twist(e, me, near) { if (near) { showScore(); banner(TWISTS[e.id].name.toUpperCase(), e.team ? CSS[1] : '#8fb0ff', 1500); if (e.last) setTimeout(() => app.playing && banner(TWISTS[e.last].shared.toUpperCase(), '#7fe0d2', 1800), 1600); thump(0.5); tone(300, 900, 0.3, 0.15, 'triangle'); } },
   whistle(e, me, near) { if (near) for (const f of [2050, 2140]) tone(f, f, 0.22, 0.05, 'square'); },
   goal(e, me, near) {
     app.lastGoal = e.team; fx.hype = 1; fx.slowmo = app.net ? 0 : 0.7;      // players online share one clock, so nothing slows it

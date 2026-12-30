@@ -26,12 +26,12 @@ export function createSnapshot(sim, { at, applyTwists }) {
           A ? [ACTS.indexOf(A.kind), n3(A.t), A.dur, !!A.landed * 1 | !!A.header * 2, mask(A.hits), n3(A.n)] : 0,
           M ? [M.v ? M.v.id : -1, n3(M.t), n3(M.a), n3(M.b), n3(M.u), n3(M.h)] : 0,
           L ? [...v3(L.lin), ...v3(L.ang)] : 0, STATS.map(k => p.stats[k])];
-      }), sim.rounds, sim.twists.map(id => TWIST_IDS.indexOf(id)), sim.choices.map(id => TWIST_IDS.indexOf(id)), n2(sim.idle)];
+      }), sim.rounds, sim.twists.map(t => [TWIST_IDS.indexOf(t.id), t.team]), sim.choices.map(id => TWIST_IDS.indexOf(id)), n2(sim.idle)];
   }
   function load(a) {
     const by = i => players[i] || null;
     sim.tick = a[0]; sim.phase = PHASES[a[1]]; sim.timer = a[2]; sim.score = [a[3], a[4]]; sim.owner = by(a[5]); sim.lastTouch = by(a[6]); sim.rng = a[7]; sim.first = a[8]; sim.itemT = a[9]; sim.itemId = a[10];
-    sim.rounds = [...a[16]]; sim.twists = a[17].map(i => TWIST_IDS[i]); sim.choices = a[18].map(i => TWIST_IDS[i]); sim.idle = a[19]; applyTwists();
+    sim.rounds = [...a[16]]; sim.twists = a[17].map(([i, team]) => ({ id: TWIST_IDS[i], team })); sim.choices = a[18].map(i => TWIST_IDS[i]); sim.idle = a[19]; applyTwists();
     sim.hot = a[11] ? { by: by(a[11][0]), t: a[11][1], age: a[11][2], hit: unmask(a[11][3]), toss: !!a[11][4] } : null;
     sim.shots = a[12].map(s => ({ x: s[0], y: 1.05, z: s[1], dx: s[2], dz: s[3], life: s[4], by: by(s[5]) }));
     sim.items = a[13].map(i => ({ id: i[0], x: i[1], z: i[2], ammo: i[3], t: i[4], sx: i[5], sy: i[6], sz: i[7], kind: ON_COURT[i[8]] }));

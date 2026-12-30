@@ -13,7 +13,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `sim.js`: the arena, moves, hits, ball and match flow. Start here.
 - `sim/rules.js`: shared numbers and small maths.
 - `sim/items.js`: the characters you can draw, and the crates they come in.
-- `sim/twists.js`: the house rules losers pick from.
+- `sim/twists.js`: the house rules losers pick from, and which team each one lands on.
 - `sim/bots.js`: how bots choose their input.
 - `sim/snapshot.js`: `save` and `load`.
 
@@ -41,6 +41,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `npm run lint`: missing imports, leftovers, and browser code in the rules.
 - `npm run check`: all of the above. Run it before pushing, because pushing to `main` puts the game live on GitHub Pages.
 - `node tests/pace.js`: how long bot nights last, and how often each hit happens. Compare before and after tuning.
+- `node tests/curses.js ice 30`: how much one curse or perk swings a match, over 30 minutes of bots.
 - `npm run fingerprint`: hashes of three seeded matches. When refactoring the sim, run it before and after: the hashes must not change.
 
 The online test runs in real time, so don't run it alongside the browser test. A busy computer makes it fail.
@@ -50,7 +51,7 @@ The online test runs in real time, so don't run it alongside the browser test. A
 - **A character:** add it to the end of `sim/items.js` (`rare` if it's unfair), give it Fire moves in `FIRE_WITH` in `sim.js`, and its look, sound, reel icon and help text in `view/items.js`. Crates, the reel, dropping, saving, button labels, the help screen and the Tune switch then work by themselves. Teach bots to use it in `sim/bots.js`. In code, a character is a player's `item`.
 - **A move that's aimed with a flick:** make it an `act`, and add one line to `FLICK` in `sim.js`.
 - **A move:** write a function in `sim.js` that emits an event, then give that event a function in `view/events.js`, and a pose in `animateChar`. If it's a new `act` kind, add it to the end of `ACTS` in `sim/snapshot.js`. Read "Two buttons, three speeds" below first.
-- **A twist:** add it to the end of `sim/twists.js`, then use `on('id')` in `sim.js` where things should differ, or `applyTwists` if the world itself changes. Anything visible goes in `dressCourt` in `view/scene.js`. `tests/combat.test.js` plays all of them at once.
+- **A twist:** add it to the end of `sim/twists.js`, then use `on('id', team)` in `sim.js` where things should differ, or `applyTwists` if the world itself changes. Say how it reads to the other team in `THEIRS` in `view/hud.js`. Shared ones show on the court (`dressCourt` in `view/scene.js`), a curse shows on the players (`cursed` in `view/characters.js`). Then measure it with `tests/curses.js`. `tests/combat.test.js` plays all of them at once.
 - **A look:** an entry in `LOOKS` in `view/looks.js`. A new kind of award may need a new count in `STATS` in `sim/rules.js`.
 - **A player or match field:** save and load it in `sim/snapshot.js`. `tests/save.test.js` fails if you forget.
 - **A setting:** `DEFAULTS` in `sim/rules.js`, `DEFS` in `view/menus.js`, and `RULES` in `view/setup.js` if it affects play, so guests follow the host's.
@@ -73,6 +74,7 @@ The online test runs in real time, so don't run it alongside the browser test. A
 - **Drop ball.** If the ball sits still for 4 seconds with no person holding it, it pops back into play. The one time it couldn't help, the ball was wedged in a hollow above the goal, so the walls are now solid all the way back and a ball outside the court returns to the middle.
 - **Health makes hits add up.** Two full combos, or a tackle and a combo, is a knockout: the long knockdown, then back at full. It heals after 3 seconds without a hit, and carries over between goals. Numbers are in `DAMAGE` in `sim/rules.js`.
 - **A night is first to 3 rounds, a round is first to 3 goals.** Before this, matches lasted about 84 seconds and nothing carried over, so it got old in five minutes. The losing team picks one of three twists, and twists stay all night.
+- **Twists even things up.** They used to hit everyone, so losing a round got you nothing. Now the pick is a curse on the winners or a perk for the losers, so the further ahead you are, the more you carry. At two rounds each, one shared rule is added for everybody, because all four sliding on ice together is too good to lose, and the ball can't belong to one team. Curses are weaker than the shared versions: on full ice, a cursed bot team let in 87% of the goals, and now it's about 63%. The rest measure between 44% and 55%, too close to call with bots.
 - **Looks are cosmetic and saved in the browser** (`localStorage`, not an account) with a checksum. Edited saves unlock the secret Hackerman look. It's a joke, not security: don't ever put anything that matters behind it.
 - **The aimed shot is timing, not luck.** The crosshair sways over the nearest opponent and passes the head quickly. Leg: faceplant, then a limp and no sprinting. Body: launched, ball pops loose. Head: instant knockout, hat flies off. The shooter can't move and the target can see it.
 - **Impact matters most.** Hit-freeze, impact frame, camera punch, ragdoll, big words. Hit-freeze locks only the two players involved, and nothing slows time during online play, because players share one clock.

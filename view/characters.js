@@ -74,6 +74,7 @@ function hatStep(c, dt) {
 }
 
 // ---------- Animation ----------
+const cursed = (p, id) => sim.twists.some(t => t.id === id && t.team === p.team);      // on their team alone. Shared ones show on the court instead
 export function animateChar(c, a, dt) {
   const p = c.p, v = p.body.linvel(), sp = Math.hypot(v.x, v.z), down = p.state === 'down', A = p.act?.kind, S = p.sprint;
   c.root.position.lerpVectors(c.prev, c.cur, a);
@@ -121,9 +122,12 @@ export function animateChar(c, a, dt) {
       ease(c.top, 'x', p.kickAnim > 0 ? 0.35 : run * 0.14 + S * 0.42); ease(c.top, 'z', limp ? Math.sin(c.phase) * 0.35 : 0);
       if (p.aimAnim > 0) { ease(aL, 'x', p.aimAnim > 0.3 ? -2.3 : -1.57); ease(aL, 'z', 0.1); }
       c.root.position.y += Math.abs(Math.sin(c.phase)) * (limp ? 0.14 : 0.07 + S * 0.06) * run;
+      if (cursed(p, 'moon')) c.root.position.y += Math.abs(Math.sin(c.phase * 0.5)) * 0.35 * run;
       if (S > 0.5 && (c.dust -= dt) < 0) { c.dust = 0.09; burst(c.root.position.x, 0.08, c.root.position.z, 2, [0xfff4dc], 1.6, 0.14, 0.4); }
     }
   }
+  // A hint of what's wrong with them: frost at the feet, chips off a glass jaw
+  if (dt && !down && Math.random() < dt * 9) { const q = c.root.position; if (run > 0.3 && cursed(p, 'ice')) burst(q.x, 0.1, q.z, 1, [0x9be8ff, 0xffffff], 1, 0.17, 0.5); if (cursed(p, 'fists') && Math.random() < 0.4) burst(q.x, 1.9, q.z, 1, [0xffffff, 0xc9f1ff], 1.6, 0.11, 0.5); }
   if (A === 'drag') { ease(aL, 'x', 1.5); ease(aR, 'x', 1.2); ease(c.top, 'x', 0.55); }
   if (A === 'dive' && p.item === 'luchador') { ease(aL, 'x', -1.2); ease(aL, 'z', -1.3); }      // leading with the elbow
   c.tag.visible = !!c.name && !!app.net; if (c.tag.visible) c.tag.position.set(c.root.position.x, 2.85, c.root.position.z);
