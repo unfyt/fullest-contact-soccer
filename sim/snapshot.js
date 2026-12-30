@@ -25,7 +25,8 @@ export function createSnapshot(sim, { at, applyTwists }) {
           p.state === 'down' ? [n3(q.x), n3(q.y), n3(q.z), n3(q.w), ...v3(p.body.angvel())] : 0,
           A ? [ACTS.indexOf(A.kind), n3(A.t), A.dur, !!A.landed * 1 | !!A.header * 2, mask(A.hits), n3(A.n)] : 0,
           M ? [M.v ? M.v.id : -1, n3(M.t), n3(M.a), n3(M.b), n3(M.u), n3(M.h)] : 0,
-          L ? [...v3(L.lin), ...v3(L.ang)] : 0, STATS.map(k => p.stats[k])];
+          L ? [...v3(L.lin), ...v3(L.ang)] : 0, STATS.map(k => p.stats[k]),
+          inp.to === undefined && inp.pow === undefined ? 0 : [n3(inp.to || 0), n3(inp.pow || 0)]];      // where they're pointing now. p.to lags behind it while they're frozen by a hit
       }), sim.rounds, sim.twists.map(t => [TWIST_IDS.indexOf(t.id), t.team]), sim.choices.map(id => TWIST_IDS.indexOf(id)), n2(sim.idle)];
   }
   function load(a) {
@@ -41,7 +42,7 @@ export function createSnapshot(sim, { at, applyTwists }) {
       if (down !== (p.state === 'down')) { p.body.lockRotations(!down, true); p.col.setFriction(down ? 0.7 : 0); }
       p.state = STATES[d[0]]; p.human = !!(f & 1); p.item = ITEM_IDS[(f >> 10) - 1] || null; p.was = { kick: !!(f & 4), fire: !!(f & 8), dodge: !!(f & 2) }; p.force = GAITS[d[2]]; p.ammo = d[3]; p.aims = d[4];
       p.input = { x: d[5], z: d[6], kick: !!(f & 16), fire: !!(f & 32), dodge: !!(f & 64), drop: !!(f & 128) }; p.face = d[7]; p.sprint = d[8];
-      p.body.setTranslation(xyz(d[9]), true); p.body.setLinvel(xyz(d[10]), true); TIMERS.forEach((k, j) => { p[k] = d[11][j]; }); if (p.input.dodge) p.input.way = p.way; if (f & 256) p.input.to = p.to; if (f & 512) p.input.pow = p.pow;
+      p.body.setTranslation(xyz(d[9]), true); p.body.setLinvel(xyz(d[10]), true); TIMERS.forEach((k, j) => { p[k] = d[11][j]; }); if (p.input.dodge) p.input.way = p.way; if (f & 256) p.input.to = d[18][0]; if (f & 512) p.input.pow = d[18][1];
       p.buf = d[12] ? { b: BTN[d[12][0]], t: d[12][1] } : null;
       p.body.setRotation(q ? { x: q[0], y: q[1], z: q[2], w: q[3] } : { x: 0, y: 0, z: 0, w: 1 }, true); p.body.setAngvel(q ? xyz(q.slice(4)) : { x: 0, y: 0, z: 0 }, true);
       p.act = d[14] ? { kind: ACTS[d[14][0]], t: d[14][1], dur: d[14][2], landed: !!(d[14][3] & 1), header: !!(d[14][3] & 2), hits: unmask(d[14][4]), n: d[14][5] } : null;

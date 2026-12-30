@@ -36,7 +36,7 @@ export function fuse(group) {
       o.updateMatrix(); const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix), { position: p, normal: n, uv } = g.attributes;
       for (let i = 0; i < p.count; i++) {
         data.position.push(...v.fromBufferAttribute(p, i).toArray()); data.normal.push(...v.fromBufferAttribute(n, i).toArray());
-        if (data.color) data.color.push(o.material.color.r, o.material.color.g, o.material.color.b); else data.uv.push(uv.getX(i), uv.getY(i));
+        if (data.color) { const own = g.attributes.color; if (own) data.color.push(own.getX(i), own.getY(i), own.getZ(i)); else data.color.push(o.material.color.r, o.material.color.g, o.material.color.b); } else data.uv.push(uv.getX(i), uv.getY(i));
       }
       group.remove(o);
     }
@@ -164,4 +164,64 @@ const ease = createEaser(ratio);
 export function easeOff(raw) {
   const r = ease(raw); if (!r) return; app.lite = r.lite;
   if (r.ratio !== ratio) { ratio = r.ratio; renderer.setPixelRatio(ratio); resize(); }
+}
+
+// ---------- One mesh per player ----------
+// Joins the fused meshes sitting directly in these joint groups into one jointed (skinned) mesh, so a whole body is one
+// instruction to the graphics chip instead of one per limb. The groups are the bones: keep rotating them as usual.
+// Hiding a group does nothing to its part, so anything that's hidden or flies off (hats, hair, costumes) stays out of this.
+// Returns the mesh, already added to root. To rebuild: dispose its geometry, remove it, fill the groups again and call this again.
+// joints: Map of group to { to, at, part }. Vertices in that group partly follow the joint `to`, which rests at `at` inside the
+// group; part(x, y, z) says how much, 0 to 1. That's how sleeves bend and the hem swings.
+export function jointed(root, groups, joints = new Map()) {
+  const position = [], normal = [], color = [], skinIndex = [], skinWeight = [];
+  groups.forEach((g, b) => { const J = joints.get(g), to = J && groups.indexOf(J.to); for (const o of [...g.children]) if (o.isMesh && o.geometry.attributes.color) {
+    const a = o.geometry.attributes, p = a.position.array; for (const [list, more] of [[position, p], [normal, a.normal.array], [color, a.color.array]]) for (const q of more) list.push(q);
+    for (let i = 0; i < p.length; i += 3) { const w = J ? J.part(p[i], p[i + 1], p[i + 2]) : 0; skinIndex.push(b, w ? to : 0, 0, 0); skinWeight.push(1 - w, w, 0, 0); } o.geometry.dispose(); g.remove(o);
+  } });
+  const geo = new T.BufferGeometry(), set = (k, v, n) => geo.setAttribute(k, new T.Float32BufferAttribute(v, n)); set('position', position, 3); set('normal', normal, 3); set('color', color, 3); set('skinWeight', skinWeight, 4); geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(skinIndex, 4));
+  const rest = new Map([...joints.values()].map(j => [j.to, j.at]));      // only the bending part of a mesh is stored in the parent's space, so a joint can't hold meshes of its own
+  const bones = new T.Skeleton(groups, groups.map(g => { const at = rest.get(g); return at ? new T.Matrix4().makeTranslation(-at.x, -at.y, -at.z) : new T.Matrix4(); }));
+  const m = new T.SkinnedMesh(geo, painted); m.frustumCulled = false; m.castShadow = true; m.bind(bones, new T.Matrix4()); root.add(m); return m;
+}
+
+// ---------- Cloth ----------
+// A grid wrapped round the body. at(col, row) gives a corner, paint(col, row) a colour, or [upper, lower, flip] to split a
+// square corner to corner. closed joins the last column to the first. both shows the back too, darker.
+export function cloth(cols, rows, at, paint, { closed = false, both = false } = {}) {
+  const wide = closed ? cols : cols + 1, pts = [], idx = [], tones = [], c = new T.Color(), id = (i, j) => j * wide + i % wide;
+  for (let j = 0; j <= rows; j++) for (let i = 0; i < wide; i++) pts.push(...at(i, j));
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const A = id(i, j), B = id(i + 1, j), C = id(i, j + 1), D = id(i + 1, j + 1), k = paint(i, j), [a, b, flip] = Array.isArray(k) ? k : [k, k, false];
+    for (const [t, tone] of flip ? [[[A, C, D], a], [[A, D, B], b]] : [[[A, C, B], a], [[C, D, B], b]]) if (!t.some((q, n) => [0, 1, 2].every(e => pts[q * 3 + e] === pts[t[(n + 1) % 3] * 3 + e]))) { idx.push(...t); tones.push(tone); }      // where a row closes to a point, half of them are nothing
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const n = g.attributes.normal.array, out = { position: [], normal: [], color: [] };
+  for (const side of both ? [1, -1] : [1]) for (let t = 0; t < tones.length; t++) {
+    c.set(tones[t]); if (side < 0) c.multiplyScalar(0.6);
+    for (const k of side > 0 ? [0, 1, 2] : [0, 2, 1]) { const v = idx[t * 3 + k] * 3; for (let q = 0; q < 3; q++) { out.position.push(pts[v + q] - (side < 0 ? n[v + q] * 0.02 : 0)); out.normal.push(n[v + q] * side); } out.color.push(c.r, c.g, c.b); }
+  }
+  g.dispose(); const f = new T.BufferGeometry(); for (const [k, v] of Object.entries(out)) f.setAttribute(k, new T.Float32BufferAttribute(v, 3)); return f;
+}
+// A flat shape laid on a ball-shaped head, so faces sit in the skin instead of standing off it. lift is how far above the
+// skin, for one shape over another. tilt turns it first. The points are measured from `from`, a group's own place on the head.
+export function decal(tone, w, h, x, y, lift, { tilt = 0, r = 0.36, from = [0, 0, 0] } = {}) {
+  return cloth(2, 2, (i, j) => { const a = (i / 2 - 0.5) * w, b = (0.5 - j / 2) * h, X = x + a * Math.cos(tilt) - b * Math.sin(tilt), Y = y + a * Math.sin(tilt) + b * Math.cos(tilt), R = r + lift; return [X - from[0], Y - from[1], Math.sqrt(Math.max(0, R * R - X * X - Y * Y)) - from[2]]; }, () => tone);
+}
+// The shirt everyone is lost in, measured from the waist joint: [height, half width, half depth]
+export const SHIRT = [0.76, 0.69, 0.58, 0.475, 0.37, 0.265, 0.16, 0.065, 0].map((y, i) => i ? [y, 0.575 - y * 0.17, 0.52 - y * 0.13] : [y, 0.41, 0.4]);
+// Its outline from above: six folds, as if it were made from one stiff sheet. Everything between two folds is flat.
+const FOLDS = [[0, 1.02], [0.74, 0.8], [1.04, 0], [0.76, -0.88], [-0.76, -0.88], [-1.04, 0], [-0.74, 0.8]];
+export function folded(turn) {
+  const x = Math.sin(turn), z = Math.cos(turn);
+  for (let i = 0; i < FOLDS.length; i++) {
+    const [ax, az] = FOLDS[i], [bx, bz] = FOLDS[(i + 1) % FOLDS.length], ex = bx - ax, ez = bz - az, d = x * ez - z * ex, r = (ax * ez - az * ex) / d, k = (ax * z - az * x) / d;
+    if (r > 0 && k > -1e-6 && k < 1 + 1e-6) return [x * r, z * r];
+  }
+  return [x, z];
+}
+// A point on it. turn is 0 at the front, half a circle at the back. off lifts it clear, for garments worn over the top
+export function onShirt(turn, y, off = 0) {
+  let i = 0; while (i < SHIRT.length - 2 && y < SHIRT[i + 1][0]) i++; const [y0, x0, z0] = SHIRT[i], [y1, x1, z1] = SHIRT[i + 1], k = (y0 - y) / (y0 - y1);
+  const [u, v] = folded(turn); return [u * (x0 + (x1 - x0) * k + off), y, v * (z0 + (z1 - z0) * k + off)];
 }

@@ -7,13 +7,13 @@ import { baseFace, chars, faceOk, restyle } from './characters.js';
 const cyl = (a, b, h, n = 8) => new T.CylinderGeometry(a, b, h, n), box = (x, y, z) => new T.BoxGeometry(x, y, z);
 // hair: keep the player's own hair or hat underneath. award: [title, stat, least that counts, what to call it]
 export const LOOKS = {
-  bandage: { name: 'Bandages', award: ['Most flattened', 'floored', 3, 'times on the floor'], build(g) { mesh(cyl(0.375, 0.385, 0.2), 0xfff4dc, 0, 0.16, 0, g); mesh(new T.IcosahedronGeometry(0.35, 1), 0xfff4dc, 0, 0.08, -0.05, g); mesh(box(0.16, 0.05, 0.04), 0xff2e4d, 0.12, 0.18, 0.36, g); mesh(box(0.05, 0.16, 0.04), 0xff2e4d, 0.12, 0.18, 0.36, g); } },
+  bandage: { name: 'Bandages', award: ['Most flattened', 'floored', 3, 'times on the floor'], build(g) { mesh(cyl(0.36, 0.385, 0.16), 0xfff4dc, 0, 0.27, 0, g); mesh(new T.IcosahedronGeometry(0.35, 1), 0xfff4dc, 0, 0.08, -0.05, g); mesh(box(0.16, 0.05, 0.04), 0xff2e4d, 0.17, 0.3, 0.3, g); mesh(box(0.05, 0.16, 0.04), 0xff2e4d, 0.17, 0.3, 0.3, g); } },
   crown: { name: 'Crown', hair: true, award: ['Most knockouts', 'kos', 1, 'knockouts'], build(g) { mesh(cyl(0.33, 0.33, 0.14), 0xffce1f, 0, 0.4, 0, g); for (let i = 0; i < 5; i++) mesh(new T.ConeGeometry(0.09, 0.22, 4), 0xffce1f, Math.sin(i * 1.257) * 0.27, 0.56, Math.cos(i * 1.257) * 0.27, g); } },
   flame: { name: 'Golden mohawk', award: ['Top scorer', 'goals', 2, 'goals'], build(g) { for (let k = 0; k < 5; k++) mesh(new T.ConeGeometry(0.13, 0.55 - Math.abs(k - 1.5) * 0.08, 4), k % 2 ? 0xffce1f : 0xf0653f, 0, 0.48, 0.24 - k * 0.14, g); } },
-  blindfold: { name: 'Blindfold', hair: true, award: ['Worst aim', 'missed', 5, 'swings at nothing'], build(g) { mesh(cyl(0.385, 0.385, 0.17), 0x16204f, 0, 0.03, 0, g); mesh(box(0.1, 0.3, 0.05), 0x16204f, 0.08, -0.08, -0.4, g).rotation.z = 0.4; } },
-  cone: { name: 'Traffic cone', award: ['Fell over all by themselves', 'tripped', 1, 'trips'], build(g) { mesh(box(0.7, 0.07, 0.7), 0xf0653f, 0, 0.27, 0, g); mesh(new T.ConeGeometry(0.29, 0.8, 8), 0xf0653f, 0, 0.68, 0, g); mesh(cyl(0.15, 0.2, 0.15), 0xffffff, 0, 0.66, 0, g); } },
+  blindfold: { name: 'Blindfold', hair: true, award: ['Worst aim', 'missed', 5, 'swings at nothing'], build(g) { mesh(cyl(0.43, 0.43, 0.22), 0x16204f, 0, 0.04, 0, g); mesh(box(0.1, 0.3, 0.05), 0x16204f, 0.08, -0.08, -0.4, g).rotation.z = 0.4; } },
+  cone: { name: 'Traffic cone', award: ['Fell over all by themselves', 'tripped', 1, 'trips'], build(g) { mesh(box(0.7, 0.07, 0.7), 0xf0653f, 0, 0.3, 0, g); mesh(new T.ConeGeometry(0.29, 0.8, 8), 0xf0653f, 0, 0.68, 0, g); mesh(cyl(0.15, 0.2, 0.15), 0xffffff, 0, 0.66, 0, g); } },
   halo: { name: 'Halo', hair: true, award: ['Most peaceful', 'hits', 15, 'hits all night', true], build(g) { mesh(new T.TorusGeometry(0.3, 0.05, 5, 14), 0xffe36b, 0, 0.72, 0, g).rotation.x = Math.PI / 2; } },
-  hackerman: { name: 'Hackerman', secret: true, build(g) { mesh(new T.IcosahedronGeometry(0.42, 1), 0x1a1d2b, 0, 0.1, -0.12, g); mesh(box(0.62, 0.15, 0.12), 0x39ff6a, 0, 0.03, 0.33, g); } },
+  hackerman: { name: 'Hackerman', secret: true, build(g) { mesh(new T.IcosahedronGeometry(0.42, 1), 0x1a1d2b, 0, 0.1, -0.12, g); mesh(box(0.62, 0.2, 0.12), 0x39ff6a, 0, 0.04, 0.37, g); } },
 };
 
 // ---------- What you've won ----------
