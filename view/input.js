@@ -14,10 +14,10 @@ const stickEl = $('stick'), knob = $('knob');
 const setTouch = on => document.body.classList.toggle('touch', on);
 setTouch(matchMedia('(pointer:coarse)').matches);
 addEventListener('pointerdown', e => setTouch(e.pointerType !== 'mouse'), true);
-function dropStick() { stick.id = null; stick.x = stick.z = stick.dx = stick.dy = 0; stick.lock = false; stickEl.classList.remove('run'); knob.style.transform = ''; stickEl.style.left = stickEl.style.top = ''; }
+function dropStick() { stick.id = null; stick.x = stick.z = stick.dx = stick.dy = 0; stick.lock = false; stickEl.classList.remove('run', 'on'); knob.style.transform = ''; stickEl.style.left = stickEl.style.top = ''; }
 stage.addEventListener('pointerdown', e => {
   if (!app.playing || e.pointerType === 'mouse' || stick.id !== null || e.clientX > innerWidth * 0.55) return;
-  stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
+  stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stickEl.classList.add('on'); stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
   try { stage.setPointerCapture(e.pointerId); } catch { }
 });
 // Anywhere in the circle is a jog. Sprinting takes a deliberate push past the rim to the dashed ring, where it clicks and

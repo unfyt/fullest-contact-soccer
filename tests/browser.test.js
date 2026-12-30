@@ -80,9 +80,11 @@ try {
   // On a phone: a full push jogs, a push past the rim locks into a sprint, easing off lets go
   const touch = (type, x) => run(`document.querySelector('#game').dispatchEvent(new PointerEvent('${type}', { pointerId: 7, pointerType: 'touch', clientX: ${x}, clientY: 400, bubbles: true }))`);
   const speed = async () => { await wait(150); return run(`const i = __game.sim.players[0].input; return Math.hypot(i.x, i.z)`); };
-  await until(`__game.sim.phase === 'play'`, 'play'); await touch('pointerdown', 200); await touch('pointermove', 270); const jog = await speed(); assert(jog > 0.6 && jog < 0.75, `a full push should jog, got ${jog}`);
+  await until(`__game.sim.phase === 'play'`, 'play'); const on = () => run(`return document.querySelector('#stick').classList.contains('on')`); assert(!await on(), 'the stick should be small until touched');
+  assert(await run(`const [f, k] = ['fire', 'kick'].map(i => document.getElementById(i).getBoundingClientRect()); return f.right > k.right && f.top < k.top && f.width > k.width`), 'Fire gets the easy spot');
+  await touch('pointerdown', 200); assert(await on(), 'and full size under the thumb'); await touch('pointermove', 270); const jog = await speed(); assert(jog > 0.6 && jog < 0.75, `a full push should jog, got ${jog}`);
   await run(`__game.sim.players[0].wind = 1; __game.sim.players[0].spent = 0`); await touch('pointermove', 292); assert(await run(`return document.querySelector('#stick').classList.contains('run')`), 'pushing further should lock'); await shot('sprint');
-  await touch('pointermove', 250); await wait(50); assert(await run(`return !document.querySelector('#stick').classList.contains('run')`), 'easing off should let go'); await touch('pointerup', 250);
+  await touch('pointermove', 250); await wait(50); assert(await run(`return !document.querySelector('#stick').classList.contains('run')`), 'easing off should let go'); await touch('pointerup', 250); assert(!await on(), 'and small again after');
 
   // Flick with the other thumb to dodge, on the court or on a button, without pressing it. Or tap a key twice.
   const dodged = () => until(`['step', 'roll'].includes(__game.sim.players[0].act?.kind) || __game.sim.players[0].cdDodge > 0`, 'a dodge');
