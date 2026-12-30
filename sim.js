@@ -2,7 +2,7 @@
 // Every player, human or bot, is driven by the same input: {x, z, kick, to, pow, fire, dodge, way}. Stick length sets the gait. way is the direction of a dodge.
 // Kick goes off when it's let go: to is where it's aimed (without it, the way the stick points) and pow how hard, 0 to 1.
 // Around it: sim/rules.js (numbers), sim/items.js (characters and crates), sim/twists.js (house rules), sim/bots.js (bot decisions), sim/snapshot.js (save and load).
-import { BALL_DODGE, BALL_R, BREAK, CARRY, CATCH, DAMAGE, DEFAULTS, DIVE, DODGE, DUO, DRAG, DRAG_TIME, G, GET_UP, GOAL_TIME, HEAL, HEAL_WAIT, HEFT, HP, JOG, KICK, LEVITATE, MISS_COST, NIGHT, OPENING, PARRY, PARTY, PICK_TIME, PITCH, QUAKE, REST, ROUND, SOLO, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, TOSS, WRIGGLE, clamp, mix, moveName, partyOf, turn, wrap, zoneAt } from './sim/rules.js';
+import { BALL_DODGE, SECOND_WIND, BALL_R, BREAK, CARRY, CATCH, DAMAGE, DEFAULTS, DIVE, DODGE, DUO, DRAG, DRAG_TIME, G, GET_UP, GOAL_TIME, HEAL, HEAL_WAIT, HEFT, HP, JOG, KICK, LEVITATE, MISS_COST, NIGHT, OPENING, PARRY, PARTY, PICK_TIME, PITCH, QUAKE, REST, ROUND, SOLO, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, TOSS, WRIGGLE, clamp, mix, moveName, partyOf, turn, wrap, zoneAt } from './sim/rules.js';
 import { GOLD, ITEMS, comboOf, ITEM_IDS, MAX_LOOT, SPIN, draw } from './sim/items.js';
 import { TWISTS, TWIST_IDS, landsOn } from './sim/twists.js';
 import { createBots } from './sim/bots.js';
@@ -49,7 +49,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     world, ball, players, tune, remote: false, practice: false, script: null,      // script: in practice, what the others do. They stand still without one
     tick: 0, rng: 1, items: [], itemT: 4, itemId: 0, owner: null, score: [0, 0], phase: 'ready', timer: 1, events: [], shots: [], goals, ballR: BALL_R,
     hot: null, lastTouch: null, idle: 0, rounds: [0, 0], twists: [], choices: [],      // rounds won, house rules so far, and the three on offer
-    step, kickoff, label, gait, wantsFlick, lineUp, first: 0,
+    needs: p => Math.max(dodgeCost(p), p.spent ? SECOND_WIND : 0), step, kickoff, label, gait, wantsFlick, lineUp, first: 0,
     newMatch() {
       const hs = players.filter(p => p.human); sim.score = [0, 0]; sim.rounds = [0, 0]; sim.twists = []; sim.choices = []; applyTwists(); sim.first = hs.length === 1 ? hs[0].team : Math.random() * 2 | 0;
       sim.items = []; sim.itemT = 4; sim.rng = Math.random() * 1e9 | 0; for (const p of players) { p.item = null; p.ammo = 0; p.roll = 0; p.hp = HP; p.stats = noStats(); }
@@ -609,10 +609,10 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (p.state === 'aim') { updateAim(p); return; }
     if (p.state === 'act') { const move = FLICK[p.act.kind]; if (move && p.buf?.b === 'dodge') { p.buf = null; move(p, p.way); } else updateAct(p); return; }
 
-    if (p.buf?.b === 'dodge' && p.cdDodge <= 0 && p.slow <= 0 && p.limp <= 0) { p.buf = null; if (fresh(p)) { dodge(p); return; } emit('puffed', at(p), { by: p.id }); }
+    if (p.buf?.b === 'dodge' && p.cdDodge <= 0 && p.slow <= 0 && p.limp <= 0) { p.buf = null; if (fresh(p)) { dodge(p); return; } emit('nope', at(p), { by: p.id }); }
     const mag = Math.min(1, Math.hypot(inp.x, inp.z)), dir = Math.atan2(inp.x, inp.z), off = Math.abs(wrap(dir - p.face));
     if (p.sprint > 0.5 && mag > 0.25 && off > 2) { p.sprint = 0; p.slow = 0.22; emit('skid', at(p), { by: p.id }); }
-    if (mag <= 0.92 && p.wind > 0.35) p.spent = 0;
+    if (mag <= 0.92 && p.wind > SECOND_WIND) p.spent = 0;
     // A combo keeps you on your feet: holding the stick at full doesn't turn the next punch into a tackle
     const want = mag > 0.92 && !p.spent && !(p.comboT > 0) && p.limp <= 0 && p.slow <= 0 && !loading && off < 2, before = p.sprint;
     p.sprint = clamp(p.sprint + (want ? STEP / 0.35 : -STEP / 0.15), 0, 1);

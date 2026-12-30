@@ -8,6 +8,7 @@ import { burst, counting, pickupWords, say, special, tally, trail, wave, words }
 import { boom, punch } from './camera.js';
 import { banner, rewarded, showScore, toast } from './hud.js';
 import { KIT } from './items.js';
+import { refuse } from './markers.js';
 import { buzz, hiss, tone } from './sound.js';
 
 const shake = k => { fx.shake = Math.max(fx.shake, k); };
@@ -68,6 +69,7 @@ const ON = {
   ole(e, me, near) { say(special.ole, e.x, e.z); fx.hype = Math.max(fx.hype, 0.5); if (near) [587, 880].forEach((f, k) => tone(f, f, 0.1, me ? 0.2 : 0.07, 'square', k * 0.09)); },
   dropball(e, me, near) { wave(e.x, e.z, 3); if (near) tone(2100, 2100, 0.15, 0.05, 'square'); },
   puffed(e, me, near) { burst(e.x, 1.9, e.z, 7, [0xffffff, 0xc9f1ff], 2, 0.13, 0.5); if (near) { hiss(500, 0.4, me ? 0.3 : 0.08, 0.12); if (me) { tone(260, 130, 0.25, 0.15, 'triangle'); buzz([15, 40, 15]); } } },
+  nope(e, me) { if (me) refuse(); },                    // not enough breath to dodge. Quiet, because people mash
   skid(e, me, near) { burst(e.x, 0.1, e.z, 9, [0xfff4dc], 3, 0.15, 0.45); if (near) hiss(2600, 0.16, me ? 0.18 : 0.05); },
 
   // Characters

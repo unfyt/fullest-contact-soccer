@@ -1,6 +1,6 @@
 // Things on the court that show what's going on: your ring, aiming lasers, shots in flight and dropped items.
-import { HP, KICK } from '../sim/rules.js';
-import { T, app, sim } from './setup.js';
+import { HP, KICK, SECOND_WIND } from '../sim/rules.js';
+import { T, app, calm, fx, sim } from './setup.js';
 import { cam, mesh, scene } from './scene.js';
 import { SPIN, eligible } from '../sim/items.js';
 import { ITEMS, ITEM_IDS } from '../sim/items.js';
@@ -13,6 +13,20 @@ import { burst, line } from './particles.js';
 const SEGS = 48, ring = mesh(new T.RingGeometry(0.62, 0.8, SEGS), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), 0, 0.03, 0, scene, false);
 ring.rotation.x = -Math.PI / 2;
 const track = mesh(new T.RingGeometry(0.62, 0.8, 24), new T.MeshBasicMaterial({ color: 0x16204f, transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.025, 0, scene, false); track.rotation.x = -Math.PI / 2;
+// Told no: the breath you're short of turns red and the ring shakes once. Asking again keeps it lit without starting it over
+const lack = mesh(new T.RingGeometry(0.58, 0.86, SEGS), new T.MeshBasicMaterial({ color: 0xff2e4d, transparent: true, depthWrite: false }), 0, 0.04, 0, scene, false); lack.rotation.x = -Math.PI / 2; lack.visible = false; lack.name = 'lack';
+const edge = mesh(new T.RingGeometry(0.5, 0.94, SEGS), new T.MeshBasicMaterial({ color: 0xfff4dc, transparent: true, depthWrite: false }), 0, 0.035, 0, scene, false); edge.rotation.x = -Math.PI / 2; edge.visible = false;      // red alone gets lost on the clay
+const START = 2.8;      // where the ring starts to fill, so the part you run short of is in front of your feet, not behind you
+let no = 0, forDodge = 0;
+export function refuse() { forDodge = 0.5; no = no > 0.15 ? Math.max(no, 0.35) : 0.5; }
+function updateLack(p, dt) {
+  const tired = p.spent && fx.push; no = Math.max(0, no - dt); forDodge = Math.max(0, forDodge - dt);
+  if (tired) no = no > 0 ? Math.max(no, 0.2) : 0.5;      // still pushing for a sprint
+  const from = Math.ceil(p.wind * SEGS), to = Math.ceil(Math.max(forDodge ? sim.needs(p) : 0, p.spent ? SECOND_WIND : 0) * SEGS);
+  edge.visible = lack.visible = ring.visible && no > 0 && to > from; if (!lack.visible) return;
+  for (const m of [lack, edge]) { m.geometry.setDrawRange(from * 6, (to - from) * 6); m.material.opacity = Math.min(1, no * 6); m.rotation.z = ring.rotation.z; }
+  const x = calm ? 0 : Math.sin(no * 42) * 0.43 * Math.max(0, no - 0.2); for (const m of [ring, track, pointer]) m.position.x += x; for (const m of [lack, edge]) { m.position.x = ring.position.x; m.position.z = ring.position.z; m.scale.copy(ring.scale); }
+}
 const pointer = mesh(new T.CircleGeometry(0.28, 3), ring.material, 0, 0.03, 0, scene, false);
 
 // Where a held kick will go: white for the way you're pointing, yellow once it has found your teammate or the goal, red for a cannon
@@ -71,11 +85,12 @@ export function updateMarkers(dt) {
   updateBars(); updateReels(); updateRopes();
   const me = chars[app.meId], pm = me.p;
   pellets.forEach((m, i) => { const s = sim.shots[i]; m.visible = !!s; if (s) { m.position.set(s.x, s.y, s.z); m.rotation.y = Math.atan2(s.dx, s.dz); } });
-  ring.visible = app.playing && pm.state !== 'down'; pointer.visible = track.visible = ring.visible; ring.material.color.set(pm.spent ? 0xff2e4d : pm.sprint > 0.5 ? 0xffce1f : 0xffffff);
+  ring.visible = app.playing && pm.state !== 'down'; pointer.visible = track.visible = ring.visible; ring.material.color.set(pm.spent && pm.wind > SECOND_WIND ? 0xff2e4d : pm.sprint > 0.5 ? 0xffce1f : 0xffffff);
+  const right = cam.matrixWorld.elements; ring.rotation.z = START + Math.atan2(-right[2], right[0]);      // the same way round on your screen from either end
   ring.geometry.setDrawRange(0, Math.ceil(pm.wind * SEGS) * 6);
   ring.position.set(me.root.position.x, 0.03, me.root.position.z); ring.scale.setScalar(1 + pm.sprint * 0.3); track.position.set(ring.position.x, 0.025, ring.position.z); track.scale.copy(ring.scale);
   pointer.position.set(ring.position.x + Math.sin(me.face) * (1.15 + pm.sprint * 0.8), 0.035, ring.position.z + Math.cos(me.face) * (1.15 + pm.sprint * 0.8)); pointer.rotation.set(-Math.PI / 2, 0, me.face - Math.PI / 2);
-  updateArrow(pm, me.root.position); if (arrow.visible) pointer.visible = false;
+  updateLack(pm, dt); updateArrow(pm, me.root.position); if (arrow.visible) pointer.visible = false;
   if (sim.hot && dt) burst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, 2, [0xffce1f, 0xf0653f], 1, 0.26, 0.35);
   mark.visible = false;
   chars.forEach((c, i) => {                            // everyone can see who is being aimed at

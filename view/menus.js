@@ -100,7 +100,7 @@ const openModes = (title = 'Play') => { $('modesTitle').textContent = title; sho
 $('solo').onclick = $('again').onclick = () => start('solo'); $('practice').onclick = () => show('practising');
 $('learn').onclick = () => start('lesson'); $('free').onclick = () => start('free');
 let back = 'home';                                // where the player screen was opened from
-for (const [id, from] of [['me', 'home'], ['resultMe', 'result'], ['lobbyMe', 'lobby']]) $(id).onclick = () => { back = from; if (app.net) app.meId = Math.max(0, app.net.seat); show('player'); };
+for (const [id, from] of [['me', 'home'], ['lobbyMe', 'lobby']]) $(id).onclick = () => { back = from; if (app.net) app.meId = Math.max(0, app.net.seat); show('player'); };
 $('meDone').onclick = () => { show(back); if (app.net) drawLobby(); };
 for (const b of document.querySelectorAll('.home')) b.onclick = goHome;
 onFinish(done => { attract(); if (done) openModes('Good. Go hurt someone.'); else show('practising'); });

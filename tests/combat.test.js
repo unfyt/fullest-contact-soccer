@@ -242,7 +242,7 @@ const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.
 { // With the ball a dodge takes most of your breath, and without enough you don't get one
   const go = (wind, ball) => { const d = as(null, 9); d.me.wind = wind; if (ball) { d.s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); d.s.owner = d.me; } for (let i = 0; i < 6; i++) d.tick({ z: -0.7, dodge: i > 1 && i < 4, way: 0 }); return d; };
   const a = go(1, true); assert(a.has('step')); assert(Math.abs(a.me.wind - (1 - BALL_DODGE)) < 0.01); assert.equal(a.s.owner, a.me, 'you keep the ball');
-  const b = go(BALL_DODGE - 0.1, true); assert(!b.has('step') && b.has('puffed'), 'not enough breath, and it should say so'); const c = go(BALL_DODGE - 0.1, false); assert(c.has('step'), 'plenty without the ball'); assert(Math.abs(c.me.wind - (BALL_DODGE - 0.1 - DODGE.step.cost)) < 0.02); assert(!go(DODGE.step.cost - 0.1, false).has('step'));
+  const b = go(BALL_DODGE - 0.1, true); assert(!b.has('step') && b.has('nope') && !b.has('puffed'), 'not enough breath, and it should say so quietly'); const c = go(BALL_DODGE - 0.1, false); assert(c.has('step'), 'plenty without the ball'); assert(Math.abs(c.me.wind - (BALL_DODGE - 0.1 - DODGE.step.cost)) < 0.02); assert(!go(DODGE.step.cost - 0.1, false).has('step'));
 }
 { // Crates: blue ones never hold anyone rare, gold ones sometimes do
   const seen = { box: {}, gold: {} }; let id = 0; for (const kind of ['box', 'gold']) for (let i = 0; i < 150; i++) seen[kind][draw(kind === 'gold', () => { id = (id * 9301 + 49297) % 233280; return id / 233280; })] = 1;

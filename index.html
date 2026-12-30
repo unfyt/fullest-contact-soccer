@@ -86,7 +86,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 #seats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}#seats button{padding:87px 0 0;min-height:112px;text-align:center;overflow:hidden}#seats .y{order:1}#seats b{display:block;font-weight:400;font-size:17px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#seats small{position:absolute;clip-path:inset(50%)}#seats .bot b{color:#4d5480}
 .main{width:100%;min-height:58px;font:400 21px/1 'Bowlby One',Impact,sans-serif}.main:disabled{opacity:.55}
 /* The line-up at the end of a match (view/lineup.js). Its cards say who won what, so the list is only for screen readers */
-.awards{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.booked .corner,.booked #banner,.booked #seats,.booked #nick,.booked #copy{display:none}.booked #lobby:not([hidden]){display:flex;flex-direction:column}.booked #lobby .row{order:1}.booked #menu #lobbyMe{flex:1}.booked #menu p{margin:4px 0 12px;min-height:0}@media(min-aspect-ratio:1/1){.booked #menu{left:auto;top:0;width:min(400px,46%);display:grid;align-content:center}.booked #menu>div{width:100%}}
+.awards{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.booked .corner,.booked #banner,.booked #seats,.booked #who,.booked #copy{display:none}.booked #lobby:not([hidden]){display:flex;flex-direction:column}.booked #lobby .row{order:1}.booked #menu p{margin:4px 0 12px;min-height:0}@media(min-aspect-ratio:1/1){.booked #menu{left:auto;top:0;width:min(400px,46%);display:grid;align-content:center}.booked #menu>div{width:100%}}
 #fps{position:absolute;right:10px;top:62px;z-index:3;background:#16204fcc;color:var(--cream);font:700 12px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:5px 8px;border-radius:8px;white-space:pre;text-align:right;pointer-events:none}#knob,#ballArrow,#banner,#cross{will-change:transform}
 #toast{position:absolute;z-index:3;left:50%;top:70px;transform:translateX(-50%);font:400 19px/1.25 'Patrick Hand',Barlow,sans-serif;padding:11px 20px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
 .guest #sliders label:not([for=t-shake]),.guest #reset,.guest #freezeRow,.guest #castRow{display:none}#ammo{font-style:normal;position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;border-radius:12px;background:var(--ink);color:var(--yellow);font:400 14px/24px 'Bowlby One',Impact,sans-serif}#ammo:empty{display:none}
@@ -201,7 +201,7 @@ window.loading = (() => {
   <div id="result" hidden>
     <h2 id="title"></h2><p id="resultText"></p><div class="awards"></div>
     <button id="again" class="main">Rematch</button>
-    <div class="row"><button id="resultMe">Your player</button><button class="home">Main menu</button></div>
+    <div class="row"><button class="home">Main menu</button></div>
   </div>
   <div id="party" hidden>
     <h2>Multiplayer</h2><p id="partyMsg" role="status"></p>
@@ -211,7 +211,7 @@ window.loading = (() => {
   </div>
   <div id="lobby" hidden>
     <h2 id="lobbyTitle">Match</h2><p id="lobbyMsg" role="status"></p><div class="awards"></div>
-    <div class="row"><input id="nick" aria-label="Your name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Your name"><button id="lobbyMe">Your player</button></div>
+    <div class="row" id="who"><input id="nick" aria-label="Your name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Your name"><button id="lobbyMe">Your player</button></div>
     <div id="seats"></div>
     <button id="startNet" class="main">Kick off</button>
     <div class="row"><button id="copy">Copy link</button><claude-share hidden><button id="invite">Invite</button></claude-share><button id="leave">Leave</button></div>

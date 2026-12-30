@@ -38,7 +38,7 @@ async function directTransport(code, on) {
 }
 
 // Sounds and effects a guest plays at once for their own actions, instead of waiting to hear back
-const OWN = new Set(['kick', 'windup', 'loaded', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'puffed', 'hop', 'step', 'roll', 'parry', 'lariat', 'cast', 'levitate', 'fling', 'hit', 'stun', 'crouch', 'mash', 'party', 'slap', 'opener']);
+const OWN = new Set(['kick', 'windup', 'loaded', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'puffed', 'nope', 'hop', 'step', 'roll', 'parry', 'lariat', 'cast', 'levitate', 'fling', 'hit', 'stun', 'crouch', 'mash', 'party', 'slap', 'opener']);
 const QUIET = new Set(['touch', 'up', 'tell', 'spark']);
 
 export async function createSession({ sim, code, hosting, nick, look = () => '', tune, hooks }) {

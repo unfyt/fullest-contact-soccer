@@ -1,7 +1,7 @@
 // Keyboard, touch stick and buttons, turned into the {x, z, kick, to, pow, fire, drop, dodge, way} the sim takes.
 import { JOG } from '../sim.js';
 import { KICK } from '../sim/rules.js';
-import { $, app, sim } from './setup.js';
+import { $, app, fx, sim } from './setup.js';
 import { stage } from './scene.js';
 import { RANGE, readFlick, strength } from './flick.js';
 import { buzz, tone } from './sound.js';
@@ -15,7 +15,7 @@ const stickEl = $('stick'), knob = $('knob');
 const setTouch = on => document.body.classList.toggle('touch', on);
 setTouch(matchMedia('(pointer:coarse)').matches);
 addEventListener('pointerdown', e => setTouch(e.pointerType !== 'mouse'), true);
-function dropStick() { stick.id = null; stick.x = stick.z = stick.dx = stick.dy = 0; stick.lock = false; stickEl.classList.remove('run', 'on'); knob.style.transform = ''; stickEl.style.left = stickEl.style.top = ''; }
+function dropStick() { stick.id = null; stick.x = stick.z = stick.dx = stick.dy = 0; stick.lock = stick.far = false; stickEl.classList.remove('run', 'on'); knob.style.transform = ''; stickEl.style.left = stickEl.style.top = ''; }
 stage.addEventListener('pointerdown', e => {
   if (!app.playing || e.pointerType === 'mouse' || stick.id !== null || e.clientX > innerWidth * 0.55) return;
   stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stickEl.classList.add('on'); stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
@@ -35,7 +35,7 @@ stage.addEventListener('pointermove', e => {
   let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const far = Math.hypot(dx, dy) || 1, k = reach(dx, dy, far), d = far / k, spent = sim.players[app.meId].spent;
   if (!stick.lock && !spent && d >= LOCK) { stick.lock = true; buzz(30); tone(520, 880, 0.07, 0.2, 'square'); }
   else if (stick.lock && d < LET_GO) stick.lock = false;
-  const most = stick.lock || spent ? RIM : LOCK, show = Math.min(d, most) / far; dx *= show; dy *= show;
+  stick.far = d >= LOCK; const most = stick.lock || spent ? RIM : LOCK, show = Math.min(d, most) / far; dx *= show; dy *= show;
   knob.style.transform = `translate(${dx}px,${dy}px)`; stick.dx = dx; stick.dy = dy; readStick();
 });
 function readStick() {
@@ -118,6 +118,7 @@ export const flip = () => (sim.players[app.meId].team ? -1 : 1);
 export function readInput() {
   if (stick.lock && sim.players[app.meId].spent) { stick.lock = false; readStick(); }
   const kx = any('KeyD', 'ArrowRight') - any('KeyA', 'ArrowLeft'), ky = any('KeyS', 'ArrowDown') - any('KeyW', 'ArrowUp'), km = (any('ShiftLeft', 'ShiftRight') ? 1 : JOG) / (Math.hypot(kx, ky) || 1), dodge = dash.ticks-- > 0;
+  fx.push = stick.far || (!!(kx || ky) && any('ShiftLeft', 'ShiftRight'));      // asking for a sprint, whether or not you can have one
   const f = flip(), court = (x, y) => (app.view === 'side' ? { x: y * f, z: -x * f } : { x: x * f, z: y * f }), inp = court(stick.x + kx * km, stick.z + ky * km);      // on your own screen you always attack up, or right when side on
   for (const n of names) inp[n] = held[n] !== null || any(...BTN[n]) || taps[n]-- > 0;   // quick taps shorter than a physics step still count
   const aim = aiming(); if (shot.ticks > 0) { inp.kick = true; shot.ticks--; }      // one tick with the final aim, then it's let go
