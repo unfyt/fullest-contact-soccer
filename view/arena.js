@@ -91,7 +91,7 @@ let buildEnd;
     const p = mesh(geo, adMat, x + Math.sin(yaw) * 0.13, bh / 2, z + Math.cos(yaw) * 0.13, parent, false); p.rotation.y = yaw;
   };
   const fixed = new T.Group(); scene.add(fixed); board(-W / 2 - 0.12, 0, L, Math.PI / 2, fixed); board(W / 2 + 0.12, 0, L, -Math.PI / 2, fixed);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) mesh(new T.BoxGeometry(4.1, bh, 1), 0x16204f, t * W / 2, bh / 2, s * L / 2, fixed).rotation.y = t * s * Math.PI / 4;
+  for (const s of [-1, 1]) for (const t of [-1, 1]) mesh(new T.BoxGeometry(4.1, bh + 0.1, 1), 0x16204f, t * W / 2, bh / 2 + 0.05, s * L / 2, fixed).rotation.y = t * s * Math.PI / 4;      // taller than the boards: tops at the same height flicker
   fuse(fixed);
   // One end: the goal, and the boards beside it. s is which end. Built again if the goal changes size.
   buildEnd = (s, gw, gh) => {
