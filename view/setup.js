@@ -10,7 +10,7 @@ try {
     .catch(async () => { const { default: full } = await import('rapier'); await full.init(); return full; });      // where the binary can't be fetched, the full package still works
 } catch (e) { console.error(e); loading.fail(); throw e; }
 loading.to(0.95, 5);
-await Promise.race([document.fonts.load("40px 'Bowlby One'"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+await Promise.race([Promise.all(["40px 'Bowlby One'", "20px 'Patrick Hand'"].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
@@ -25,6 +25,7 @@ export const app = {
   meId: 0,                                       // which player you are
   net: null,                                     // the online match you're in, if any
   playing: false, paused: false, preview: false, // preview: choosing how you look
+  lineup: false,                                 // everyone's lined up at the end of a match
   lesson: null,                                  // the tutorial you're in, if any
   time: 0, lastGoal: -1,
   lite: false,                                   // a slow device: fewer extras

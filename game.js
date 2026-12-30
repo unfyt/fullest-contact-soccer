@@ -11,6 +11,7 @@ import { countFrame, updateHud } from './view/hud.js';
 import { readInput, release } from './view/input.js';
 import { updating } from './view/update.js';
 import { tickLesson } from './view/lessons.js';
+import { poseLineup } from './view/lineup.js';
 import { checkRematch, onEvent, openMenu } from './view/menus.js';
 
 let last = performance.now(), acc = 0, codeMs = 0, drawn = 0, bgLast = 0, dressedFor = '';
@@ -36,11 +37,11 @@ function frame(now) {
   drawn = performance.now(); easeOff(raw);
   let dt = raw;
   if (app.paused) dt = 0; else if (fx.slowmo > 0) { fx.slowmo -= raw; dt *= 0.35; }
-  app.time += dt; if (app.preview) checkRematch(); else advance(dt); app.net?.pump();
+  app.time += dt; if (app.preview || (app.lineup && !app.net)) checkRematch(); else advance(dt); app.net?.pump();
 
   const rules = sim.twists.map(t => t.id + t.team).join(); if (rules !== dressedFor) { dressedFor = rules; dressCourt(sim); }
   const between = acc / STEP;
-  placeBall(between, dt); for (const c of chars) animateChar(c, between, dt); if (app.preview) pose(chars[app.meId]);
+  placeBall(between, dt); for (const c of chars) animateChar(c, between, dt); if (app.preview) pose(chars[app.meId]); else if (app.lineup) poseLineup();
   updateMarkers(dt); updateParticles(dt, raw);
   fx.hype = Math.max(0, fx.hype - dt * 0.3); if (!calm) cheer(app.time);
   const look = moveCamera(raw); if (app.playing) updateHud(look);

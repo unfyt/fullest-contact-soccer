@@ -7,6 +7,8 @@ import { ITEM_IDS } from '../sim/items.js';
 import { KIT } from './items.js';
 import { chars, setTag } from './characters.js';
 import { LOOKS, awards, caught, myLook, present, win } from './looks.js';
+import { disperse, lineUp } from './lineup.js';
+import { drawPage } from './paper.js';
 import { beginLesson, endLesson, isLearned, onFinish } from './lessons.js';
 import { closePlayer, nick, onChange, openPlayer } from './player.js';
 import { afterCorrection, beforeCorrection } from './motion.js';
@@ -57,6 +59,7 @@ let resume = null, mode = 'solo';                 // mode: what Restart starts a
 const PAGES = ['home', 'modes', 'practising', 'player', 'result', 'party', 'lobby'];
 function show(id) {
   for (const k of PAGES) $(k).hidden = k !== id; $('menu').hidden = !id; $('menu').scrollTop = 0; document.body.classList.toggle('picking', id === 'player');
+  const booked = ended && (id === 'result' || id === 'lobby'); document.body.classList.toggle('booked', !!booked); if (booked) lineUp(ended); else if (app.lineup) { disperse(); dressAll(); }
   if (id === 'player') openPlayer(); else closePlayer(); if (id === 'practising') $('learnNote').textContent = isLearned() ? 'Done. Do it again if you like' : 'Run, kick, fight, dodge';
 }
 function enter() { wake(); clearAwards(); show(null); document.body.classList.add('playing'); $('hud').hidden = false; app.playing = true; showScore(); banner('', '', 0); document.activeElement?.blur(); }
@@ -66,7 +69,7 @@ function start(what) {
 }
 function idle() { app.playing = false; endLesson(); document.body.classList.remove('playing'); $('hud').hidden = true; release(); }
 function attract() { idle(); app.meId = 0; sim.remote = sim.practice = false; for (const p of sim.players) p.human = false; syncTune(); sim.newMatch(); sim.events.length = 0; }
-let overAt = 0;
+let overAt = 0, ended = null;                     // ended: who gets lined up for what
 const nameOf = i => (i === app.meId && (!app.net || app.net.seat >= 0) ? 'You' : app.net?.names[i] || (sim.players[i].team ? 'Yellow bot' : 'Blue bot'));
 function nameThem(who) {                          // you first, and no long lists
   const names = [...who].sort((a, b) => (b === app.meId) - (a === app.meId)).map(nameOf);
@@ -75,16 +78,18 @@ function nameThem(who) {                          // you first, and no long list
 const put = (tag, text, parent) => { const el = document.createElement(tag); el.textContent = text; parent.append(el); return el; };      // text only: names come from other people
 function showAwards(played) {
   const list = awards(), fresh = played ? list.filter(a => a.who.includes(app.meId) && win(a.id)) : [];
+  ended = { list, fresh, names: sim.players.map((p, i) => nameOf(i)), winner: sim.rounds[0] > sim.rounds[1] ? 0 : 1 };
   for (const box of document.querySelectorAll('.awards')) {
     box.textContent = '';
     for (const a of list) { const row = put('div', '', box); put('b', a.title, row); put('span', `${nameThem(a.who)}: ${a.count}`, row); if (fresh.includes(a)) { row.className = 'new'; put('em', 'New look: ' + LOOKS[a.id].name, row); } }
   }
 }
-const clearAwards = () => { for (const box of document.querySelectorAll('.awards')) box.textContent = ''; };
+const clearAwards = () => { ended = null; for (const box of document.querySelectorAll('.awards')) box.textContent = ''; };
+const prize = () => (ended?.fresh.length ? `You get to keep the ${ended.fresh.map(a => LOOKS[a.id].name.toLowerCase()).join(' and the ')}.` : '');
 function matchOver() {
   const mine = sim.players[app.meId].team, a = sim.rounds[mine], b = sim.rounds[1 - mine], won = a > b, watching = app.net && app.net.seat < 0; idle(); overAt = performance.now();
-  const title = watching ? (sim.rounds[0] > sim.rounds[1] ? 'Blue won' : 'Yellow won') : won ? 'You won' : 'You lost', text = `${Math.max(a, b)} rounds to ${Math.min(a, b)}. ${won ? 'Nobody saw most of that.' : 'When you see the !, get moving or hit first.'}`;
-  showAwards(!watching);
+  const title = watching ? (sim.rounds[0] > sim.rounds[1] ? 'Blue won' : 'Yellow won') : won ? 'You won' : 'You lost';
+  showAwards(!watching); const text = `${Math.max(a, b)} rounds to ${Math.min(a, b)}. ${prize() || (won ? 'Nobody saw most of that.' : 'When you see the !, get moving or hit first.')}`;
   if (app.net) { show('lobby'); drawLobby(title); } else { sim.players[0].human = false; $('title').textContent = title; $('resultText').textContent = text; show('result'); }
 }
 
@@ -99,7 +104,7 @@ $('meDone').onclick = () => { show(back); if (app.net) drawLobby(); };
 for (const b of document.querySelectorAll('.home')) b.onclick = goHome;
 onFinish(done => { attract(); if (done) openModes('Good. Go hurt someone.'); else show('practising'); });
 $('restart').onclick = () => { if (!app.net) start(mode); else if (app.net.role === 'host') { sheet(null); kickOff(); } };
-function goHome() { sheet(null); if (mode === 'free') { setCast(0); showOpts(); } if (app.net) { app.net.leave(); app.net = null; } clearAwards(); attract(); show('home'); chars.forEach((c, i) => { setTag(c, ''); present(c, i ? '' : myLook()); }); if (location.hash) history.replaceState(null, '', ' '); }
+function goHome() { sheet(null); if (mode === 'free') { setCast(0); showOpts(); } if (app.net) { app.net.leave(); app.net = null; } clearAwards(); attract(); show('home'); dressAll(); if (location.hash) history.replaceState(null, '', ' '); }
 $('quit').onclick = goHome;
 
 // ---------- Playing with friends ----------
@@ -129,14 +134,18 @@ function attractWatch() { show(null); idle(); toast('This match is full, so you 
 const SPOTS = ['Blue', 'Blue', 'Yellow', 'Yellow'];
 $('seats').innerHTML = [0, 2, 1, 3].map(i => `<button data-i="${i}" class="${i < 2 ? 'b' : 'y'}"><b></b><small>${SPOTS[i]}</small></button>`).join('');
 $('seats').onclick = e => { const b = e.target.closest('button'); if (b && app.net) app.net.pick(+b.dataset.i); };
+// Everyone back in what they came in
+function dressAll() {
+  chars.forEach((c, i) => { const taken = app.net?.seats[i], me = app.net ? i === app.net.seat : !i; setTag(c, taken && !me ? app.net.names[i] || 'Player' : ''); if (!(app.preview && i === app.meId)) present(c, me ? myLook() : taken ? app.net.looks[i] : ''); });      // the player screen dresses you itself
+}
 function drawLobby(title) {
   if (!app.net) return; const host = app.net.role === 'host', over = !!overAt;
   for (const b of $('seats').children) {
-    const i = +b.dataset.i, id = app.net.seats[i], you = id && id === app.net.me; b.firstChild.textContent = id ? (you ? nick() + ' (you)' : app.net.names[i] || 'Player') : 'Bot'; b.classList.toggle('you', !!you); b.classList.toggle('bot', !id); b.disabled = !!id || over;
+    const i = +b.dataset.i, id = app.net.seats[i], you = id && id === app.net.me; b.firstChild.textContent = id ? (you ? 'You' : app.net.names[i] || 'Player') : 'Bot'; b.classList.toggle('you', !!you); b.classList.toggle('bot', !id); b.disabled = !!id || over;
   }
-  chars.forEach((c, i) => { const taken = app.net.seats[i], me = i === app.net.seat; setTag(c, taken && !me ? app.net.names[i] || 'Player' : ''); if (!(app.preview && i === app.meId)) present(c, !taken ? '' : me ? myLook() : app.net.looks[i]); });      // the player screen dresses you itself
+  if (!app.lineup) dressAll();
   if (typeof title === 'string') $('lobbyTitle').textContent = title; else if (!over) $('lobbyTitle').textContent = 'Match ' + app.net.code;
-  $('lobbyMsg').textContent = app.net.waiting ? 'Waiting for the host. Check the code if this takes a while.' : over ? `${Math.max(...sim.rounds)} rounds to ${Math.min(...sim.rounds)}.` : host ? "Send friends the link. Tap an empty spot to switch. Bots fill the rest, and friends can join mid-match." : 'Tap an empty spot to switch. The host starts the match.';
+  $('lobbyMsg').textContent = app.net.waiting ? 'Waiting for the host. Check the code if this takes a while.' : over ? `${Math.max(...sim.rounds)} rounds to ${Math.min(...sim.rounds)}. ${prize()}` : host ? "Send friends the link. Tap an empty spot to switch. Bots fill the rest, and friends can join mid-match." : 'Tap an empty spot to switch. The host starts the match.';
   $('startNet').disabled = !host; $('startNet').textContent = host ? (over ? 'Rematch' : 'Kick off') : over ? 'Waiting for a rematch' : 'Waiting for the host';
 }
 $('friends').onclick = () => { show('party'); say2('One person starts a match, and everyone else joins with the link or code.'); };
@@ -155,13 +164,14 @@ const hot = window.claude?.hot; try { hot?.snapshot?.(() => (app.playing && !app
 
 // ---------- What game.js needs ----------
 export function onEvent(e) {
-  if (e.type === 'over') { if (app.playing || app.net) matchOver(); else sim.newMatch(); } else showEvent(e);
+  if (e.type === 'over') { if (app.playing || app.net) matchOver(); else sim.newMatch(); } else if (!app.lineup) showEvent(e);
 }
 export function checkRematch() {                  // the host started another match while you were on the result screen
   if (!app.net || app.net.st !== 'play' || !overAt || sim.phase === 'over' || performance.now() - overAt <= 400) return;
   overAt = 0; if (app.net.seat >= 0) { app.meId = app.net.seat; enter(); } else attractWatch();
 }
 export function openMenu() {                      // everything has loaded
+  drawPage();
   if (!resume && isLearned()) $('blurb').hidden = true;
   for (const b of document.querySelectorAll('#home button')) b.disabled = false;
   window.loading.done();

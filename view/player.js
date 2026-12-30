@@ -11,7 +11,7 @@ export const onChange = fn => { changed = fn; };
 for (const b of boxes) { b.value = store.get('fcs-nick') || ''; b.addEventListener('input', () => { store.set('fcs-nick', b.value); for (const o of boxes) if (o !== b) o.value = b.value; changed(); }); }
 
 const css = c => '#' + c.toString(16).padStart(6, '0');
-const swatches = (id, colors, key) => { $(id).append(...colors.map((c, i) => { const b = document.createElement('button'); b.style.background = css(c); b.setAttribute('aria-label', `${key === 'skin' ? 'Skin' : 'Hair colour'} ${i + 1}`); b.onclick = () => set({ [key]: i }); return b; })); };
+const swatches = (id, colors, key) => { $(id).append(...colors.map((c, i) => { const b = document.createElement('button'); b.dataset.tone = css(c); b.setAttribute('aria-label', `${key === 'skin' ? 'Skin' : 'Hair colour'} ${i + 1}`); b.onclick = () => set({ [key]: i }); return b; })); };
 swatches('skins', SKINS, 'skin'); swatches('tints', TINTS, 'tint');
 let trying = '';                                   // the hat on show, which might be one you haven't won yet
 const me = () => chars[app.meId];

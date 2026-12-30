@@ -13,6 +13,15 @@ if (!PART) {
   process.exit(0);
 }
 const { url, cdp, run, until, click, shot, key, phone, ready, problems, close, site } = await openPage(process.argv[2]);
+// Everyone at the end of a match, head and feet, in the part of the screen the menu leaves free
+const linedUp = async when => {
+  for (const [width, height] of [[393, 852], [375, 548], [320, 568], [734, 340]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true }); await wait(300); await shot(`lineup-${width}x${height}`);
+    assert.deepEqual(await run(`const { app } = await import('/view/setup.js'), { chars } = await import('/view/characters.js'), { cam } = await import('/view/scene.js'), menu = document.querySelector('#menu').getBoundingClientRect(), bad = app.lineup ? [] : ['nobody is lined up'];
+      chars.forEach((c, i) => { for (const y of [-0.8, 1.2]) { const p = c.root.position.clone(); p.y += y; p.project(cam); const x = (p.x + 1) / 2 * innerWidth, py = (1 - p.y) / 2 * innerHeight; if (x < 0 || x > innerWidth || py < 0 || py > innerHeight || (menu.left > 0 ? x > menu.left : py > menu.top + 12)) bad.push('player ' + i + ' at height ' + y); } }); return bad`), [], `${when}, on ${width}x${height}`);
+  }
+  await phone(false);
+};
 try {
   if (PART === 'menus') {
   // Every file the page loads should be fetched up front
@@ -66,7 +75,8 @@ try {
     await wait(250); await shot(view); await run(`document.querySelector('#view').click()`);
   }
   await run(`__game.sim.rounds = [3, 1]; Object.assign(__game.sim.players[0].stats, { floored: 9, kos: 4 }); __game.sim.events.push({type:'over',x:0,y:0,z:0})`); await until(`document.querySelector('#title').textContent === 'You won'`, 'the result screen');
-  assert(await run(`return document.querySelector('#result .awards .new')?.textContent.includes('Bandages')`), 'an award should unlock a look'); await shot('awards'); await phone(true); await wait(300); await shot('awards-phone'); await phone(false);
+  assert(await run(`return document.querySelector('#result .awards .new')?.textContent.includes('Bandages')`), 'an award should unlock a look'); await shot('awards');
+  await linedUp('at the end of a match'); await phone(true); await wait(300); await shot('awards-phone'); await phone(false);
   await click('#resultMe'); await click('#hatNext'); await wait(200); await shot('looks'); assert.equal(await run(`return JSON.parse(localStorage.getItem('fcs-looks')).worn`), 'bandage'); await click('#meDone'); assert(await run(`return !document.querySelector('#result').hidden`), 'back to the result');
 
   // Editing your saved looks gets you caught
@@ -165,8 +175,10 @@ try {
   // Hosting an online match, over a pretend room with nobody else in it
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.claude={use:async()=>({join:async()=>({peers:()=>[{peer:'a',sameTab:true,presence:{}}],onPeers(){},presence:async()=>{},connected:()=>true,leave:async()=>{}})})}` });
   await cdp('Page.navigate', { url: url + '?online' }); await until(`location.search === '?online' && window.__game`, 'the page to reload'); await ready(); await click('#go'); await click('#friends'); await click('#make'); await until(`!document.querySelector('#lobby').hidden`, 'the lobby');
-  assert(await run(`return document.querySelector('#seats').textContent.includes('(you)')`), 'you should have a seat'); await shot('lobby'); await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: true }); await wait(100); await shot('lobby-phone'); assert.deepEqual(await run(`return [...document.querySelectorAll('#lobby button')].filter(b => b.offsetWidth && b.scrollWidth > b.clientWidth).map(b => b.textContent)`), [], 'the lobby has text that does not fit'); await phone(false); await click('#lobbyMe'); await wait(200); await click('#hairNext'); await click('#meDone'); assert(await run(`return !document.querySelector('#lobby').hidden`), 'back to the lobby');
+  assert(await run(`return document.querySelector('#seats .you b').textContent === 'You'`), 'you should have a seat'); await shot('lobby'); await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: true }); await wait(100); await shot('lobby-phone'); assert.deepEqual(await run(`return [...document.querySelectorAll('#lobby button')].filter(b => b.offsetWidth && b.scrollWidth > b.clientWidth).map(b => b.textContent)`), [], 'the lobby has text that does not fit'); await phone(false); await click('#lobbyMe'); await wait(200); await click('#hairNext'); await click('#meDone'); assert(await run(`return !document.querySelector('#lobby').hidden`), 'back to the lobby');
   await click('#startNet'); await until(`__game.net.st === 'play' && __game.sim.phase === 'play'`, 'the online kickoff'); await wait(500); await shot('online');
+  await run(`__game.sim.rounds = [3, 1]; __game.sim.phase = 'over'; __game.sim.events.push({ type: 'over', x: 0, y: 0, z: 0 })`); await until(`document.querySelector('#lobbyTitle').textContent === 'You won'`, 'the online result'); await linedUp('after an online match'); await shot('online-over');
+  await click('#startNet'); await until(`__game.sim.phase === 'play' && document.querySelector('#menu').hidden`, 'the online rematch'); assert(await run(`const { app } = await import('/view/setup.js'); return !app.lineup && !document.body.classList.contains('booked')`), 'the line-up should break up');
   await click('#quit'); assert(await run(`return !__game.net && !document.querySelector('#home').hidden`), 'leaving should go home');
   }
   assert.deepEqual(problems, [], 'the page should not report any errors');

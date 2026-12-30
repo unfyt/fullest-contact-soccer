@@ -158,12 +158,12 @@ export function eye() {
 // Far from the court, with only sky behind. It used to be just behind the stands, and on short screens the camera backed into them
 export const STUDIO = { x: 0, z: 150 };
 mesh(new T.CylinderGeometry(1.5, 1.6, 0.24, 14), 0xff8f6b, STUDIO.x, -0.12, STUDIO.z).receiveShadow = true; mesh(new T.CylinderGeometry(1.75, 1.75, 0.2, 14), 0xfff4dc, STUDIO.x, -0.2, STUDIO.z);
-export function pose(c) {
+export function pose(c, face = 'eyes') {
   if (c.hatFly) { c.skull.add(c.hat); c.hat.position.set(0, 0, 0); c.hat.quaternion.identity(); c.hat.scale.setScalar(1); c.hatFly = null; }
   const t = performance.now() / 1000, breath = Math.sin(t * 2.2) * 0.03; c.rag = null; c.root.visible = c.hat.visible = true; c.root.scale.setScalar(1); c.root.quaternion.identity(); c.root.position.set(STUDIO.x, 0.9, STUDIO.z);
   c.body.rotation.set(0, Math.PI + Math.sin(t * 0.7) * 0.7, 0); c.top.rotation.set(breath, 0, 0); c.head.position.set(0, HEAD_Y, 0); c.head.quaternion.identity(); c.tag.visible = c.tell.visible = false;
   c.arms.forEach((g, i) => g.rotation.set(breath * 2, 0, i ? 0.32 : -0.32)); for (const g of c.legs) g.rotation.set(0, 0, 0); for (const k of c.kit) for (const m of k.parts) m.visible = false;
-  c.tuck = c.tuckV = 0; c.skull.position.y = 0; c.hem.rotation.set(0, 0, 0); c.hem.position.set(0, 0.1, 0); c.hem.scale.setScalar(1); c.cuffs.forEach((g, i) => { g.quaternion.identity(); g.position.y = -ELBOW; c.fists[i].scale.setScalar(1); c.fists[i].position.y = FIST_Y; }); c.legs.forEach(g => { g.position.y = -0.29; }); stare(c, c.wearing === 'blindfold' ? 'none' : t % 3.7 < 0.13 ? 'blink' : 'eyes', 0);
+  c.tuck = c.tuckV = 0; c.skull.position.y = 0; c.hem.rotation.set(0, 0, 0); c.hem.position.set(0, 0.1, 0); c.hem.scale.setScalar(1); c.cuffs.forEach((g, i) => { g.quaternion.identity(); g.position.y = -ELBOW; c.fists[i].scale.setScalar(1); c.fists[i].position.y = FIST_Y; }); c.legs.forEach(g => { g.position.y = -0.29; }); stare(c, c.wearing === 'blindfold' ? 'none' : face !== 'eyes' ? face : (t + c.p.id) % 3.7 < 0.13 ? 'blink' : 'eyes', 0);
 }
 
 // Only one pair of eyes at a time: the others shrink to nothing. A mask pushes them out a little

@@ -33,6 +33,7 @@ Every feature should make that moment happen more often, land harder, or be funn
 ## How it looks and sounds
 
 - Folded from stiff card: a few big flat panels, hard edges, flat colour. No outlines, soft shading or gloss.
+- Menus are crayon on sketchbook paper, as if one kid made the whole game.
 - Everyone is lost in a shirt three sizes too big. Their faces are blank: square eyes over a tall collar, and no mouth.
 - A coral street court under a bright sky, with blue against yellow. Ink navy for outlines and cream for paper, like a comic.
 - Cartoon violence only. Hats fly off and people go limp and spin. No blood, no injuries that last, and everyone gets up.

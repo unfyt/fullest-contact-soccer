@@ -25,12 +25,12 @@ export function warmUp() {
 let posing = false;
 function studio() {
   const w = stage.clientWidth, h = stage.clientHeight, box = $('menu').getBoundingClientRect(), beside = box.left > w * 0.2, freeW = beside ? box.left : w, freeH = beside ? h : Math.max(h * 0.2, box.top);
-  cam.fov = 36; const tall = 3 * h / freeH, wide = 2 * h / freeW, dist = Math.max(tall, wide) / 2 / Math.tan(cam.fov * Math.PI / 360);
-  cam.position.set(STUDIO.x, 1.5, STUDIO.z - dist); cam.lookAt(STUDIO.x, 1.15, STUDIO.z); cam.setViewOffset(w, h, (w - freeW) / 2, (h - freeH) / 2, w, h);
+  const crowd = app.lineup; cam.fov = 36; const tall = (crowd ? 4.9 : 3) * h / freeH, wide = (crowd ? 3.9 : 2) * h / freeW, dist = Math.max(tall, wide) / 2 / Math.tan(cam.fov * Math.PI / 360);
+  cam.position.set(STUDIO.x, crowd ? 2.7 : 1.5, STUDIO.z - dist); cam.lookAt(STUDIO.x, crowd ? 2.2 : 1.15, STUDIO.z); cam.setViewOffset(w, h, (w - freeW) / 2, (h - freeH) / 2, w, h);
   sun.position.set(STUDIO.x - 9, 24, STUDIO.z - 12); sun.target.position.set(STUDIO.x, 0, STUDIO.z); posing = true; return { fx: STUDIO.x, fz: STUDIO.z };
 }
 export function moveCamera(raw) {                 // returns the spot it looks at
-  if (app.preview) return studio(); if (posing) { posing = false; cam.clearViewOffset(); }
+  if (app.preview || app.lineup) return studio(); if (posing) { posing = false; cam.clearViewOffset(); }
   const me = chars[app.meId], pm = me.p, fl = app.playing ? flip() : 1, soft = Math.min(raw, 0.033);
   // Camera: behind blue, always looking up the pitch, pulled between player and ball (or whatever a lesson is about)
   const other = eye();
