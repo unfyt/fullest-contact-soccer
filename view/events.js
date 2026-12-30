@@ -74,9 +74,9 @@ const ON = {
   delivered(e, me, near) { say(special.delivered, e.x, e.z + (e.z > 0 ? -3 : 3)); fx.hype = 1; if (near) [523, 659, 784, 1047].forEach((f, k) => tone(f, f, 0.1, 0.14, 'square', k * 0.08)); },
   cast(e, me, near) { if (near) tone(400, 1500, 0.4, me ? 0.16 : 0.09, 'triangle'); },
   swap(e, me, near) { for (const [x, z] of [[e.x, e.z], [e.tx, e.tz]]) { burst(x, 1, z, 16, [0xb06bff, 0xffe36b, 0xffffff], 5, 0.2, 0.5); wave(x, z, 3); } say(special.swap, e.x, e.z); if (near) { tone(1500, 500, 0.16, me ? 0.3 : 0.1, 'square'); hiss(3000, 0.15, me ? 0.3 : 0.1); } if (me) { shake(0.35); buzz(30); } },
+  levitate(e, me, near) { burst(e.x, e.y, e.z, 12, [0xb06bff, 0xffe36b], 3, 0.17, 0.5); if (near) tone(220, 660, 0.5, me ? 0.25 : 0.1, 'triangle'); if (me) buzz(20); },
+  fling(e, me, near) { burst(e.x, e.y, e.z, 18, [0xb06bff, 0xffe36b, 0xffffff], 6, 0.2, 0.45); wave(e.x, e.z, 3); say(special.fling, e.x, e.z); if (near) { tone(700, 120, 0.25, me ? 0.4 : 0.12, 'square'); hiss(2000, 0.2, me ? 0.4 : 0.12); } if (me) { shake(0.5); punch(e.dx, e.dz, 0.6); buzz(40); } },
   fizzle(e, me, near) { burst(e.x, 1.6, e.z, 6, [0xffffff], 2, 0.12, 0.4); if (me) say(special.fizzle, e.x, e.z); if (near) tone(400, 120, 0.25, 0.1, 'triangle'); },
-  vanish(e, me, near) { burst(e.x, 1, e.z, 20, [0xb06bff, 0xffffff], 4, 0.24, 0.55); if (near) hiss(2200, 0.3, me ? 0.3 : 0.1, 0.02); if (me) buzz(20); },
-  fooled(e, me, near) { burst(e.x, 1, e.z, 22, [0xb06bff, 0xffffff], 5, 0.24, 0.6); say(special.fooled, e.x, e.z); if (near) { tone(700, 200, 0.3, me ? 0.25 : 0.08, 'square'); hiss(2200, 0.2, 0.2); } if (me) { shake(0.3); buzz(40); } },
   // Pickups and shooting
   item(e, me, near) { if (near) tone(1400, 500, 0.6, 0.12, 'triangle'); },
   pickup(e, me, near) {

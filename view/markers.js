@@ -6,7 +6,7 @@ import { SPIN, eligible } from '../sim/items.js';
 import { ITEMS, ITEM_IDS } from '../sim/items.js';
 import { CRATE, KIT, cards } from './items.js';
 import { tone } from './sound.js';
-import { ballMesh, chars, unseen, updateDoubles } from './characters.js';
+import { ballMesh, chars } from './characters.js';
 import { burst, line } from './particles.js';
 
 // Your ring is also your breath: it empties as you sprint
@@ -26,7 +26,7 @@ const plain = color => new T.SpriteMaterial({ color, depthTest: false, transpare
 const barBack = plain(0x16204f), bars = chars.map(() => { const back = new T.Sprite(barBack), fill = new T.Sprite(plain(0xffffff)); back.scale.set(1.36, 0.24, 1); back.renderOrder = 6; fill.renderOrder = 7; scene.add(back, fill); return { back, fill }; });
 function updateBars() {
   chars.forEach((c, i) => {
-    const { back, fill } = bars[i], k = c.p.hp / HP; back.visible = fill.visible = k < 0.999 && !unseen(c.p) && !c.p.roll; if (!back.visible) return;
+    const { back, fill } = bars[i], k = c.p.hp / HP; back.visible = fill.visible = k < 0.999 && !c.p.roll; if (!back.visible) return;
     back.position.set(c.root.position.x, c.root.position.y + 1.55, c.root.position.z); fill.position.copy(back.position);
     const w = Math.max(0.001, 1.24 * k); fill.scale.set(w, 0.14, 1); fill.center.set(0.62 / w, 0.5); fill.material.color.set(k > 0.6 ? 0x7fe0a0 : k > 0.3 ? 0xffce1f : 0xff2e4d);
   });
@@ -58,7 +58,7 @@ const pellets = Array.from({ length: 14 }, () => { const m = mesh(new T.BoxGeome
 
 const tv = new T.Vector3(), aimPt = new T.Vector3();
 export function updateMarkers(dt) {
-  updateBars(); updateReels(); updateRopes(); updateDoubles();
+  updateBars(); updateReels(); updateRopes();
   const me = chars[app.meId], pm = me.p;
   pellets.forEach((m, i) => { const s = sim.shots[i]; m.visible = !!s; if (s) { m.position.set(s.x, s.y, s.z); m.rotation.y = Math.atan2(s.dx, s.dz); } });
   ring.visible = app.playing && pm.state !== 'down'; pointer.visible = track.visible = ring.visible; ring.material.color.set(pm.spent ? 0xff2e4d : pm.sprint > 0.5 ? 0xffce1f : 0xffffff);
@@ -73,7 +73,7 @@ export function updateMarkers(dt) {
     line(m, tv.set(c.root.position.x + dx * 0.9 + dz * -0.4, 1.25, c.root.position.z + dz * 0.9 + dx * 0.4), aimPt.set(t.x - dz * A.u, t.y - 0.9 + A.h, t.z + dx * A.u));
     mark.visible = true; mark.position.set(t.x, 0.04, t.z); mark.scale.setScalar(1 + Math.sin(app.time * 14) * 0.12);
   });
-  const trick = pm.act?.kind === 'cast' && [...pm.act.hits][0] || chars.find(c => c.p.act?.kind === 'cast' && c.p.act.hits.has(pm)) && pm;      // who a swap is about to happen to: yours, or you
+  const trick = pm.act?.kind === 'cast' && [...pm.act.hits][0] || chars.find(c => c.p.act?.kind === 'cast' && c.p.act.hits.has(pm)) && pm;      // who a magician's spell is about to land on: yours, or you
   if (trick && !mark.visible) { const t = chars[trick.id].root.position; mark.visible = true; mark.position.set(t.x, 0.04, t.z); mark.scale.setScalar(1.6 - Math.sin(app.time * 20) * 0.3); }
   drops.forEach((d, i) => {
     const o = sim.items[i]; d.g.visible = !!o; if (!o) return; for (const k of d.kinds) k.m.visible = k.id === o.kind;

@@ -43,5 +43,5 @@ for (let i = 0; i < 60 * 60 * 5; i++) {
   copy.load(JSON.parse(JSON.stringify(live.save())));
   compare(live, copy, SIM_SKIP, ''); live.players.forEach((p, k) => compare(p, copy.players[k], PLAYER_SKIP, 'player.'));
 }
-for (const k of ['hot', 'shots', 'decoys', 'items', 'owner', 'player.roll', 'player.gold', 'player.hide', 'player.flung', 'player.thrower', 'player.item', 'player.act', 'player.aim', 'player.launch', 'player.limp']) assert(used.has(k), `the matches never used ${k}, so it wasn't really checked`);
+for (const k of ['hot', 'shots', 'items', 'owner', 'player.roll', 'player.gold', 'player.flung', 'player.thrower', 'player.item', 'player.act', 'player.aim', 'player.launch', 'player.limp']) assert(used.has(k), `the matches never used ${k}, so it wasn't really checked`);
 console.log(`save ok: ${used.size} fields survive a save and load`);

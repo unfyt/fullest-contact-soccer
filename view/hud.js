@@ -3,7 +3,7 @@ import { NIGHT, TOSS } from '../sim/rules.js';
 import { TWISTS } from '../sim/twists.js';
 import { $, T, app, sim } from './setup.js';
 import { cam, renderer, stage } from './scene.js';
-import { ballMesh, chars, unseen } from './characters.js';
+import { ballMesh, chars } from './characters.js';
 import { BUTTONS, flip } from './input.js';
 
 export function showScore() {
@@ -55,7 +55,7 @@ export function countFrame(ms, codeMs) {
 const offScreen = at => { v3.copy(at).project(cam); return Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1 || v3.z > 1; };
 function findTarget() {
   const me = chars[app.meId], my = me.root.position;
-  const threat = chars.find(({ p, root }) => p.team !== me.p.team && p.state !== 'down' && !unseen(p) && offScreen(root.position) && (p.aim?.v === me.p || ((p.sprint > 0.5 || p.tell > 0) && root.position.distanceTo(my) < 12 && Math.cos(p.face - Math.atan2(my.x - root.position.x, my.z - root.position.z)) > 0.8)));
+  const threat = chars.find(({ p, root }) => p.team !== me.p.team && p.state !== 'down' && offScreen(root.position) && (p.aim?.v === me.p || ((p.sprint > 0.5 || p.tell > 0) && root.position.distanceTo(my) < 12 && Math.cos(p.face - Math.atan2(my.x - root.position.x, my.z - root.position.z)) > 0.8)));
   if (threat) return { at: threat.root.position, color: '#ff2e4d' };
   if (offScreen(ballMesh.position)) return { at: ballMesh.position, color: '' };
   const mate = chars.find(c => c.p.team === me.p.team && c !== me);

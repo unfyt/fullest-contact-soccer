@@ -13,7 +13,7 @@ export const KIT = {
     worn: build(g => { mesh(cyl(0.62, 0.66, 0.06, 9), 0x3a2418, 0, 0.2, 0, g); mesh(cyl(0.24, 0.35, 0.3), 0x3a2418, 0, 0.36, 0, g); mesh(cyl(0.355, 0.365, 0.08), 0xf0653f, 0, 0.26, 0, g); }),
     held: build(g => { mesh(box(0.16, 0.7, 0.18), 0x3d4a86, 0, -0.3, 0.06, g); mesh(box(0.11, 0.14, 0.26), 0x8a5a34, 0, 0, -0.06, g); }),
     icon(g) { g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(48, 62, 38, 11, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(27, 58); g.lineTo(33, 26); g.quadraticCurveTo(48, 36, 63, 26); g.lineTo(69, 58); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f0653f'; g.fillRect(28, 48, 40, 9); },
-    help: ['The cowboy', 'Rare: only gold bubbles can hold one. Six shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose. Dive into someone and you lasso them, then drag them along the floor behind you.'],
+    help: ['The cowboy', 'Six shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose. Dive into someone and you lasso them, then drag them along the floor behind you.'],
   },
   luchador: {
     name: 'Luchador', word: 'LUCHA', jingle: [392, 392, 587],
@@ -31,7 +31,7 @@ export const KIT = {
     worn: build(g => { mesh(cyl(0.5, 0.5, 0.05, 9), 0x16204f, 0, 0.22, 0, g); mesh(cyl(0.34, 0.29, 0.55, 8), 0x16204f, 0, 0.5, 0, g); mesh(cyl(0.305, 0.3, 0.1, 8), 0xb06bff, 0, 0.3, 0, g); }),
     held: build(g => { mesh(box(0.07, 0.62, 0.07), 0x16204f, 0, -0.24, 0.05, g); mesh(box(0.09, 0.14, 0.09), 0xfff4dc, 0, -0.58, 0.05, g); }),
     icon(g) { g.fillStyle = '#4a3a8c'; g.beginPath(); g.ellipse(48, 70, 36, 9, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(29, 68); g.lineTo(25, 18); g.lineTo(71, 18); g.lineTo(67, 68); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#d5a8ff'; g.fillRect(28, 54, 40, 10); },
-    help: ['The magician', 'Standing, Fire swaps places with the nearest opponent in front of you. If they had the ball, you have it now. Jogging, you vanish and a double runs on without you. Anyone who hits the double gets dizzy. Dive into someone and you come out behind them, with the ball if they had it. No punches, so barely any damage.'],
+    help: ['The magician', 'Rare: only gold bubbles can hold one. Standing, Fire lifts the ball into the air from a distance, even off someone\'s feet. Then flick any way you like and it flies there, flattening whoever it meets. On a keyboard, tap a direction twice. Jogging, you swap places with the nearest opponent in front of you. If they had the ball, you have it now. Dive into someone and you come out behind them, with the ball if they had it. No punches, so barely any damage.'],
   },
 };
 // Cards for the reel over your head. Rare ones are gold.

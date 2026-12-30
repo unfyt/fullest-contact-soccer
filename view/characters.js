@@ -47,17 +47,6 @@ export const chars = sim.players.map((p, i) => {
   return { p, root, body, top, head, hat, hair, extra: null, wearing: '', kit, arms, legs, tell, tag: tagFor(), name: '', err: new T.Vector3(), rag: null, hatFly: null, dust: 0, phase: 0, prev: new T.Vector3(), cur: new T.Vector3(), q0: new T.Quaternion(), q1: new T.Quaternion(), face: p.face, up: 1 };
 });
 
-// A magician's double: a copy of each player, dressed as the magician
-export const doubles = chars.map(c => { const g = c.root.clone(); g.visible = false; g.traverse(o => { if (o.name === 'hat') o.visible = false; else if (o.name.startsWith('kit-')) o.visible = o.name === 'kit-magician'; }); scene.add(g); return { g, body: g.children[0], limbs: ['arm-1', 'arm1', 'leg1', 'leg-1'].map(n => g.getObjectByName(n)) }; });
-export function updateDoubles() {
-  doubles.forEach((d, i) => {
-    const o = sim.decoys.find(o => o.by.id === i); d.g.visible = !!o; if (!o) return;
-    d.g.position.set(o.x, 0.9 + Math.abs(Math.sin(app.time * 12)) * 0.07, o.z); d.body.rotation.y = Math.atan2(o.dx, o.dz); d.limbs.forEach((m, k) => { m.rotation.x = Math.sin(app.time * 12) * (k % 2 ? -0.9 : 0.9); });
-  });
-}
-// Vanished, and not on your side
-export const unseen = p => p.hide > 0 && !(app.playing && p.team === chars[app.meId].p.team);
-
 // ---------- Ragdolls (looks only: the body tumbles in the sim, the limbs just hang off it) ----------
 const UP = new T.Vector3(0, 1, 0), DOWN = new T.Vector3(0, -1, 0), tv = new T.Vector3(), tw = new T.Vector3(), tq = new T.Quaternion();
 const NECK = new T.Vector3(0, 0.66, 0);
@@ -120,6 +109,7 @@ export function animateChar(c, a, dt) {
     else if (A === 'slam') { const k2 = 1 - p.act.t / p.act.dur; ease(aL, 'x', -1.5 - k2 * 2.4); ease(aR, 'x', -1.5 - k2 * 2.4); ease(aL, 'z', 0); ease(aR, 'z', 0); ease(c.top, 'x', 0.4 - k2 * 1.3); ease(lL, 'x', 0); ease(lR, 'x', 0); }
     else if (A === 'lariat') { ease(aL, 'x', 0); ease(aR, 'x', 0); ease(aL, 'z', -1.55); ease(aR, 'z', 1.55); ease(c.top, 'x', 0.3); ease(lL, 'x', 1); ease(lR, 'x', -0.9); }
     else if (A === 'cast') { ease(aL, 'x', -2.7); ease(aR, 'x', -0.6); ease(aR, 'z', 0.7); ease(c.top, 'x', -0.2); ease(lL, 'x', 0); ease(lR, 'x', 0); if (dt) burst(c.root.position.x, 2.4, c.root.position.z, 1, [0xb06bff, 0xffe36b], 1.5, 0.14, 0.4); }
+    else if (A === 'levitate') { const w = Math.sin(app.time * 9) * 0.12; ease(aL, 'x', -2.2 + w); ease(aR, 'x', -2.2 - w); ease(aL, 'z', -0.35); ease(aR, 'z', 0.35); ease(c.top, 'x', -0.2); ease(lL, 'x', 0); ease(lR, 'x', 0); if (dt) burst(ballMesh.position.x, ballMesh.position.y - 0.3, ballMesh.position.z, 1, [0xb06bff, 0xffe36b], 1.5, 0.15, 0.4); }
     else if (A === 'dive') { ease(aL, 'x', -2.9); ease(aR, 'x', -2.9); ease(aL, 'z', 0); ease(aR, 'z', 0); ease(lL, 'x', 0.3); ease(lR, 'x', 0.1); ease(c.top, 'x', 0); }
     else if (A === 'punch') { const n = p.act.n; ease(aL, 'x', n === 1 ? 0.7 : n ? -2.5 : -1.65); ease(aR, 'x', n === 0 ? 0.7 : n === 2 ? -2.5 : -1.65); ease(aL, 'z', 0.2); ease(aR, 'z', -0.2); ease(c.top, 'y', n === 2 ? 0 : n ? 0.5 : -0.5); ease(lL, 'x', 0.9); ease(lR, 'x', -0.6); ease(c.top, 'x', 0.55); }
     else if (A === 'windup') { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(aL, 'x', -1.4); ease(aR, 'x', 1.3); ease(c.top, 'x', -0.55); c.root.position.x += rand(-0.03, 0.03); }
@@ -136,7 +126,7 @@ export function animateChar(c, a, dt) {
   }
   if (A === 'drag') { ease(aL, 'x', 1.5); ease(aR, 'x', 1.2); ease(c.top, 'x', 0.55); }
   if (A === 'dive' && p.item === 'luchador') { ease(aL, 'x', -1.2); ease(aL, 'z', -1.3); }      // leading with the elbow
-  c.tag.visible = !!c.name && !!app.net && !unseen(p); if (c.tag.visible) c.tag.position.set(c.root.position.x, 2.85, c.root.position.z);
+  c.tag.visible = !!c.name && !!app.net; if (c.tag.visible) c.tag.position.set(c.root.position.x, 2.85, c.root.position.z);
   c.tell.visible = p.tell > 0; if (c.tell.visible) c.tell.position.set(c.root.position.x, 2.9, c.root.position.z);
-  c.root.visible = !unseen(p) && !(p.inv > 0 && !down && Math.sin(app.time * 38) > 0.35) && !(p.hide > 0 && Math.sin(app.time * 26) > 0);   // blinking means you can't be hit, or that only your side can see you
+  c.root.visible = !(p.inv > 0 && !down && Math.sin(app.time * 38) > 0.35);   // blinking means you can't be hit
 }

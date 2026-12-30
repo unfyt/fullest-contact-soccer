@@ -5,9 +5,9 @@
 //   2. Its Fire moves in FIRE_WITH in sim.js.
 //   3. Its look, sound, icon and help text in view/items.js.
 export const ITEMS = {
-  gun: { ammo: 6, rare: true, ranged: true, far: true, moves: { still: 'Hold to aim', jog: 'Hip shot', sprint: 'Lasso' } },
+  gun: { ammo: 6, ranged: true, far: true, moves: { still: 'Hold to aim', jog: 'Hip shot', sprint: 'Lasso' } },
   luchador: { ammo: 6, pace: 0.9, moves: { still: 'Parry', jog: 'Lariat', sprint: 'Elbow drop' } },
-  magician: { ammo: 5, far: true, moves: { still: 'Swap', jog: 'Vanish', sprint: 'Blink' } },
+  magician: { ammo: 5, rare: true, far: true, moves: { still: 'Levitate', jog: 'Swap', sprint: 'Blink' } },
 };
 export const ITEM_IDS = Object.keys(ITEMS);
 const COMMON = ITEM_IDS.filter(id => !ITEMS[id].rare), RARE = ITEM_IDS.filter(id => ITEMS[id].rare);

@@ -1,7 +1,7 @@
 // Following the action, camera punches, the impact frame, and the close-up while aiming.
 import { $, T, app, calm, fx, rand, tune } from './setup.js';
 import { baseFov, cam, mesh, renderer, scene, stage, sun } from './scene.js';
-import { ballMesh, chars, unseen } from './characters.js';
+import { ballMesh, chars } from './characters.js';
 import { lasers } from './markers.js';
 import { flip } from './input.js';
 import { tone } from './sound.js';
@@ -53,7 +53,7 @@ function drawImpact() {
   const hidden = scene.children.filter(o => o.visible && !o.isLight); hidden.forEach(o => { o.visible = false; });
   star.position.copy(impactAt).addScaledVector(tv.copy(impactAt).sub(cam.position).normalize(), 3); star.quaternion.copy(cam.quaternion); star.rotateZ(rand(0, 6)); star.scale.setScalar(6.5); star.visible = true;
   scene.background = burstBg; renderer.render(scene, cam); star.visible = false;
-  for (const c of chars) c.root.visible = !unseen(c.p); for (const c of chars) if (c.hatFly) c.hat.visible = true;
+  for (const c of chars) c.root.visible = true; for (const c of chars) if (c.hatFly) c.hat.visible = true;
   ballMesh.visible = true; scene.background = null; scene.overrideMaterial = ink; renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, cam);
   renderer.autoClear = true; scene.overrideMaterial = null; scene.background = sky; hidden.forEach(o => { o.visible = true; });
 }

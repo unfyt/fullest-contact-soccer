@@ -6,7 +6,7 @@ import { buzz, tone } from './sound.js';
 
 const keys = new Set(), stick = { id: null, x: 0, z: 0, ox: 0, oy: 0, dx: 0, dy: 0, lock: false }, BTN = { kick: ['KeyJ', 'Space'], fire: ['KeyK'] }, names = Object.keys(BTN), held = {}, taps = {}, drops = [];
 export { names as BUTTONS };
-// Dodging: on touch, flick anywhere with the thumb that isn't on the stick, buttons included, and you dodge the way
+// Flicking: usually a dodge, but a move can claim it (FLICK in sim.js). On touch, flick anywhere with the thumb that isn't on the stick, buttons included, and you go the way
 // you flicked while the stick keeps you running. On a keyboard, tap a direction twice. dash holds the request for a few ticks.
 const DOUBLE = 260, dash = { x: 0, y: 0, ticks: 0 }, WAYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const dashTo = (x, y) => { dash.x = x; dash.y = y; dash.ticks = 3; }; let lastKey = '', lastKeyAt = 0;
@@ -52,9 +52,9 @@ for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, e => f
 // On a button, a touch could be a press or the start of a flick. It counts as a press after DECIDE ms of staying put, or
 // straight away if you lift. If the thumb is already moving by then, wait to see whether it becomes a flick.
 for (const n of names) {
-  const b = $(n); held[n] = null; taps[n] = 0; let wait = null;
+  const b = $(n); held[n] = null; taps[n] = 0; let wait = null, slide = null;
   const press = id => { clearTimeout(wait?.timer); wait = null; held[n] = id; b.classList.add('down'); taps[n] = 2; };
-  const lift = () => { clearTimeout(wait?.timer); wait = null; held[n] = null; b.classList.remove('down'); };
+  const lift = () => { clearTimeout(wait?.timer); wait = slide = null; held[n] = null; b.classList.remove('down'); };
   b.addEventListener('pointerdown', e => {
     e.preventDefault(); if (wait || held[n] !== null) return; try { b.setPointerCapture(e.pointerId); } catch { }
     if (e.pointerType === 'mouse') { press(e.pointerId); return; }
@@ -62,6 +62,10 @@ for (const n of names) {
     w.timer = setTimeout(() => { if (w.far < WOBBLE) press(w.id); else w.timer = setTimeout(() => press(w.id), FLICK_MS - DECIDE); }, DECIDE);
   });
   b.addEventListener('pointermove', e => {
+    if (held[n] === e.pointerId && sim.wantsFlick(sim.players[app.meId])) {      // some moves wait for a flick, and the thumb that started them may still be down
+      const t = performance.now(); if (!slide || t - slide.t > FLICK_MS) slide = { x: e.clientX, y: e.clientY, t };
+      const x = e.clientX - slide.x, y = e.clientY - slide.y; if (Math.hypot(x, y) >= FLICK) { lift(); dashTo(x, y); } return;
+    }
     if (wait?.id !== e.pointerId) return; wait.far = Math.max(wait.far, Math.hypot(e.clientX - wait.x, e.clientY - wait.y));
     if (wait.far >= FLICK) { const { x, y } = wait; lift(); dashTo(e.clientX - x, e.clientY - y); }
   });

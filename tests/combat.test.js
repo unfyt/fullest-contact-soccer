@@ -143,13 +143,21 @@ const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.
 { // Magician: swap places, and take the ball with you. Dodging it at the right moment works
   for (const dodge of [false, true]) {
     const { s, me, foe, tick, has } = as('magician', 9), a = { ...me.body.translation() }, b = { ...foe.body.translation() }; s.ball.setTranslation({ x: b.x, y: 0.42, z: b.z + 0.9 }, true); s.owner = foe; foe.face = 0;
-    for (let i = 0; i < 28; i++) tick({ fire: i < 3 }, { dodge: dodge && i > 21, way: Math.PI / 2 }); if (dodge) { assert(has('fizzle') && has('ole') && !has('swap'), 'a dodge should beat a swap'); continue; }
-    assert(has('swap')); assert(Math.abs(me.body.translation().z - b.z) < 0.6 && Math.abs(foe.body.translation().z - a.z) < 0.6, 'they should trade places'); assert.equal(s.owner, me, 'and the ball should change hands'); assert.equal(foe.state, 'stun');
+    for (let i = 0; i < 28; i++) tick({ z: i < 3 ? -0.5 : 0, fire: i < 3 }, { dodge: dodge && i > 21, way: Math.PI / 2 }); if (dodge) { assert(has('fizzle') && has('ole') && !has('swap'), 'a dodge should beat a swap'); continue; }
+    assert(has('swap')); assert(Math.abs(me.body.translation().z - b.z) < 0.6 && Math.abs(foe.body.translation().z - a.z) < 1.2, 'they should trade places'); assert.equal(s.owner, me, 'and the ball should change hands'); assert.equal(foe.state, 'stun');
   }
 }
-{ // Vanish: nobody can pick you out, and whoever hits the double looks silly
-  const { s, me, foe, tick, has } = as('magician', 6); foe.face = 0; for (let i = 0; i < 6; i++) tick({ z: -0.7, fire: i < 3 }); assert(me.hide > 0 && s.decoys.length === 1); me.body.setTranslation({ x: -8, y: 0.9, z: 9 }, true);
-  for (let i = 0; i < 60 && !has('fooled'); i++) tick({}, { fire: i % 20 < 3 && Math.abs(s.decoys[0]?.z - foe.body.translation().z) < 2 }); assert(has('fooled'), 'the double should fool them'); assert.equal(foe.state, 'stun'); assert.equal(s.decoys.length, 0);
+{ // Magician, standing: lift the ball from a distance, then a flick sends it instead of dodging
+  const lift = (setup = () => { }) => { const d = as('magician', 9); d.s.ball.setTranslation({ x: 5, y: 0.42, z: 2 }, true); d.s.ball.setLinvel({ x: 0, y: 0, z: 0 }, true); setup(d); return d; }, DODGES = ['hop', 'step', 'roll'];
+  const a = lift(); for (let i = 0; i < 50; i++) a.tick({ fire: i < 3 }); assert(a.has('levitate')); assert.equal(a.s.owner, a.me); const b = a.s.ball.translation(); assert(b.y > 1.5 && Math.abs(b.x - 5) < 0.6, 'it should float where it was'); assert.equal(a.s.label(a.me, 'fire'), 'Flick it!'); assert(a.s.wantsFlick(a.me));
+  a.tick({ dodge: true, way: -Math.PI / 2 }); a.tick(); assert(a.has('fling') && !DODGES.some(a.has), 'the flick belongs to the ball'); assert(a.s.ball.linvel().x < -20, 'and picks the way'); assert.equal(a.me.ammo, ITEMS.magician.ammo - 1);
+  for (let i = 0; i < 60; i++) a.tick(); a.tick({ dodge: true, way: 0 }); a.tick(); assert(a.has('hop'), 'with nothing floating, a flick is a dodge again');
+  const early = lift(); for (let i = 0; i < 24; i++) early.tick({ fire: i < 3, dodge: i > 5 && i < 8, way: Math.PI }); assert(early.has('fling') && !DODGES.some(early.has), 'a flick a little early should wait for the ball');
+  const goal = lift(d => { d.s.ball.setTranslation({ x: 0, y: 0.42, z: -4 }, true); d.foe.body.setTranslation({ x: -8, y: 0.9, z: 0 }, true); }); for (let i = 0; i < 120; i++) goal.tick({ fire: i < 3 || (i > 60 && i < 63) }); assert(goal.has('goal'), 'Fire again should send it too, and it can score');
+  const steal = d => { d.s.ball.setTranslation({ x: 0, y: 0.42, z: -4 }, true); d.s.owner = d.foe; d.foe.face = 0; }, c = lift(steal); for (let i = 0; i < 40; i++) c.tick({ fire: i < 3 }); assert.equal(c.s.owner, c.me, 'it should come off their feet');
+  c.tick({ dodge: true, way: Math.PI }); for (let i = 0; i < 40; i++) c.tick(); assert.equal(c.seen.find(e => e.type === 'hit')?.kind, 'dodgeball', 'and flatten whoever it meets');
+  const e = lift(steal); for (let i = 0; i < 40; i++) e.tick({ fire: i < 3 }, { dodge: i > 12, way: Math.PI / 2 }); assert(e.has('ole') && e.has('fizzle') && !e.has('levitate'), 'a dodge should beat it');
+  const f = lift(); for (let i = 0; i < 190; i++) f.tick({ fire: i < 3 }); assert(!f.has('fling') && !f.s.owner && f.me.state === 'up' && f.me.ammo === ITEMS.magician.ammo - 1, 'wait too long and it drops');
 }
 { // Crates: blue ones never hold anyone rare, gold ones sometimes do
   const seen = { box: {}, gold: {} }; let id = 0; for (const kind of ['box', 'gold']) for (let i = 0; i < 150; i++) seen[kind][draw(kind === 'gold', () => { id = (id * 9301 + 49297) % 233280; return id / 233280; })] = 1;

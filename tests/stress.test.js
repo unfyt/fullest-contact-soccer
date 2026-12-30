@@ -1,4 +1,4 @@
-// Everything on screen at once, on a phone-sized page: hats, characters, spinning reels, crates, doubles, a hit or a shot every few frames, words, impact frames,
+// Everything on screen at once, on a phone-sized page: hats, characters, spinning reels, crates, a hit or a shot every few frames, words, impact frames,
 // the aiming close-up and all the twists. Fails if there's too much to draw, or if anything is built or uploaded for the
 // first time mid-match, which is what makes a phone hitch. The whole-frame times are
 // software drawing, so they say nothing about a phone. Compare the code times and the counts.
@@ -30,7 +30,7 @@ try {
   await run(`const s = __game.sim, step = s.step; let n = 0; const kinds = ['ko', 'tackle', 'head', 'haymaker', 'body', 'cannon', 'leg', 'trip'];
     s.step = () => {
       if (s.phase !== 'play') { s.phase = 'play'; s.score = [0, 0]; } n++; s.players.forEach((p, i) => { p.hp = 30 + i * 15; if (i) { p.item = ['gun', 'luchador', 'magician'][i - 1]; p.ammo = 6; } p.gold = 1; p.prize = i % 3; if (!(p.roll > 0.1)) p.roll = 1.8; });
-      if (!s.decoys.length) s.decoys = [{ x: 2, z: 0, dx: 1, dz: 0, t: 3, by: s.players[3] }]; if (n % 300 === 5) s.items = ['box', 'gold', 'luchador'].map((kind, i) => ({ id: 900 + i, kind, x: i * 3 - 3, z: 0, ammo: 5, t: 1, sx: 0, sy: 1, sz: 0 }));
+      if (n % 300 === 5) s.items = ['box', 'gold', 'luchador'].map((kind, i) => ({ id: 900 + i, kind, x: i * 3 - 3, z: 0, ammo: 5, t: 1, sx: 0, sy: 1, sz: 0 }));
       const me = s.players[0]; if (n % 240 === 1) { me.item = 'gun'; me.ammo = 6; me.state = 'up'; me.act = null; me.cdFire = 0; } step();
       const q = me.body.translation(), at = { x: q.x + Math.sin(n) * 3, y: 1, z: q.z + Math.cos(n) * 3 };
       if (n % 9 === 0) s.events.push({ type: 'hit', kind: kinds[n / 9 % 8 | 0], by: 0, victim: 1 + n % 3, dx: 0, dz: 1, power: 20, ...at });

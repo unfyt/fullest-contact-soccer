@@ -16,8 +16,8 @@ Question mark bubbles drop onto the court and turn you into a character, which c
 | | Standing | Jogging | Sprinting: the dive ends in... |
 |---|---|---|---|
 | **Luchador** | Parry: slam whoever hits you | Lariat: scoop up a person or the ball, then throw | An elbow drop that shakes everyone nearby |
-| **Magician** | Swap places, and take the ball | Vanish, leaving a double | Coming out behind them with the ball |
-| **Cowboy** (rare) | Hold to aim | Hip shot | A lasso, dragging them behind you |
+| **Magician** (rare) | Lift the ball from a distance, then flick it any way you like | Swap places, and take the ball | Coming out behind them with the ball |
+| **Cowboy** | Hold to aim | Hip shot | A lasso, dragging them behind you |
 
 Land a punch and keep tapping: the third is a haymaker. A miss costs breath, and three in a row puts you on the floor. Run out of health and you're out cold for a bit.
 
