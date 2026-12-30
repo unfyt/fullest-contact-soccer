@@ -16,7 +16,7 @@ Every feature should make that moment happen more often, land harder, or be funn
 
 **The hit is the reward.** A goal is why you're running, but contact is what you remember. Freeze, flash, camera punch, ragdoll, big word. When something feels flat, make it hit harder before adding anything new.
 
-**Simple hands, rich situations.** Two buttons and a stick. What they do depends on how fast you're going, so there's depth without anything to memorise. We tried about 20 moves. It was confusing, and they felt the same. The one combo is the same button three times: punch, punch, haymaker.
+**Simple hands, rich situations.** Two buttons and a stick. The ball goes where you flick it. Fighting depends on how fast you're going, so there's depth without anything to memorise. We tried about 20 moves. It was confusing, and they felt the same. The one combo is the same button three times: punch, punch, haymaker.
 
 **Your friends are the content.** The best thing on the pitch is someone you know getting flattened. Joining takes a link, on whatever phone they have, even mid-match. Bots fill the gaps.
 

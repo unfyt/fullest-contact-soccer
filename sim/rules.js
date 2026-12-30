@@ -17,6 +17,10 @@ export const GET_UP = 0.92;                                          // what eac
 // Their order is saved, so add to the end. Poses are in view/characters.js
 export const GOAL_TIME = 3.4, PARTY = { time: 2.2, after: 0.8, near: 5 }, SOLO = ['fish', 'slide', 'spin', 'robot'], DUO = ['bump', 'row', 'five'];
 export const partyOf = n => (n < 20 ? SOLO[n] : DUO[n % 10]);       // 0 up: alone. 20 up: with a teammate. 30 up: you're the teammate
+// Kicking: letting go of Kick sends the ball where you're aiming. soft to hard is what a flick can do, tap is a plain press (0 to 1 between them).
+// Hold for longer than wait and it charges, slowing you to pace, until it's a cannon at full. snap is how far off (radians) your aim can be and still
+// find your teammate, if they're between near and far. firm: from this strength up, the goal wins when both are in line.
+export const KICK = { soft: 11, hard: 27, held: 30, cannon: 36, tap: 0.6, wait: 0.15, full: 0.75, pace: 0.45, snap: 0.3, near: 2, far: 18, firm: 0.5 };
 export const STUCK = 4;                                             // seconds the ball can sit still before it's dropped back in
 export const DAMAGE = { punch: [12, 14, 30], shot: 15, leg: 30, tackle: 45, body: 60, cannon: 60, head: HP, reversal: 45, dodgeball: 35, throw: 40, swap: 5, quake: 10, dragged: 35, bowled: 30 };
 export const CARRY = 1.8, WRIGGLE = 0.2;                              // seconds you can hold someone overhead, and what each of their presses takes off it
@@ -31,8 +35,8 @@ export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const turn = (a, b, k) => a + clamp(wrap(b - a), -k, k);
 export const mix = (a, b, k) => a + (b - a) * k;
 
-// What each button is called at each speed. An item renames the Fire moves it changes.
-const KICK = { still: 'Cannon', jog: 'Pass', sprint: 'Strike' }, FIRE = { still: 'Punch', jog: 'Punch', sprint: 'Flying tackle' };
-export const moveName = (btn, gait, item) => (btn === 'kick' ? KICK[gait] : ITEMS[item]?.moves[gait] || FIRE[gait]);
+// What Fire is called at each speed. An item renames the moves it changes.
+const FIRE = { still: 'Punch', jog: 'Punch', sprint: 'Flying tackle' };
+export const moveName = (gait, item) => ITEMS[item]?.moves[gait] || FIRE[gait];
 // Where the crosshair is on the body. u is sideways from the middle, v is height off the ground, in metres
 export const zoneAt = (u, v) => { const a = Math.abs(u); return v > 1.32 && v < 2 && a < 0.33 ? 'head' : v > 0.6 && v <= 1.32 && a < 0.5 ? 'body' : v > 0 && v <= 0.6 && a < 0.38 ? 'leg' : 'miss'; };

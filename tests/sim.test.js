@@ -46,7 +46,7 @@ assert(biggestSave < 2000, 'a save has to stay small, because it is sent about 2
 console.log(`sim ok: ${MINUTES} min, goals ${goals.join('-')}, longest still ball ${(longestIdle / 60).toFixed(1)}s, biggest save ${biggestSave} bytes`);
 
 // Every button at every speed, from a set position
-const EXPECT = { kick: { still: 'cannon', jog: 'pass', sprint: 'strike' }, fire: { still: 'aimshot', jog: 'shot', sprint: 'dive' } };
+const EXPECT = { kick: { still: 'shot', jog: 'shot', sprint: 'shot' }, fire: { still: 'aimshot', jog: 'shot', sprint: 'dive' } };
 for (const btn of ['kick', 'fire']) for (const [gait, stick] of [['still', 0], ['jog', 0.7], ['sprint', 1]]) {
   const s = createSim(RAPIER), p = s.players[0];
   p.human = true; s.practice = true; s.tune.cast = 1; s.newMatch(); s.players[1].human = true;

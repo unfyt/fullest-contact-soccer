@@ -1,7 +1,7 @@
 // The ball and the four players: models, animation, ragdolls and flying hats.
 import { BALL_R } from '../sim.js';
 import { ITEMS } from '../sim/items.js';
-import { DIVE, partyOf } from '../sim/rules.js';
+import { DIVE, KICK, partyOf } from '../sim/rules.js';
 import { T, TEAM, app, rand, sim } from './setup.js';
 import { canvasTex, fuse, mesh, scene, tint } from './scene.js';
 import { KIT } from './items.js';
@@ -167,7 +167,7 @@ export function animateChar(c, a, dt) {
     else if (A === 'levitate') { const w = Math.sin(app.time * 9) * 0.12; ease(aL, 'x', -2.2 + w); ease(aR, 'x', -2.2 - w); ease(aL, 'z', -0.35); ease(aR, 'z', 0.35); ease(c.top, 'x', -0.2); ease(lL, 'x', 0); ease(lR, 'x', 0); if (dt) burst(ballMesh.position.x, ballMesh.position.y - 0.3, ballMesh.position.z, 1, [0xb06bff, 0xffe36b], 1.5, 0.15, 0.4); }
     else if (A === 'dive') { ease(aL, 'x', -2.9); ease(aR, 'x', -2.9); ease(aL, 'z', 0); ease(aR, 'z', 0); ease(lL, 'x', 0.3); ease(lR, 'x', 0.1); ease(c.top, 'x', 0); }
     else if (A === 'punch') { const n = p.act.n; ease(aL, 'x', n === 1 ? 0.7 : n ? -2.5 : -1.65); ease(aR, 'x', n === 0 ? 0.7 : n === 2 ? -2.5 : -1.65); ease(aL, 'z', 0.2); ease(aR, 'z', -0.2); ease(c.top, 'y', n === 2 ? 0 : n ? 0.5 : -0.5); ease(lL, 'x', 0.9); ease(lR, 'x', -0.6); ease(c.top, 'x', 0.55); }
-    else if (A === 'windup') { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(aL, 'x', -1.4); ease(aR, 'x', 1.3); ease(c.top, 'x', -0.55); c.root.position.x += rand(-0.03, 0.03); }
+    else if (p.state === 'up' && p.charge > KICK.wait) { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(aL, 'x', -1.4); ease(aR, 'x', 1.3); ease(c.top, 'x', -0.55); c.root.position.x += rand(-0.03, 0.03); }
     else if (p.tell > 0 && S < 0.5) { ease(aL, 'x', ITEMS[p.item]?.ranged ? -1.57 : 1.1); ease(aR, 'x', 1.1); ease(c.top, 'x', -0.35); }
     else {
       const party = sim.phase === 'goal' && app.lastGoal === p.team, limp = p.limp > 0;

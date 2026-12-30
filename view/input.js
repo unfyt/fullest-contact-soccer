@@ -1,11 +1,13 @@
-// Keyboard, touch stick and buttons, turned into the {x, z, kick, fire, drop, dodge, way} the sim takes.
+// Keyboard, touch stick and buttons, turned into the {x, z, kick, to, pow, fire, drop, dodge, way} the sim takes.
 import { JOG } from '../sim.js';
+import { KICK } from '../sim/rules.js';
 import { $, app, sim } from './setup.js';
 import { stage } from './scene.js';
+import { RANGE, readFlick, strength } from './flick.js';
 import { buzz, tone } from './sound.js';
 
 const keys = new Set(), stick = { id: null, x: 0, z: 0, ox: 0, oy: 0, dx: 0, dy: 0, lock: false }, BTN = { kick: ['KeyJ', 'Space'], fire: ['KeyK'], drop: ['KeyL'] }, names = Object.keys(BTN), held = {}, taps = {}, drops = [];
-// Flicking: usually a dodge, but a move can claim it (FLICK in sim.js). On touch, flick anywhere with the thumb that isn't on the stick, buttons included, and you go the way
+// Flicking: usually a dodge, but a move can claim it (FLICK in sim.js). On touch, flick anywhere with the thumb that isn't on the stick, Fire included, and you go the way
 // you flicked while the stick keeps you running. On a keyboard, tap a direction twice. dash holds the request for a few ticks.
 const DOUBLE = 260, dash = { x: 0, y: 0, ticks: 0 }, WAYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const dashTo = (x, y) => { dash.x = x; dash.y = y; dash.ticks = 3; }; let lastKey = '', lastKeyAt = 0;
@@ -53,7 +55,7 @@ for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, e => f
 // On a button, a touch could be a press or the start of a flick. It counts as a press after DECIDE ms of staying put, or
 // straight away if you lift. If the thumb is already moving by then, wait to see whether it becomes a flick.
 for (const n of names) {
-  const b = $(n); held[n] = null; taps[n] = 0; let wait = null, slide = null;
+  const b = $(n); held[n] = null; if (n === 'kick') continue; taps[n] = 0; let wait = null, slide = null;
   const press = id => { clearTimeout(wait?.timer); wait = null; held[n] = id; b.classList.add('down'); taps[n] = 2; };
   const lift = () => { clearTimeout(wait?.timer); wait = slide = null; held[n] = null; b.classList.remove('down'); };
   b.addEventListener('pointerdown', e => {
@@ -73,6 +75,30 @@ for (const n of names) {
   b.addEventListener('pointerup', e => { if (wait?.id === e.pointerId) press(e.pointerId); if (held[n] === e.pointerId) lift(); });
   for (const t of ['pointercancel', 'lostpointercapture']) b.addEventListener(t, e => { if (held[n] === e.pointerId || wait?.id === e.pointerId) lift(); });
   drops.push(lift);
+}
+// The ball button never dodges. Letting go is the kick: flick it, or hold it, drag to aim and let go, or just tap it.
+const shot = { pts: [], out: null, ticks: 0, speed: 0 };
+export const lastFlick = () => shot.speed;
+{
+  const b = $('kick'), add = e => { shot.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp }); if (shot.pts.length > 80) shot.pts.splice(1, 1); };
+  const lift = () => { held.kick = null; shot.pts = []; b.classList.remove('down'); };
+  const kick = () => {
+    const f = readFlick(shot.pts), quick = f.aimed && f.held < 350; shot.speed = quick ? f.speed : 0;
+    shot.out = f.aimed ? { x: f.x, y: f.y, pow: quick && app.power ? strength(f.speed, app.reach || RANGE) : KICK.tap } : null; shot.ticks = 1; lift();
+  };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (held.kick !== null) return; try { b.setPointerCapture(e.pointerId); } catch { } held.kick = e.pointerId; shot.pts = []; add(e); b.classList.add('down'); });
+  b.addEventListener('pointermove', e => {
+    if (held.kick !== e.pointerId) return; add(e);
+    if (sim.wantsFlick(sim.players[app.meId])) { const f = readFlick(shot.pts); if (f.speed > 0.12 && Math.hypot(f.x, f.y) >= FLICK) { lift(); dashTo(f.x, f.y); } }      // the ball is floating: throw that instead
+  });
+  b.addEventListener('pointerup', e => { if (held.kick === e.pointerId) { add(e); kick(); } });
+  for (const t of ['pointercancel', 'lostpointercapture']) b.addEventListener(t, e => { if (held.kick === e.pointerId) kick(); });
+  drops.push(lift);
+}
+// Where the ball button is being aimed right now, or null for wherever you're facing
+function aiming() {
+  if (shot.ticks > 0) return shot.out; if (held.kick === null || !shot.pts.length) return null;
+  const a = shot.pts[0], b = shot.pts.at(-1), x = b.x - a.x, y = b.y - a.y; return Math.hypot(x, y) >= 14 ? { x, y, pow: KICK.tap } : null;
 }
 addEventListener('touchmove', e => { if (!e.target.closest('.sheet, #menu')) e.preventDefault(); }, { passive: false });
 for (const t of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(t, e => e.preventDefault());
@@ -94,6 +120,8 @@ export function readInput() {
   const kx = any('KeyD', 'ArrowRight') - any('KeyA', 'ArrowLeft'), ky = any('KeyS', 'ArrowDown') - any('KeyW', 'ArrowUp'), km = (any('ShiftLeft', 'ShiftRight') ? 1 : JOG) / (Math.hypot(kx, ky) || 1), dodge = dash.ticks-- > 0;
   const f = flip(), court = (x, y) => (app.view === 'side' ? { x: y * f, z: -x * f } : { x: x * f, z: y * f }), inp = court(stick.x + kx * km, stick.z + ky * km);      // on your own screen you always attack up, or right when side on
   for (const n of names) inp[n] = held[n] !== null || any(...BTN[n]) || taps[n]-- > 0;   // quick taps shorter than a physics step still count
+  const aim = aiming(); if (shot.ticks > 0) { inp.kick = true; shot.ticks--; }      // one tick with the final aim, then it's let go
+  if (inp.kick && aim) { const d = court(aim.x, aim.y); inp.to = Math.atan2(d.x, d.z); inp.pow = aim.pow; }
   inp.dodge = dodge; if (dodge) { const d = court(dash.x, dash.y); inp.way = Math.atan2(d.x, d.z); }
   inp.vote = app.vote; return inp;
 }

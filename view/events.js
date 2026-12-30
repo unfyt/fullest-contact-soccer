@@ -41,10 +41,11 @@ const ON = {
     burst(e.x, 0.3, e.z, can ? 22 : 6, [0xfff4dc, can ? 0xffce1f : 0xfff4dc], can ? 7 : 2.5, can ? 0.24 : 0.14, 0.45);
     if (can) wave(e.x, e.z, 4);
     if (near) { tone(can ? 200 : 260 + e.c * 80, can ? 35 : 70, can ? 0.32 : 0.12, 0.3 + e.c * 0.5, can ? 'sine' : 'triangle'); hiss(1800, can ? 0.16 : 0.05, 0.2 + e.c * 0.3); }
-    if (me && e.kind !== 'pass') { shake(e.c * 0.7); punch(e.dx, e.dz, e.c * 0.8); buzz(20 + e.c * 30); }
+    if (me && e.kind === 'pass') buzz(12); else if (me) { shake(e.c * 0.7); punch(e.dx, e.dz, e.c * 0.8); buzz(20 + e.c * 30); }
     if (e.kind === 'header') say(special.header, e.x, e.z);
   },
-  windup(e, me, near) { if (near) tone(90, 260, 0.42, 0.25, 'sawtooth'); },
+  windup(e, me, near) { if (near) tone(90, 230, 0.6, me ? 0.16 : 0.2, 'sawtooth'); },
+  loaded(e, me, near) { burst(e.x, 0.3, e.z, 12, [0xff2e4d, 0xffce1f], 4, 0.18, 0.4); if (near) tone(300, 330, 0.1, 0.22, 'square'); if (me) buzz([12, 30, 12]); },      // it's a cannon now
   call(e, me) { if (me) say(special.call, e.x, e.z); },
 
   // Shoves, tackles and running

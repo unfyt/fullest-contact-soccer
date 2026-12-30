@@ -4,8 +4,9 @@
 // A transport is {id, send(obj), alive(), leave()} and calls onData(peer, obj) and onLeave(peer). Messages may be lost:
 // each one carries the full current state, so only the newest matters.
 import { STEP } from './sim.js';
+import { KICK } from './sim/rules.js';
 
-const ROOM = 'match14-';      // change the number when messages or saves change shape, so old and new versions never meet
+const ROOM = 'match15-';      // change the number when messages or saves change shape, so old and new versions never meet
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');
@@ -37,7 +38,7 @@ async function directTransport(code, on) {
 }
 
 // Sounds and effects a guest plays at once for their own actions, instead of waiting to hear back
-const OWN = new Set(['kick', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'puffed', 'hop', 'step', 'roll', 'parry', 'lariat', 'cast', 'levitate', 'fling', 'hit', 'stun', 'crouch', 'mash', 'party', 'slap']);
+const OWN = new Set(['kick', 'windup', 'loaded', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'puffed', 'hop', 'step', 'roll', 'parry', 'lariat', 'cast', 'levitate', 'fling', 'hit', 'stun', 'crouch', 'mash', 'party', 'slap']);
 const QUIET = new Set(['touch', 'up', 'tell', 'spark']);
 
 export async function createSession({ sim, code, hosting, nick, look = () => '', tune, hooks }) {
@@ -86,8 +87,8 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
     sim.events.length = 0; hooks.after();
   }
 
-  const pack = i => [Math.round(i.x * 100) / 100, Math.round(i.z * 100) / 100, (i.kick ? 1 : 0) | (i.fire ? 2 : 0) | (i.vote || 0) << 2 | (i.dodge ? 16 : 0) | (i.drop ? 32 : 0), ...(i.dodge ? [Math.round(i.way * 100) / 100] : [])], unpack = v => ({ x: +v[0] || 0, z: +v[1] || 0, kick: !!(v[2] & 1), fire: !!(v[2] & 2), vote: v[2] >> 2 & 3, dodge: !!(v[2] & 16), drop: !!(v[2] & 32), ...(v[2] & 16 ? { way: +v[3] || 0 } : {}) });
-  const fold = (a, b) => { const v = [b[0], b[1], b[2] | a[2] & 51], way = b[3] ?? a[3]; if (way !== undefined) v.push(way); return v; };      // two ticks of input as one, without losing a press
+  const r2 = v => Math.round(v * 100) / 100, pack = i => [Math.round(i.x * 100) / 100, Math.round(i.z * 100) / 100, (i.kick ? 1 : 0) | (i.fire ? 2 : 0) | (i.vote || 0) << 2 | (i.dodge ? 16 : 0) | (i.drop ? 32 : 0) | (i.to !== undefined ? 64 : 0), ...(i.to !== undefined ? [r2(i.way || 0), r2(i.to), r2(i.pow ?? KICK.tap)] : i.dodge ? [r2(i.way)] : [])], unpack = v => ({ x: +v[0] || 0, z: +v[1] || 0, kick: !!(v[2] & 1), fire: !!(v[2] & 2), vote: v[2] >> 2 & 3, dodge: !!(v[2] & 16), drop: !!(v[2] & 32), ...(v[2] & 16 ? { way: +v[3] || 0 } : {}), ...(v[2] & 64 ? { to: +v[4] || 0, pow: Math.min(1, Math.max(0, +v[5] || 0)) } : {}) });
+  const fold = (a, b) => { const v = [b[0], b[1], b[2] | a[2] & 115], way = b[2] & 16 ? b[3] : a[3], aim = b[2] & 64 ? b : a; if (v[2] & 64) v.push(way ?? 0, aim[4], aim[5]); else if (v[2] & 16) v.push(way); return v; };      // two ticks of input as one, without losing a press
 
   // One physics tick. Returns the effects to show.
   function step(input) {

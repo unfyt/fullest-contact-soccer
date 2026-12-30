@@ -1,5 +1,5 @@
 // Things on the court that show what's going on: your ring, aiming lasers, shots in flight and dropped items.
-import { HP } from '../sim/rules.js';
+import { HP, KICK } from '../sim/rules.js';
 import { T, app, sim } from './setup.js';
 import { cam, mesh, scene } from './scene.js';
 import { SPIN, eligible } from '../sim/items.js';
@@ -14,6 +14,14 @@ const SEGS = 48, ring = mesh(new T.RingGeometry(0.62, 0.8, SEGS), new T.MeshBasi
 ring.rotation.x = -Math.PI / 2;
 const track = mesh(new T.RingGeometry(0.62, 0.8, 24), new T.MeshBasicMaterial({ color: 0x16204f, transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.025, 0, scene, false); track.rotation.x = -Math.PI / 2;
 const pointer = mesh(new T.CircleGeometry(0.28, 3), ring.material, 0, 0.03, 0, scene, false);
+
+// Where a held kick will go: white for the way you're pointing, yellow once it has found your teammate or the goal, red for a cannon
+const flat = new T.Shape([[-0.13, 0], [0.13, 0], [0.13, 0.72], [0.36, 0.72], [0, 1], [-0.36, 0.72], [-0.13, 0.72]].map(([x, y]) => new T.Vector2(x, y)));
+const arrow = mesh(new T.ShapeGeometry(flat), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide }), 0, 0.05, 0, scene, false); arrow.rotation.order = 'YXZ'; arrow.visible = false;
+function updateArrow(p, at) {
+  arrow.visible = app.playing && p.charge > KICK.wait * 0.6; if (!arrow.visible) return; const L = sim.lineUp(p), way = Math.atan2(L.dx, L.dz), long = 2.2 + L.k * 2.6;
+  arrow.position.set(at.x + L.dx, 0.05, at.z + L.dz); arrow.rotation.set(Math.PI / 2, way, 0); arrow.scale.set(1.2 + L.k * 0.5, long, 1); arrow.material.color.set(L.full ? 0xff2e4d : L.mate || L.goal ? 0xffce1f : 0xffffff);
+}
 
 const drops = Array.from({ length: 4 }, () => {
   const g = new T.Group(); scene.add(g); g.visible = false; const top = new T.Group(); g.add(top); top.scale.setScalar(1.35);
@@ -67,6 +75,7 @@ export function updateMarkers(dt) {
   ring.geometry.setDrawRange(0, Math.ceil(pm.wind * SEGS) * 6);
   ring.position.set(me.root.position.x, 0.03, me.root.position.z); ring.scale.setScalar(1 + pm.sprint * 0.3); track.position.set(ring.position.x, 0.025, ring.position.z); track.scale.copy(ring.scale);
   pointer.position.set(ring.position.x + Math.sin(me.face) * (1.15 + pm.sprint * 0.8), 0.035, ring.position.z + Math.cos(me.face) * (1.15 + pm.sprint * 0.8)); pointer.rotation.set(-Math.PI / 2, 0, me.face - Math.PI / 2);
+  updateArrow(pm, me.root.position); if (arrow.visible) pointer.visible = false;
   if (sim.hot && dt) burst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, 2, [0xffce1f, 0xf0653f], 1, 0.26, 0.35);
   mark.visible = false;
   chars.forEach((c, i) => {                            // everyone can see who is being aimed at

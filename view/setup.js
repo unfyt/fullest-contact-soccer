@@ -28,7 +28,7 @@ export const app = {
   lesson: null,                                  // the tutorial you're in, if any
   time: 0, lastGoal: -1,
   lite: false,                                   // a slow device: fewer extras
-  fps: !!store.get('fcs-fps'),
+  fps: !!store.get('fcs-fps'), power: store.get('fcs-power') ?? true, reach: store.get('fcs-flick'),      // power: flicking harder kicks harder. reach: your own softest and hardest, from the tutorial
   vote: 0,                                       // the twist you tapped, 1 to 3
   view: store.get('fcs-view') === 'side' ? 'side' : 'top', flash: store.get('fcs-flash') ?? !calm, muted: !!store.get('fcs-mute'),
 };

@@ -1,7 +1,7 @@
 // The tutorial: running, kicking, fighting and dodging. Characters aren't in it, because finding out is half the fun. Each step sets up a situation and waits for you to actually do the thing, so nobody has to read a manual.
 // No browser code, so tests/lessons.test.js can play every step and prove it can be finished. view/lessons.js draws the card.
 // A step: say (what to do; [fire], [kick] and [flick] become the button or the key), hint (what glows), set (where everyone
-// starts), foe (what an opponent does, otherwise they stand still) and done (true once you've done it).
+// starts), flick (its kick shows how you flick when you mean it softly or hard), foe (what an opponent does, otherwise they stand still) and done (true once you've done it).
 // To add one: a step here, then teach tests/lessons.test.js to do it. Keep it to what you can't play without.
 import { HP, JOG, STEP } from './rules.js';
 
@@ -25,9 +25,9 @@ function attacker() {
 export const STEPS = [
   { say: { touch: 'Put your thumb anywhere on the left and run to the ring.', keys: 'Run to the ring with W A S D.' }, hint: 'stick', set: s => { s.put(s.me, 0, 6, UP); s.spot(-4, 1); }, done: s => s.reached() },
   { say: { touch: 'Now push past the edge until it clicks. That\'s a sprint. The ring at your feet is your breath.', keys: 'Hold Shift to sprint. The ring at your feet is your breath.' }, hint: 'stick', set: s => { s.put(s.me, -4, 8, UP); s.spot(3, -7); s.ran = false; }, done: s => (s.ran ||= s.me.sprint > 0.5) && s.reached() },
-  { say: 'You have the ball. Jog, and tap [kick] to pass to your teammate.', hint: 'kick', set: s => { withBall(s); s.put(s.mate, -4, -4, 0); }, done: mine('kick', e => e.kind === 'pass') },
-  { say: 'Now stand still and tap [kick]. It\'s slow, and it flattens people.', hint: 'kick', set: s => { withBall(s); s.put(s.foe, 0, -4, 0); }, done: mine('kick', e => e.kind === 'cannon') },
-  { say: 'Score. Run at the goal and tap [kick].', hint: 'kick', set: s => { s.put(s.me, 0, -5, UP); s.ball(0, -6, s.me); }, done: (s, events) => events.some(e => e.type === 'goal' && e.team === 0) },
+  { say: { touch: 'You have the ball. Flick [kick] gently towards your teammate.', keys: 'You have the ball. Face your teammate and tap [kick] to pass.' }, hint: 'kick', flick: 'soft', set: s => { withBall(s); s.put(s.mate, -4, -4, 0); }, done: mine('kick', e => e.kind === 'pass') },
+  { say: { touch: 'Score. Flick [kick] hard at the goal.', keys: 'Score. Run at the goal and tap [kick].' }, hint: 'kick', flick: 'hard', set: s => { s.put(s.me, 0, -5, UP); s.ball(0, -6, s.me); }, done: (s, events) => events.some(e => e.type === 'goal' && e.team === 0) },
+  { say: { touch: 'Hold [kick], drag to aim at them, and let go when the arrow turns red. It flattens people.', keys: 'Face them, hold [kick], and let go when the arrow turns red. It flattens people.' }, hint: 'kick', set: s => { withBall(s); s.put(s.foe, 0, -4, 0); }, done: mine('kick', e => e.kind === 'cannon') },
   { say: 'Now hurt someone. Get close and keep tapping [fire]. Punch, punch, haymaker.', hint: 'fire', set: facing(2.6), done: mine('hit', e => e.kind === 'haymaker') },
   { say: 'Sprint at them and tap [fire] just before you get there.', hint: 'fire', set: facing(11), done: mine('hit', e => e.kind === 'tackle') },
   { say: { touch: 'Flick anywhere with your right thumb to dodge. You go the way you flick.', keys: 'Tap a direction twice to dodge that way.' }, set: s => s.put(s.me, 0, 4, UP), done: (s, events) => events.some(e => ['hop', 'step', 'roll'].includes(e.type) && e.by === 0) },

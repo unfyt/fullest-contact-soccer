@@ -13,7 +13,7 @@ const near = (range, m) => (s, t) => { const g = go(s, at(s.foe), m); return { .
 const flickWhen = when => (s, t) => ({ x: 0, z: 0, dodge: when(s) && t % 4 < 2, way: Math.PI / 2 });
 const lunging = s => s.foe.act && ['punch', 'dive'].includes(s.foe.act.kind) && Math.hypot(at(s.foe).x - at(s.me).x, at(s.foe).z - at(s.me).z) < 3.2;
 const DO = [
-  (s, t, run) => go(s, run.spot ?? at(s.me)), (s, t, run) => go(s, run.spot ?? at(s.me), 1), (s, t) => ({ x: 0, z: -0.6, kick: t > 10 && tap(t) }), (s, t) => ({ x: 0, z: 0, kick: tap(t) }), (s, t) => ({ x: 0, z: -0.7, kick: t > 10 && tap(t) }),
+  (s, t, run) => go(s, run.spot ?? at(s.me)), (s, t, run) => go(s, run.spot ?? at(s.me), 1), (s, t) => ({ x: 0, z: 0, kick: t > 10 && tap(t), to: Math.atan2(-4, -8), pow: 0.1 }), (s, t) => ({ x: 0, z: -0.7, kick: t > 10 && tap(t), to: Math.PI, pow: 1 }), (s, t) => ({ x: 0, z: 0, kick: t % 80 < 60, to: Math.PI }),
   near(2.4), near(4, 1), (s, t) => ({ x: 0, z: 0, dodge: t > 20 && t < 23, way: 1 }), flickWhen(lunging),
 ];
 assert.equal(DO.length, STEPS.length, 'every step needs a way to be played here');

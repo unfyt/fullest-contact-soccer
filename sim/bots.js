@@ -1,6 +1,6 @@
-// Bots. They only choose an input, the same {x, z, kick, fire} a person sends, and everything else follows from the rules.
+// Bots. They only choose an input, the same {x, z, kick, to, pow, fire} a person sends, and everything else follows from the rules.
 // Only the host runs this, so Math.random() is fine here. Anything a bot remembers between ticks is lost if the host changes.
-import { JOG, LEVITATE, PITCH, STEP, clamp, wrap } from './rules.js';
+import { JOG, KICK, LEVITATE, PITCH, STEP, clamp, wrap } from './rules.js';
 import { ITEMS } from './items.js';
 
 export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty }) {
@@ -52,6 +52,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
 
     if (own === p) {
       const gz = a * l / 2, d = Math.hypot(me.x, gz - me.z), ahead = (at(mate).z - me.z) * a, near = f ? distTo(f) : 99, open = !f || near > 3.5 || (at(f).z - me.z) * a < 0;
+      if (p.charge > 0) { inp.kick = p.charge < p.aimFor && near > 2.2; inp.pow = 1; inp.to = wrap(p.face); to(0, gz); return; }      // charging a cannon, or letting go early if someone's coming
       if (p.call > 0 && mate.state !== 'down') { p.call = 0; pass(p); return; }
       if (p.item === 'magician' && near < 4 && p.cdFire <= 0 && Math.random() < 0.03) { inp.fire = true; p.force = 'jog'; }
       else if (p.item === 'magician' && d < 18 && near > 3 && p.cdFire <= 0 && Math.random() < 0.015) { inp.fire = true; p.force = 'still'; }
@@ -62,7 +63,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
         if (Math.random() < 0.02) p.side *= -1;
         inp.x += (me.x > w / 2 - 3 ? -1 : me.x < 3 - w / 2 ? 1 : p.side) * 0.7; const m = Math.hypot(inp.x, inp.z) / JOG; if (m > 1) { inp.x /= m; inp.z /= m; }
       }
-      if (d < 12 && Math.abs(wrap(p.face - Math.atan2(-me.x, gz - me.z))) < 0.9 && Math.random() < 0.05) { inp.kick = true; p.force = near > 4.5 && Math.random() < 0.5 ? 'still' : 'sprint'; }
+      if (d < 12 && Math.abs(wrap(p.face - Math.atan2(-me.x, gz - me.z))) < 0.9 && Math.random() < 0.05) { inp.kick = true; inp.pow = 1; inp.to = wrap(p.face); p.aimFor = near > 4.5 && Math.random() < 0.5 ? KICK.full : 0; }
       return;
     }
     if (p.recv) { if (flat(b, me) < 6) to(b.x + bv.x * 0.25, b.z + bv.z * 0.25, false, 0.1); else to(p.recv.x, p.recv.z, true); return; }

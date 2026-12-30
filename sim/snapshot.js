@@ -6,10 +6,10 @@ import { TWIST_IDS } from './twists.js';
 
 export function createSnapshot(sim, { at, applyTwists }) {
   const { players, ball } = sim;
-  const STATES = ['up', 'down', 'stun', 'aim', 'act', 'held'], ACTS = ['windup', 'dive', 'punch', 'step', 'roll', 'hop', 'parry', 'carry', 'lariat', 'cast', 'slam', 'drag', 'levitate', 'party'], PHASES = ['ready', 'play', 'goal', 'over', 'pick'], GAITS = [null, 'still', 'jog', 'sprint'], BTN = ['kick', 'fire', 'dodge'];
+  const STATES = ['up', 'down', 'stun', 'aim', 'act', 'held'], ACTS = ['dive', 'punch', 'step', 'roll', 'hop', 'parry', 'carry', 'lariat', 'cast', 'slam', 'drag', 'levitate', 'party'], PHASES = ['ready', 'play', 'goal', 'over', 'pick'], GAITS = [null, 'still', 'jog', 'sprint'], BTN = ['kick', 'fire', 'dodge', 'boot'];
   const n2 = v => Math.round(v * 100) / 100, n3 = v => Math.round(v * 1000) / 1000, v3 = v => [n3(v.x), n3(v.y), n3(v.z)], xyz = a => ({ x: a[0], y: a[1], z: a[2] });
   const mask = set => { let m = 0; if (set) for (const p of set) m |= 1 << p.id; return m; }, unmask = m => new Set(players.filter(p => m >> p.id & 1));
-  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran', 'way', 'roll', 'prize', 'gold', 'flung', 'thrower', 'hold', 'slip'];
+  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran', 'way', 'roll', 'prize', 'gold', 'flung', 'thrower', 'hold', 'slip', 'charge', 'to', 'pow'];
 
   function save() {
     const H = sim.hot;
@@ -20,7 +20,7 @@ export function createSnapshot(sim, { at, applyTwists }) {
       [...v3(ball.translation()), ...v3(ball.linvel()), ...v3(ball.angvel())],
       players.map(p => {
         const q = p.body.rotation(), A = p.act, M = p.aim, L = p.launch, inp = p.input;
-        return [STATES.indexOf(p.state), p.human * 1 | !!p.was.dodge * 2 | !!p.was.kick * 4 | !!p.was.fire * 8 | !!inp.kick * 16 | !!inp.fire * 32 | !!inp.dodge * 64 | !!inp.drop * 128 | ITEM_IDS.indexOf(p.item) + 1 << 8, GAITS.indexOf(p.force), p.ammo, p.aims, n2(inp.x), n2(inp.z), n3(wrap(p.face)), n3(p.sprint),
+        return [STATES.indexOf(p.state), p.human * 1 | !!p.was.dodge * 2 | !!p.was.kick * 4 | !!p.was.fire * 8 | !!inp.kick * 16 | !!inp.fire * 32 | !!inp.dodge * 64 | !!inp.drop * 128 | (inp.to !== undefined) * 256 | (inp.pow !== undefined) * 512 | ITEM_IDS.indexOf(p.item) + 1 << 10, GAITS.indexOf(p.force), p.ammo, p.aims, n2(inp.x), n2(inp.z), n3(wrap(p.face)), n3(p.sprint),
           v3(at(p)), v3(p.body.linvel()), TIMERS.map(k => n3(p[k])), p.buf ? [BTN.indexOf(p.buf.b), n2(p.buf.t)] : 0,
           p.state === 'down' ? [n3(q.x), n3(q.y), n3(q.z), n3(q.w), ...v3(p.body.angvel())] : 0,
           A ? [ACTS.indexOf(A.kind), n3(A.t), A.dur, !!A.landed * 1 | !!A.header * 2, mask(A.hits), n3(A.n)] : 0,
@@ -39,9 +39,9 @@ export function createSnapshot(sim, { at, applyTwists }) {
     players.forEach((p, i) => {
       const d = a[15][i], f = d[1], down = d[0] === 1, q = d[13];
       if (down !== (p.state === 'down')) { p.body.lockRotations(!down, true); p.col.setFriction(down ? 0.7 : 0); }
-      p.state = STATES[d[0]]; p.human = !!(f & 1); p.item = ITEM_IDS[(f >> 8) - 1] || null; p.was = { kick: !!(f & 4), fire: !!(f & 8), dodge: !!(f & 2) }; p.force = GAITS[d[2]]; p.ammo = d[3]; p.aims = d[4];
+      p.state = STATES[d[0]]; p.human = !!(f & 1); p.item = ITEM_IDS[(f >> 10) - 1] || null; p.was = { kick: !!(f & 4), fire: !!(f & 8), dodge: !!(f & 2) }; p.force = GAITS[d[2]]; p.ammo = d[3]; p.aims = d[4];
       p.input = { x: d[5], z: d[6], kick: !!(f & 16), fire: !!(f & 32), dodge: !!(f & 64), drop: !!(f & 128) }; p.face = d[7]; p.sprint = d[8];
-      p.body.setTranslation(xyz(d[9]), true); p.body.setLinvel(xyz(d[10]), true); TIMERS.forEach((k, j) => { p[k] = d[11][j]; }); if (p.input.dodge) p.input.way = p.way;
+      p.body.setTranslation(xyz(d[9]), true); p.body.setLinvel(xyz(d[10]), true); TIMERS.forEach((k, j) => { p[k] = d[11][j]; }); if (p.input.dodge) p.input.way = p.way; if (f & 256) p.input.to = p.to; if (f & 512) p.input.pow = p.pow;
       p.buf = d[12] ? { b: BTN[d[12][0]], t: d[12][1] } : null;
       p.body.setRotation(q ? { x: q[0], y: q[1], z: q[2], w: q[3] } : { x: 0, y: 0, z: 0, w: 1 }, true); p.body.setAngvel(q ? xyz(q.slice(4)) : { x: 0, y: 0, z: 0 }, true);
       p.act = d[14] ? { kind: ACTS[d[14][0]], t: d[14][1], dur: d[14][2], landed: !!(d[14][3] & 1), header: !!(d[14][3] & 2), hits: unmask(d[14][4]), n: d[14][5] } : null;

@@ -4,11 +4,12 @@ Low-poly, full-contact soccer in the browser. Play bots, or up to 2v2 online wit
 
 **Play it: https://unfyt.github.io/fullest-contact-soccer/**
 
-Two buttons, and what they do depends on how fast you're going:
+Two buttons. **Kick** (J) goes where you aim: flick the ball button, gently or hard, or hold it, drag and let go. Hold it long enough and it's a cannon that flattens people. On a keyboard, hold J, aim with the movement keys and let go.
+
+**Fire** (K) depends on how fast you're going:
 
 | | Standing | Jogging | Sprinting |
 |---|---|---|---|
-| **Kick** (J) | Cannon | Pass, or shoot near goal | Strike |
 | **Fire** (K) | Punch | Punch | Flying tackle |
 
 Question mark bubbles drop onto the court and turn you into a character, which changes Fire until you run out or get floored. An icon by the buttons shows who you are: hold it (or L) to toss them away. Blue bubbles hold the common ones, and gold ones might hold a rare one:

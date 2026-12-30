@@ -2,14 +2,17 @@
 import { createLesson } from '../sim/lessons.js';
 import { $, app, sim, store } from './setup.js';
 import { tone } from './sound.js';
+import { fitRange } from './flick.js';
+import { lastFlick } from './input.js';
 
 export const isLearned = () => store.get('fcs-learned') === true;
-let finish = () => { }, drawn = '';
+let finish = () => { }, drawn = '', speeds = {};
 export const onFinish = fn => { finish = fn; };
 export function beginLesson() { app.lesson = createLesson(sim); $('lesson').hidden = false; document.body.classList.add('learning'); drawn = ''; draw(); }
 export function endLesson() { app.lesson = null; sim.script = null; $('lesson').hidden = true; document.body.classList.remove('learning'); glow(null); }
 export function tickLesson(events) {
-  const run = app.lesson; if (!run) return; const was = run.won; run.tick(events);
+  const run = app.lesson; if (!run) return; const was = run.won, { flick } = run.steps[run.step]; if (flick && events.some(e => e.type === 'kick' && e.by === 0 && e.kind !== 'cannon')) speeds[flick] = lastFlick();
+  run.tick(events); if (run.won > 0 && !was && flick === 'hard') { const mine = fitRange(speeds.soft, speeds.hard); if (mine) { app.reach = mine; store.set('fcs-flick', mine); } speeds = {}; }      // fit the kick to your thumb. Never while you play, or the same flick would slowly change
   if (run.won > 0 && !was) [523, 659, 880].forEach((f, k) => tone(f, f, 0.1, 0.15, 'square', k * 0.08));
   draw(); if (run.done) { store.set('fcs-learned', true); finish(true); }
 }
