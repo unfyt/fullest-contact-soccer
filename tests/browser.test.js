@@ -106,7 +106,10 @@ try {
   await fresh(); await run(`for (const t of ['keydown', 'keyup', 'keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code: 'KeyA', bubbles: true }))`); await dodged();
 
   await fresh(); await run(`const p = __game.sim.players[0]; p.ran = 0.4; for (const t of ['keydown', 'keyup', 'keydown', 'keyup']) document.body.dispatchEvent(new KeyboardEvent(t, { code: 'KeyD', bubbles: true })); await new Promise(r => { const t = setInterval(() => { if (p.act?.kind === 'roll' && p.act.t < 0.27) { clearInterval(t); r(); } }, 4); setTimeout(r, 1500); })`); await shot('roll');
-  await run(`const s = __game.sim; s.owner = null; s.ball.setTranslation({ x: 0, y: 0.5, z: -15 }, true); s.players[0].body.setTranslation({ x: 0, y: 0.9, z: 14 }, true); s.players[0].wind = 0.4`); await until(`!document.querySelector('#ballArrow').hidden`, 'the arrow'); await shot('arrow');
+  // You have the ball and your teammate is behind the camera. Not the ball itself: the camera zooms out until it's in view.
+  // Put back on every look, so nothing wanders off, and it has to stay on once the camera has settled
+  const apart = `(() => { const s = __game.sim, [a, mate, b, c] = s.players, put = (p, x, z) => { p.state = 'up'; p.act = null; p.body.setTranslation({ x, y: 0.9, z }, true); }; s.phase = 'play'; put(a, 0, -11); put(mate, 0, 15); put(b, 6, -13); put(c, -6, -13); a.wind = 0.4; a.face = Math.PI; a.sprint = b.sprint = c.sprint = b.tell = c.tell = 0; s.ball.setTranslation({ x: 0, y: 0.42, z: -12 }, true); s.owner = a; return !document.querySelector('#ballArrow').hidden; })()`;
+  await until(apart, 'the arrow'); for (let i = 0; i < 12; i++) { await run(`return ${apart}`); await wait(100); } assert(await run(`return ${apart}`), 'the arrow should stay on');; await shot('arrow');
 
   // Lose a round, pick a twist, then see every twist at once
   await run(`const s = __game.sim; s.score = [0, 3]; s.first = 0; s.phase = 'goal'; s.timer = 0; s.players[2].hp = 40; s.players[0].hp = 70`); await until(`!document.querySelector('#pick').hidden`, 'the twist cards'); await wait(1200); await shot('pick'); await phone(true); await wait(900); await shot('pick-phone'); await phone(false);

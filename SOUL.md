@@ -56,5 +56,5 @@ A new item gets one more: is it a new way to get into trouble, or just a stronge
 
 - A soccer simulation. No offside, fouls or formations. You do run out of breath, but it lives in the ring at your feet, not in a bar.
 - A fighting game. One short combo on one button. No move list, no inputs to learn.
-- A shooter. The gun is a joke with six bullets, and the ball still decides the match.
+- A shooter. The gun is a joke with three bullets, and the ball still decides the match.
 - A grind. No levels, currency or daily anything. Every hat can be won in a single night.

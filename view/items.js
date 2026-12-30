@@ -13,7 +13,7 @@ export const KIT = {
     worn: build(g => { mesh(cyl(0.62, 0.66, 0.06, 9), 0x3a2418, 0, 0.2, 0, g); mesh(cyl(0.24, 0.35, 0.3), 0x3a2418, 0, 0.36, 0, g); mesh(cyl(0.355, 0.365, 0.08), 0xf0653f, 0, 0.26, 0, g); }),
     held: build(g => { mesh(box(0.16, 0.7, 0.18), 0x3d4a86, 0, -0.3, 0.06, g); mesh(box(0.11, 0.14, 0.26), 0x8a5a34, 0, 0, -0.06, g); }),
     icon(g) { g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(48, 62, 38, 11, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(27, 58); g.lineTo(33, 26); g.quadraticCurveTo(48, 36, 63, 26); g.lineTo(69, 58); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f0653f'; g.fillRect(28, 48, 40, 9); },
-    help: ['The cowboy', 'Six shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose. Dive into someone and you lasso them, then drag them along the floor behind you.'],
+    help: ['The cowboy', 'Three shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose. Dive into someone and you lasso them, then drag them along the floor behind you.'],
   },
   luchador: {
     name: 'Luchador', word: 'LUCHA', jingle: [392, 392, 587],
