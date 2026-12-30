@@ -101,7 +101,9 @@ export function eye() {
 }
 
 // ---------- Posing, while you choose how you look ----------
-export const STUDIO = { x: 0, z: 34 };             // behind the stands, with the city for a backdrop
+// Far from the court, with only sky behind. It used to be just behind the stands, and on short screens the camera backed into them
+export const STUDIO = { x: 0, z: 150 };
+mesh(new T.CylinderGeometry(1.5, 1.6, 0.24, 14), 0xff8f6b, STUDIO.x, -0.12, STUDIO.z).receiveShadow = true; mesh(new T.CylinderGeometry(1.75, 1.75, 0.2, 14), 0xfff4dc, STUDIO.x, -0.2, STUDIO.z);
 export function pose(c) {
   if (c.hatFly) { c.head.add(c.hat); c.hat.position.set(0, 0, 0); c.hat.quaternion.identity(); c.hat.scale.setScalar(1); c.hatFly = null; }
   const t = performance.now() / 1000, breath = Math.sin(t * 2.2) * 0.03; c.rag = null; c.root.visible = c.hat.visible = true; c.root.scale.setScalar(1); c.root.quaternion.identity(); c.root.position.set(STUDIO.x, 0.9, STUDIO.z);

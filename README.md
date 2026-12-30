@@ -11,7 +11,7 @@ Two buttons, and what they do depends on how fast you're going:
 | **Kick** (J) | Cannon | Pass, or shoot near goal | Strike |
 | **Fire** (K) | Punch | Punch | Flying tackle |
 
-Question mark bubbles drop onto the court and turn you into a character, which changes Fire until you run out or get floored. Hold Kick to toss it away. Blue bubbles hold the common ones, and gold ones might hold a rare one:
+Question mark bubbles drop onto the court and turn you into a character, which changes Fire until you run out or get floored. An icon by the buttons shows who you are: hold it (or L) to toss them away. Blue bubbles hold the common ones, and gold ones might hold a rare one:
 
 | | Standing | Jogging | Sprinting: the dive ends in... |
 |---|---|---|---|
@@ -25,7 +25,7 @@ First to three goals wins the round, and the losers get even: they pick a curse 
 
 Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick past the rim until it clicks. You run out of breath, shown by the ring at your feet. To dodge, flick any direction with your other thumb, or tap a direction key twice.
 
-New to it? Practice has short tutorials that wait for you to do each thing, or you can mess around while everyone else stands still. Your player is where you choose a name, skin, hair and hat. They're saved in your browser, and friends see them online.
+New to it? Practice has a short tutorial that waits for you to do each thing, or you can mess around while everyone else stands still. Your player is where you choose a name, skin, hair and hat. They're saved in your browser, and friends see them online.
 
 ## Run it
 

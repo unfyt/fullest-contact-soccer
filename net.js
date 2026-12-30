@@ -5,7 +5,7 @@
 // each one carries the full current state, so only the newest matters.
 import { STEP } from './sim.js';
 
-const ROOM = 'match12-';      // change the number when messages or saves change shape, so old and new versions never meet
+const ROOM = 'match13-';      // change the number when messages or saves change shape, so old and new versions never meet
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');
@@ -86,8 +86,8 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
     sim.events.length = 0; hooks.after();
   }
 
-  const pack = i => [Math.round(i.x * 100) / 100, Math.round(i.z * 100) / 100, (i.kick ? 1 : 0) | (i.fire ? 2 : 0) | (i.vote || 0) << 2 | (i.dodge ? 16 : 0), ...(i.dodge ? [Math.round(i.way * 100) / 100] : [])], unpack = v => ({ x: +v[0] || 0, z: +v[1] || 0, kick: !!(v[2] & 1), fire: !!(v[2] & 2), vote: v[2] >> 2 & 3, dodge: !!(v[2] & 16), ...(v[2] & 16 ? { way: +v[3] || 0 } : {}) });
-  const fold = (a, b) => { const v = [b[0], b[1], b[2] | a[2] & 19], way = b[3] ?? a[3]; if (way !== undefined) v.push(way); return v; };      // two ticks of input as one, without losing a press
+  const pack = i => [Math.round(i.x * 100) / 100, Math.round(i.z * 100) / 100, (i.kick ? 1 : 0) | (i.fire ? 2 : 0) | (i.vote || 0) << 2 | (i.dodge ? 16 : 0) | (i.drop ? 32 : 0), ...(i.dodge ? [Math.round(i.way * 100) / 100] : [])], unpack = v => ({ x: +v[0] || 0, z: +v[1] || 0, kick: !!(v[2] & 1), fire: !!(v[2] & 2), vote: v[2] >> 2 & 3, dodge: !!(v[2] & 16), drop: !!(v[2] & 32), ...(v[2] & 16 ? { way: +v[3] || 0 } : {}) });
+  const fold = (a, b) => { const v = [b[0], b[1], b[2] | a[2] & 51], way = b[3] ?? a[3]; if (way !== undefined) v.push(way); return v; };      // two ticks of input as one, without losing a press
 
   // One physics tick. Returns the effects to show.
   function step(input) {

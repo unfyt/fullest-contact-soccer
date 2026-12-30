@@ -22,8 +22,8 @@ export async function updating(stamp = asked) {
   // The first time, there's nothing to compare with. If any file came out of the browser's cache, it could be an old one.
   const cached = performance.getEntriesByType('resource').some(r => r.name.startsWith(location.origin) && r.name.endsWith('.js') && !r.transferSize);
   if (had ? now <= had : !cached) { if (!had) store.set(KEY, now); showVersion(); return false; }
-  const was = go.textContent; go.disabled = true; go.textContent = 'Updating';
-  try { await fetchAll(now); return true; } catch { go.textContent = was; go.disabled = false; return false; }
+  go.disabled = true; window.loading.again('Getting the new version');
+  try { await fetchAll(now); return true; } catch { go.disabled = false; window.loading.done(); return false; }
 }
 function showVersion() { const t = store.get(KEY); $('version').textContent = t ? 'Version from ' + new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Game version'; }
 showVersion();

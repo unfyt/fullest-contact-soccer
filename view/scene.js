@@ -1,11 +1,11 @@
 // The renderer, the court and the crowd, plus helpers for building low-poly things.
 import { PITCH } from '../sim.js';
-import { $, T, app, fail, fx, rand } from './setup.js';
+import { $, T, app, fx, rand } from './setup.js';
 import { createEaser } from './ease.js';
 
 export let renderer;
 try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { fail('This browser has 3D graphics turned off.'); throw e; }
+catch (e) { window.loading.fail('This browser has 3D graphics turned off.'); throw e; }
 export const stage = $('game');
 let ratio = Math.min(devicePixelRatio || 1, 2);
 renderer.setPixelRatio(ratio);

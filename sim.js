@@ -86,7 +86,6 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   function label(p, btn) {                             // drives the text on the buttons
     const g = gait(p); if (p.state === 'held') return 'Wriggle!';
     if (btn === 'fire') return p.act?.kind === 'carry' ? 'Throw!' : p.act?.kind === 'levitate' ? 'Flick it!' : p.state === 'aim' ? 'Let go!' : p.comboT > 0 && !p.item && g !== 'sprint' ? ['Punch', 'Again!', 'Haymaker!'][p.combo] : moveName('fire', g, p.item);
-    if (p.hold > 0.2) return 'Toss it';
     if (sim.owner === p) return g === 'jog' && facingGoal(p) ? 'Shoot' : moveName('kick', g);
     return sim.owner === mateOf(p) ? 'Call for it' : 'Kick';
   }
@@ -509,8 +508,8 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     for (const b of ['kick', 'fire', 'dodge']) { if (inp[b] && !p.was[b]) p.buf = { b, t: 0.16 }; p.was[b] = !!inp[b]; }
     if (inp.dodge) p.way = inp.way ?? (Math.hypot(inp.x, inp.z) > 0.25 ? Math.atan2(inp.x, inp.z) : wrap(p.face));
     if (p.buf && (p.buf.t -= STEP) <= 0) p.buf = null;
-    // Keep holding Kick to toss your character over your shoulder, for anyone to pick up
-    p.hold = inp.kick && p.item && !cast(p) && ['up', 'act'].includes(p.state) ? Math.min(TOSS, p.hold + STEP) : 0;
+    // Hold the character's own icon to toss it over your shoulder, for anyone to pick up
+    p.hold = inp.drop && p.item && !cast(p) && ['up', 'act'].includes(p.state) ? Math.min(TOSS, p.hold + STEP) : 0;
     if (p.hold >= TOSS && p.state === 'up') { p.hold = 0; dropItem(p, -Math.sin(p.face), -Math.cos(p.face)); }
     if (!p.rest) p.wind = Math.min(1, p.wind + STEP / CATCH);
     if (!p.hurt && p.hp > 0) p.hp = Math.min(HP, p.hp + HEAL * STEP);

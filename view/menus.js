@@ -4,11 +4,10 @@ import { DEFAULTS } from '../sim.js';
 import { cleanCode, createSession, newCode } from '../net.js';
 import { $, RULES, app, go, sim, store, tune } from './setup.js';
 import { ITEM_IDS } from '../sim/items.js';
-import { LESSONS, LESSON_IDS } from '../sim/lessons.js';
 import { KIT } from './items.js';
 import { chars, setTag } from './characters.js';
 import { LOOKS, awards, caught, myLook, present, win } from './looks.js';
-import { beginLesson, castOf, endLesson, isLearned, nextLesson, onFinish } from './lessons.js';
+import { beginLesson, endLesson, isLearned, onFinish } from './lessons.js';
 import { closePlayer, nick, onChange, openPlayer } from './player.js';
 import { afterCorrection, beforeCorrection } from './motion.js';
 import { banner, showScore, toast } from './hud.js';
@@ -18,7 +17,7 @@ import { wake } from './sound.js';
 
 const DEFS = [['speed', 'Run speed', 5, 13, 0.5], ['sprint', 'Sprint boost', 1.1, 2.2, 0.05], ['stamina', 'Sprint seconds', 1, 6, 0.2], ['shove', 'Hit power', 6, 30, 1], ['down', 'Time on the floor', 0.4, 3, 0.1], ['sway', 'Crosshair speed', 0.4, 2, 0.1], ['shake', 'Camera shake', 0, 2, 0.1], ['bots', 'Bot skill', 0.4, 2, 0.1]];
 $('sliders').innerHTML = DEFS.map(([k, n, a, b, s]) => `<label for="t-${k}">${n}<output id="o-${k}"></output><input type="range" id="t-${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
-const syncTune = () => { if (app.net?.role !== 'guest') for (const k of RULES) sim.tune[k] = tune[k]; if (app.lesson) Object.assign(sim.tune, { cast: castOf(app.lesson.id), freeze: 0 }); };
+const syncTune = () => { if (app.net?.role !== 'guest') for (const k of RULES) sim.tune[k] = tune[k]; if (app.lesson) Object.assign(sim.tune, { cast: 0, freeze: 0 }); };
 const showTune = () => DEFS.forEach(([k]) => { $('t-' + k).value = tune[k]; $('o-' + k).textContent = +(+tune[k]).toFixed(2); });
 DEFS.forEach(([k]) => $('t-' + k).addEventListener('input', e => { tune[k] = +e.target.value; syncTune(); showTune(); store.set('fcs-tune2', tune); }));
 showTune();
@@ -50,18 +49,18 @@ const GUIDE = [
 ];
 const HITS = [['Head', 'Straight knockout, whatever health they had'], ['Body', 'Sent flying, ball pops loose'], ['Leg', 'Faceplant, then a limp and no sprinting for five seconds']];
 $('list').innerHTML = '<section><p>The fist is Fire, the ball is Kick. The word underneath is what it does right now. To move, put your thumb anywhere on the left.</p></section>' + GUIDE.map(([h, w, k, f]) => `<section><h3>${h}</h3><p>${w}</p><dl><dt>Kick</dt><dd>${k}</dd><dt>Fire</dt><dd>${f}</dd></dl></section>`).join('')
-  + '<section><h3>Question marks</h3><p>Run into a bubble to draw a character. Blue ones hold the common ones. Gold ones might hold a rare one, but nothing is promised. Get floored while the reel spins and the bubble is anyone\'s again. Get floored as a character and you drop it. Don\'t want it? Keep holding Kick and you toss it over your shoulder for someone else.</p></section>'
+  + '<section><h3>Question marks</h3><p>Run into a bubble to draw a character. Blue ones hold the common ones. Gold ones might hold a rare one, but nothing is promised. Get floored while the reel spins and the bubble is anyone\'s again. Get floored as a character and you drop it. Your character shows in the corner by the buttons. Don\'t want it? Hold that icon, or L, and you toss it over your shoulder for someone else.</p></section>'
   + Object.values(KIT).map(k => `<section><h3>${k.help[0]}</h3><p>${k.help[1]}</p></section>`).join('')
   + `<section><h3>Punch, punch, haymaker</h3><p>Land a punch and tap again for the next. The first two stagger, the third floors them. Swing at nothing and you slow down and lose some breath. Do it three times in a row and you fall over.</p></section><section><h3>Dodge</h3><p>Flick anywhere with your other thumb, even on the buttons, and you dodge the way you flick. Keep hold of the stick and you carry on running after. On a keyboard, tap a direction twice. Standing it's a hop, jogging it's a quick step, sprinting it's a roll. Hits go straight through you for a moment. It costs breath, so you can't do it forever. While a magician has the ball floating, a flick throws that instead.</p></section><section><h3>Health</h3><p>Every hit takes some. Run out and you're down for a long time, then back at full. Stay out of trouble for three seconds and it starts to heal.</p></section><section><h3>House rules</h3><p>First to three goals takes the round. Whoever lost it gets even: they pick a curse for the winners, or a perk for themselves, and it stays all night. At two rounds each, the last round adds one more rule for everybody. First to three rounds wins.</p></section><section><h3>Where the cowboy shoots you</h3><dl>${HITS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section><section><h3>Sprinting costs you</h3><p>The ring at your feet is your breath. Empty it and you can't sprint again until you ease off and get some back. Tackles use it too. You also turn wide, your touches run loose enough to steal, and hits land harder. Without the ball, tap Kick to call for a pass.</p></section><br>`;
-let resume = null, mode = 'solo';                 // mode: what Restart starts again. solo, free, or a lesson's name
+let resume = null, mode = 'solo';                 // mode: what Restart starts again. solo, free or lesson
 const PAGES = ['home', 'modes', 'practising', 'player', 'result', 'party', 'lobby'];
 function show(id) {
   for (const k of PAGES) $(k).hidden = k !== id; $('menu').hidden = !id; $('menu').scrollTop = 0; document.body.classList.toggle('picking', id === 'player');
-  if (id === 'player') openPlayer(); else closePlayer(); if (id === 'practising') showLessons();
+  if (id === 'player') openPlayer(); else closePlayer(); if (id === 'practising') $('learnNote').textContent = isLearned() ? 'Done. Do it again if you like' : 'Run, kick, fight, dodge';
 }
 function enter() { wake(); clearAwards(); show(null); document.body.classList.add('playing'); $('hud').hidden = false; app.playing = true; showScore(); banner('', '', 0); document.activeElement?.blur(); }
 function start(what) {
-  mode = what; endLesson(); sheet(null); app.meId = 0; sim.players.forEach((p, i) => { p.human = i === 0; }); sim.practice = what !== 'solo'; sim.newMatch(); if (LESSONS[what]) beginLesson(what); syncTune(); sim.events.length = 0;
+  mode = what; endLesson(); sheet(null); app.meId = 0; sim.players.forEach((p, i) => { p.human = i === 0; }); sim.practice = what !== 'solo'; sim.newMatch(); if (what === 'lesson') beginLesson(); syncTune(); sim.events.length = 0;
   if (resume) { sim.score = resume.score; sim.rounds = resume.rounds || [0, 0]; sim.twists = (resume.twists || []).filter(t => t.id); sim.load(sim.save()); resume = null; } enter();
 }
 function idle() { app.playing = false; endLesson(); document.body.classList.remove('playing'); $('hud').hidden = true; release(); }
@@ -89,18 +88,15 @@ function matchOver() {
 }
 
 // ---------- Getting into a match ----------
-go.onclick = () => { if (resume) start('solo'); else show('modes'); };
-$('solo').onclick = $('again').onclick = () => start('solo'); $('practice').onclick = () => { $('practiceTitle').textContent = 'Practice'; show('practising'); };
-$('free').onclick = () => start('free');
+go.onclick = () => { if (resume) start('solo'); else openModes(); };
+const openModes = (title = 'Play') => { $('modesTitle').textContent = title; show('modes'); };
+$('solo').onclick = $('again').onclick = () => start('solo'); $('practice').onclick = () => show('practising');
+$('learn').onclick = () => start('lesson'); $('free').onclick = () => start('free');
 let back = 'home';                                // where the player screen was opened from
 for (const [id, from] of [['me', 'home'], ['resultMe', 'result'], ['lobbyMe', 'lobby']]) $(id).onclick = () => { back = from; if (app.net) app.meId = Math.max(0, app.net.seat); show('player'); };
 $('meDone').onclick = () => { show(back); if (app.net) drawLobby(); };
-for (const b of document.querySelectorAll('.home')) b.onclick = () => goHome();
-function showLessons() {
-  const box = $('lessons'), next = nextLesson(); box.textContent = '';
-  for (const id of LESSON_IDS) { const b = put('button', '', box), done = isLearned(id); put('b', LESSONS[id].name, b); put('small', done ? 'Done' : LESSONS[id].text, b); b.classList.toggle('done', done); b.classList.toggle('next', id === next); b.onclick = () => start(id); }
-}
-onFinish(id => { attract(); $('practiceTitle').textContent = !id ? 'Practice' : nextLesson() ? 'Got it. Next?' : 'That\'s everything. Go hurt someone.'; show('practising'); });
+for (const b of document.querySelectorAll('.home')) b.onclick = goHome;
+onFinish(done => { attract(); if (done) openModes('Good. Go hurt someone.'); else show('practising'); });
 $('restart').onclick = () => { if (!app.net) start(mode); else if (app.net.role === 'host') { sheet(null); kickOff(); } };
 function goHome() { sheet(null); if (mode === 'free') { setCast(0); showOpts(); } if (app.net) { app.net.leave(); app.net = null; } clearAwards(); attract(); show('home'); chars.forEach((c, i) => { setTag(c, ''); present(c, i ? '' : myLook()); }); if (location.hash) history.replaceState(null, '', ' '); }
 $('quit').onclick = goHome;
@@ -146,7 +142,7 @@ $('friends').onclick = () => { show('party'); say2('One person starts a match, a
 $('make').onclick = () => connect(newCode(), true);
 $('join').onclick = () => { const c = cleanCode($('code').value); if (c.length < 4) { say2('Codes are four letters or numbers.'); return; } connect(c, false); };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
-$('partyBack').onclick = () => { joining++; $('make').disabled = $('join').disabled = false; show('modes'); }; $('leave').onclick = goHome;
+$('partyBack').onclick = () => { joining++; $('make').disabled = $('join').disabled = false; openModes(); }; $('leave').onclick = goHome;
 const kickOff = () => { if (app.net?.role !== 'host') return; syncTune(); overAt = 0; app.net.start(); app.meId = Math.max(0, app.net.seat); enter(); };
 $('startNet').onclick = kickOff;
 $('copy').onclick = async () => { const link = PAGE + '#play-' + app.net.code; try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = link; } setTimeout(() => { $('copy').textContent = 'Copy link'; }, 2500); };
@@ -165,8 +161,9 @@ export function checkRematch() {                  // the host started another ma
   overAt = 0; if (app.net.seat >= 0) { app.meId = app.net.seat; enter(); } else attractWatch();
 }
 export function openMenu() {                      // everything has loaded
-  if (!resume) go.textContent = 'Play'; if (!resume && !nextLesson()) $('blurb').hidden = true;
+  if (!resume && isLearned()) $('blurb').hidden = true;
   for (const b of document.querySelectorAll('#home button')) b.disabled = false;
+  window.loading.done();
   if (caught) toast('Nice try, hackerman. Check your hats.');
   if (invited()) connect(invited(), false);
 }

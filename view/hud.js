@@ -4,7 +4,8 @@ import { TWISTS } from '../sim/twists.js';
 import { $, T, app, sim } from './setup.js';
 import { cam, renderer, stage } from './scene.js';
 import { chars, eye } from './characters.js';
-import { BUTTONS, flip } from './input.js';
+import { flip } from './input.js';
+import { KIT } from './items.js';
 
 export function showScore() {
   for (const i of [0, 1]) { const el = $('s' + i); el.textContent = sim.score[i]; el.dataset.pips = '★'.repeat(sim.rounds[i]) + '☆'.repeat(NIGHT - sim.rounds[i]); }
@@ -35,15 +36,25 @@ function fit(el, text) {
   const ways = [[text, size * 0.72 / wide(text)], ...words.slice(1).map((_, i) => { const a = words.slice(0, i + 1).join(' '), b = words.slice(i + 1).join(' '); return [a + '\n' + b, size * 0.63 / Math.max(wide(a), wide(b))]; })].map(([t, px]) => [t, Math.min(most, px)]);
   const best = ways.reduce((a, b) => (b[1] > a[1] + 0.5 ? b : a)); if (size && document.fonts.check('700 16px Barlow')) fits.set(key, best); return best;
 }
+// Who you are right now, in the corner. Hold it to toss them away. An empty ring when you're nobody
+let worn = null;
+function drawPerk() {
+  const el = $('drop'), k = KIT[worn], g = $('dropIcon').getContext('2d'); el.classList.toggle('empty', !k); el.setAttribute('aria-label', k ? `${k.name}. Hold to toss it` : 'No character'); g.clearRect(0, 0, 96, 96);
+  if (k) { g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#16204f'; k.icon(g); }
+}
+let pressedAt = 0;
+$('drop').addEventListener('pointerdown', () => { pressedAt = performance.now(); });
+$('drop').addEventListener('pointerup', () => { if (worn && !sim.tune.cast && performance.now() - pressedAt < TOSS * 700) toast('Hold it to toss it away.'); });
 const inSteps = k => (Math.round(k * 12) / 12).toFixed(2);      // the button rings are repainted at every change, which phones are slow at
 export function updateHud({ fx, fz }) {           // fx, fz: where the camera is looking
   const pm = chars[app.meId].p, fl = flip(), side = app.view === 'side';
   const s = [sim.score, sim.rounds, sim.twists.map(t => t.id + t.team)].join('|'); if (s !== lastScore) { lastScore = s; showScore(); }
   showPick();
-  for (const n of BUTTONS) { const el = $(n), t = sim.label(pm, n); if (el.dataset.t !== t) { el.dataset.t = t; const span = el.querySelector('span'), [words, px] = fit(el, t); span.textContent = words; span.style.fontSize = px.toFixed(1) + 'px'; } }
+  for (const n of ['fire', 'kick']) { const el = $(n), t = sim.label(pm, n); if (el.dataset.t !== t) { el.dataset.t = t; const span = el.querySelector('span'), [words, px] = fit(el, t); span.textContent = words; span.style.fontSize = px.toFixed(1) + 'px'; } }
   const shots = pm.item && !sim.tune.cast ? pm.ammo : ''; if ($('ammo').textContent !== String(shots)) $('ammo').textContent = shots;
   const ready = inSteps(Math.max(0, 1 - pm.cdFire)); if (ready !== lastReady) { lastReady = ready; $('fire').style.setProperty('--c', ready); }
-  const hold = inSteps(pm.hold > 0.2 ? 1 - pm.hold / TOSS : 1); if (hold !== lastHold) { lastHold = hold; $('kick').style.setProperty('--c', hold); }
+  if (worn !== pm.item) { worn = pm.item; drawPerk(); }
+  const hold = inSteps(1 - pm.hold / TOSS); if (hold !== lastHold) { lastHold = hold; $('drop').style.setProperty('--c', hold); }
   $('fire').classList.toggle('aim', pm.state === 'aim');
   pointTo(findTarget(), fx, fz, fl, side);
 }

@@ -2,13 +2,14 @@
 import { createSim, DEFAULTS } from '../sim.js';
 
 export const $ = id => document.getElementById(id), go = $('go');
-export const fail = msg => { go.textContent = msg; for (const b of document.querySelectorAll('#home button')) b.disabled = true; };
+const { loading } = window;                       // the loading screen, at the top of the body in index.html
 export let T, R;                                 // Three.js and Rapier
 try {
-  T = await import('three'); go.textContent = 'Loading physics';
+  T = await import('three'); loading.to(0.6, 6);
   R = await import('../rapier.js').then(async m => { await m.default.init(); return m.default; })
     .catch(async () => { const { default: full } = await import('rapier'); await full.init(); return full; });      // where the binary can't be fetched, the full package still works
-} catch (e) { console.error(e); fail("Couldn't load. Check your connection and reopen."); throw e; }
+} catch (e) { console.error(e); loading.fail(); throw e; }
+loading.to(0.95, 5);
 await Promise.race([document.fonts.load("40px 'Bowlby One'"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;

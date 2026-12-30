@@ -59,6 +59,7 @@ try {
 } catch { }
 document.addEventListener('visibilitychange', () => { release(); bgLast = 0; last = performance.now(); });
 
+await new Promise(r => setTimeout(r, 30));      // let the loading bar move before the phone gets stuck in
 warmUp(); last = performance.now();
 requestAnimationFrame(frame);
 if (!(await updating())) openMenu();

@@ -14,7 +14,7 @@ export const DAMAGE = { punch: [12, 14, 30], shot: 15, leg: 30, tackle: 45, body
 export const CARRY = 1.8, WRIGGLE = 0.2;                              // seconds you can hold someone overhead, and what each of their presses takes off it
 export const HEFT = 3, PARRY = { dur: 0.6, safe: 0.42 };             // seconds you can hold the ball overhead; how long a parry takes, and how much of it works
 export const DRAG_TIME = 0.95, BREAK = 4, QUAKE = 3.4;               // seconds a lasso drags you, presses to break it, and how far an elbow drop shakes
-export const TOSS = 0.7;                                             // seconds to hold Kick to throw your character away
+export const TOSS = 0.7;                                             // seconds to hold its icon to throw your character away
 export const LEVITATE = { reach: 11, hold: 2.4, height: 1.9 };         // how far away a magician can lift the ball, for how many seconds, and how high
 export const STATS = ['hits', 'kos', 'floored', 'missed', 'tripped', 'goals'];      // counted all night, for the awards
 export const STAND_Y = 0.9, G = 22, DRAG = 0.45;
