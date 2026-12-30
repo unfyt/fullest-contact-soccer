@@ -215,9 +215,9 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     launch(p, dx / d, dz / d, reach(d, clamp(d / 15, 0.3, 1.1)) + 1.5, 0.6);
     emit('kick', b, { by: p.id, kind: 'pass', c: 0.15 });
   }
-  // Which way: wherever the stick points, or straight back if it's at rest
+  // Which way: wherever you're heading, or facing if you're standing
   function dodge(p) {
-    const inp = p.input, kind = p.ran > 0 ? 'roll' : 'step', D = DODGE[kind], d = Math.hypot(inp.x, inp.z) > 0.12 ? Math.atan2(inp.x, inp.z) : wrap(p.face + Math.PI);
+    const inp = p.input, moving = Math.hypot(inp.x, inp.z) > 0.25, kind = p.ran > 0 ? 'roll' : moving ? 'step' : 'hop', D = DODGE[kind], d = moving ? Math.atan2(inp.x, inp.z) : wrap(p.face);
     if (kind === 'roll') p.face = d;
     p.state = 'act'; p.act = { kind, n: d, t: D.dur, dur: D.dur, hits: new Set() }; p.cdDodge = D.dur + 0.45; p.comboT = 0; p.combo = 0;
     tire(p, D.cost); emit(kind, at(p), { by: p.id });

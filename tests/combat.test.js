@@ -53,6 +53,10 @@ const mash = i => i % 8 < 3;
     const x = me.body.translation().x; tick({ x: 1, dodge: true }, { fire: true }); for (let i = 0; i < 25; i++) tick({}, {});
     assert(seen.some(e => e.type === kind), `should ${kind}`); assert(me.body.translation().x > x + 1.5, 'it should cover some ground'); assert(me.wind < 1); assert.equal(me.hp, HP, 'the punch should miss'); assert(!seen.some(e => e.type === 'stun'));
   }
+  { // From standing: a hop, the way you face
+    const { s, me, seen } = duel(); s.players[2].body.setTranslation({ x: 9, y: 0.9, z: 0 }, true); const z = me.body.translation().z; for (let i = 0; i < 25; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.dodge = i < 3; s.step(); seen.push(...s.events.splice(0)); }
+    assert(seen.some(e => e.type === 'hop')); assert(me.body.translation().z < z - 1, 'a hop should go forward');
+  }
   { // A real double tap out of a sprint: let go for a fifth of a second, then tap
     const { s, me, seen, run } = duel(); s.players[2].body.setTranslation({ x: 9, y: 0.9, z: 0 }, true); for (let i = 0; i < 40; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.z = -1; s.step(); }
     run(12); me.input = { x: -1, z: 0, dodge: true }; s.step(); seen.push(...s.events.splice(0)); assert(seen.some(e => e.type === 'roll'), 'a double tap out of a sprint should roll');
