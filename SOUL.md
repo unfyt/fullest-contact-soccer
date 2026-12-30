@@ -35,7 +35,8 @@ Every feature should make that moment happen more often, land harder, or be funn
 - Folded from stiff card: a few big flat panels, hard edges, flat colour. No outlines, soft shading or gloss.
 - Menus are crayon on sketchbook paper, as if one kid made the whole game.
 - Everyone is lost in a shirt three sizes too big. Their faces are blank: square eyes over a tall collar, and no mouth.
-- Blue against yellow, wherever you're playing: a coral street court, a muddy park, a supermarket car park, a huge stadium nobody came to. The joke is always the place, told straight. Ink navy for outlines and cream for paper, like a comic.
+- Hand-made, and made on purpose. One idea that everything else follows from: it's all folded from card and drawn in crayon. If it could have come from any other game, or from an AI-made cartoon, it's wrong.
+- Blue against yellow, wherever you're playing: a coral street court, a muddy park, a supermarket car park, a huge stadium nobody came to. The joke is always the place, told straight. Ink navy for writing and cream for paper.
 - Cartoon violence only. Hats fly off and people go limp and spin. No blood, no injuries that last, and everyone gets up.
 - Sounds are thumps, whooshes and toy pops.
 - The words are short and deadpan: BONK, OOF, MY LEG. The game never explains its own joke.
@@ -43,6 +44,20 @@ Every feature should make that moment happen more often, land harder, or be funn
 ## What goes on the screen
 
 As little as possible. Before adding an indicator, put the information on something that's already there: breath is in your ring, health floats over whoever is hurt, and one arrow points at whatever matters most.
+
+## What we keep choosing
+
+Taste, learned by making things and throwing most of them away. When two options are close, these have settled it every time.
+
+- **Take away before adding.** Asked for more, the answer has usually been fewer things on the screen, and the ones left doing more. Pickups were redrawn as see-through paper because the solid ones stole attention from the game.
+- **Deadpan beats expressive.** The rounded players with big faces looked friendly, and like everything else. The ones with blank square eyes get the laugh.
+- **Things are drawn, not typed into boxes.** The end of a match was a grid of numbers. Now it's a police line-up. A title is a logo with a joke in it. If something is only text in a rectangle, it isn't finished.
+- **Find out by playing.** Teach running, kicking, fighting and dodging, and nothing else. Working out what the luchador does, halfway through being flattened by one, is the fun part. So is not knowing which celebration you'll get.
+- **Thumbs stay put.** Nobody should lift a thumb off the stick to do anything. Flicks happen with the other one, and go the way you flicked.
+- **Unfair is fine if it's rare, seen coming, or handed to whoever is losing.** Never all the time, and never to the team that's already winning.
+- **Everything can be fought.** Dodge it, mash out of it, get up faster, tackle them while they celebrate. Waiting helplessly is the only real punishment, so keep it short.
+- **Variety is free when it's only for looks.** Hats, places and celebrations can keep growing. Moves can't.
+- **If five minutes in it feels the same, it isn't done.** That's why there are rounds, twists, characters and somewhere different to play.
 
 ## Before adding something
 

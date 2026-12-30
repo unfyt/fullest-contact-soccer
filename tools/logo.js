@@ -1,6 +1,6 @@
-// Draws the logo and writes it into index.html, so the loading screen has it before anything else arrives. After changing it: node tools/logo.js
+// Draws the logo and writes it into index.html, so the loading screen has it before anything else arrives, and into docs/ for the readme. After changing it: node tools/logo.js
 // The letters are folded from one strip of card. At each corner the strip turns over, which cuts the corner off and leaves a darker triangle.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const HALF = 13, MID = 56, LOW = 99, H = 112;      // half the strip's width, then the middle line, the bottom line and the height
 // Each letter: how wide, then its strips, back to front
@@ -37,4 +37,6 @@ const logo = blank => word('WALK', 'ink', 0, 6, blank) + word('IT', 'coral', 395
 const symbol = (id, blank) => `<symbol id="${id}" viewBox="-8 -4 512 264">${logo(blank)}</symbol>`;
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -12 140 140"><path d="M-34-12H106V128H-34Z" fill="#fff4dc"/>${letter('F', 'blue', 0, 0, false, 12)}${plaster(28, 88, -24)}</svg>`;
 const file = new URL('../index.html', import.meta.url), page = readFileSync(file, 'utf8'), swap = (text, name, inside) => { const re = new RegExp(`(<!-- ${name} -->)[^]*?(<!-- /${name} -->)`); if (!re.test(text)) throw new Error(`index.html has no place for the ${name}`); return text.replace(re, (_, a, b) => a + inside + b); };
+mkdirSync(new URL('../docs/', import.meta.url), { recursive: true });      // on its own piece of paper, so it reads on GitHub's dark theme too
+writeFileSync(new URL('../docs/logo.svg', import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -44 616 344"><path d="M-60-38L120-44L330-39L556-44L551 120L556 296L300 300L90 295L-56 300L-60 130Z" fill="#fff4dc"/>${logo(false)}</svg>\n`);
 writeFileSync(file, swap(swap(page, 'icon', `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(icon)}">`), 'logo', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${symbol('logoBlank', true)}${symbol('logoCard', false)}</svg>`));

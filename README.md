@@ -1,34 +1,83 @@
-# fullest-contact-soccer
+<p align="center">
+  <a href="https://unfyt.github.io/fullest-contact-soccer/"><img src="docs/logo.svg" alt="Walk It Off" width="440"></a>
+</p>
 
-Low-poly, full-contact soccer in the browser. Play bots, or up to 2v2 online with friends. Works on phones and computers.
+<h3 align="center">(fuller contact soccer)</h3>
 
-**Play it: https://unfyt.github.io/fullest-contact-soccer/**
+<p align="center">
+  Two buttons, no refs. Play bots, or up to 2v2 with friends, in the browser on a phone or a computer.<br>
+  <b><a href="https://unfyt.github.io/fullest-contact-soccer/">Play it</a></b>
+</p>
 
-Two buttons. **Kick** (J) goes where you aim: flick the ball button, gently or hard, or hold it, drag and let go. Hold it long enough and it's a cannon that flattens people. On a keyboard, hold J, aim with the movement keys and let go.
+<p align="center">
+  <img src="docs/home.png" alt="The home screen, in crayon on torn paper" width="24%">
+  <img src="docs/tackle.png" alt="A flying tackle" width="24%">
+  <img src="docs/pick.png" alt="The losing team picking a curse for the winners" width="24%">
+  <img src="docs/lineup.png" alt="The end of a match: everyone lined up, holding a card with what they did" width="24%">
+</p>
 
-**Fire** (K) depends on how fast you're going:
+## What this is
 
-| | Standing | Jogging | Sprinting |
-|---|---|---|---|
-| **Fire** (K) | Punch | Punch | Flying tackle |
+A place for me to experiment with three things at once: **Three.js**, **game design** and **multiplayer**. It's a soccer game where the foul is the point, and it's meant to be played with friends who will hold it against you.
 
-Question mark bubbles drop onto the court and turn you into a character, which changes Fire until you run out or get floored. An icon by the buttons shows who you are: hold it (or L) to toss them away. Blue bubbles hold the common ones, and gold ones might hold a rare one:
+There's no engine, no build step and no game server. It's plain JavaScript files that a browser can run as they are.
+
+### Three.js
+
+- **Everything is made in code.** There are no model or image files. Players are folded out of flat panels, like stiff card, and the hats are strips of card rolled into tubes.
+- **It's built for phones.** A whole body is one skinned mesh, so four players take 16 draw calls instead of 56. A normal frame draws about 40 things.
+- **Nothing is prepared mid-match.** Everything gets drawn once behind the loading screen, and a test fails if anything new turns up later. If a phone still struggles, the game drops the extras first, then sharpness.
+- **The menus are drawn too.** Every button is a few wobbly crayon lines, worked out for its exact size.
+
+### Game design
+
+- **Two buttons, a lot of trouble.** An early version had about 20 moves, and they all felt the same. Now what you do depends on how fast you're going.
+- **You can always see it coming.** Big hits have a tell, and there's an answer to all of them.
+- **Losing buys you something.** Lose a round and you choose a curse for the winners or a perk for yourselves. It lasts all night.
+
+[SOUL.md](SOUL.md) says what the game is trying to be. [CLAUDE.md](CLAUDE.md) has the reason behind each decision, including the ones that didn't work.
+
+### Multiplayer
+
+- **Browsers talk straight to each other** over WebRTC. One player's browser runs the real match, and joining takes a link.
+- **Your own player reacts at once.** Everyone else's browser runs the same match slightly ahead. When the host's version arrives, it rewinds, replays your buttons and smooths over the difference.
+- **The host can leave.** The next player's browser takes over and the match carries on.
+- **It's tested on a bad connection**: a laggy pretend network that loses messages, with the host dropping out halfway.
+
+## Somewhere different every match
+
+<p align="center">
+  <img src="docs/place-street.png" alt="Washing Day: a street court with shirts drying over the stands" width="24%">
+  <img src="docs/place-park.png" alt="Sunday League: a muddy park" width="24%">
+  <img src="docs/place-cars.png" alt="Two Hours Max: a supermarket car park" width="24%">
+  <img src="docs/place-big.png" alt="Sold Out: a huge stadium with ten people in it" width="24%">
+</p>
+
+They're only for looks. The crowd follows the ball, and three judges score the big hits.
+
+## How to play
+
+| | Phone | Keyboard |
+|---|---|---|
+| **Move** | Thumb anywhere on the left | WASD or arrow keys |
+| **Sprint** | Push past the rim until it clicks | Hold Shift |
+| **Kick** | Flick the ball button the way you want it to go. Hold for a cannon | J, aimed with the movement keys |
+| **Fire** | The fist | K |
+| **Dodge** | Flick with your other thumb | Tap a direction twice |
+
+**Fire** is a punch, and the third in a row is a haymaker. At a sprint it's a flying tackle. Miss and you'll regret it. On the floor, mash the buttons to get up sooner. After a goal, it celebrates.
+
+Question mark bubbles turn you into someone else until you run out or get floored:
 
 | | Standing | Jogging | Sprinting: the dive ends in... |
 |---|---|---|---|
 | **Luchador** | Parry: slam whoever hits you | Lariat: scoop up a person or the ball, then throw | An elbow drop that shakes everyone nearby |
-| **Magician** (rare) | Lift the ball from a distance, then flick it any way you like | Swap places, and take the ball | Coming out behind them with the ball |
 | **Cowboy** | Hold to aim | Hip shot | A lasso, dragging them behind you |
+| **Magician** (rare) | Lift the ball from a distance, then flick it any way you like | Swap places, and take the ball | Coming out behind them with the ball |
 
-Land a punch and keep tapping: the third is a haymaker. A miss costs breath, and three in a row puts you on the floor. Run out of health and you're out cold for a bit.
+First to three goals takes the round, and first to three rounds takes the night. Awards at the end unlock hats, mostly for doing badly.
 
-First to three goals wins the round, and the losers get even: they pick a curse for the winners or a perk for themselves, and it stays all night. If it gets to two rounds each, the last round adds one more rule for everybody: an ice court, a beach ball, low gravity and so on. First to three rounds wins. Awards at the end unlock hats.
-
-Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick past the rim until it clicks. You run out of breath, shown by the ring at your feet. A tackle that hits nothing leaves you on your face. On the floor, mash the buttons to get up sooner. After you score, Fire celebrates. To dodge, flick any direction with your other thumb, or tap a direction key twice.
-
-New to it? Practice has a short tutorial that waits for you to do each thing, or you can mess around while everyone else stands still. Your player is where you choose a name, skin, hair and hat. They're saved in your browser, and friends see them online.
-
-## Run it
+## Run it yourself
 
 ```
 npm start
@@ -36,21 +85,15 @@ npm start
 
 Then open http://localhost:8000. Any static file server works. Opening `index.html` directly doesn't.
 
-## Test it
+To run every check, which needs Chrome or Edge:
 
 ```
 npm install
 npm run check
 ```
 
-That runs the linter, the match and online tests, and the real page in headless Chrome or Edge. [CLAUDE.md](CLAUDE.md) explains how the code is laid out and how to add things. [SOUL.md](SOUL.md) explains what the game is trying to be.
+To put your own copy online, serve the files from anywhere, such as GitHub Pages. Some mobile and office networks block browsers from connecting directly. To cover them, add a TURN relay in `config.js`. Everything in that file is public, so use short-lived or restricted credentials.
 
-## Put it online
+## Built with
 
-It's all static files with no build step. GitHub Pages serves the `main` branch, so pushing there updates the live game.
-
-Online matches connect browsers directly, so there's no game server. Some mobile and office networks block that. To cover them, add a TURN relay in `config.js`. Everything in that file is public, so use short-lived or restricted credentials.
-
-## Credits
-
-[Three.js](https://threejs.org), [Rapier](https://rapier.rs) and [Trystero](https://github.com/dmotz/trystero) (bundled as `p2p.js`, licence in `LICENSE-trystero.txt`).
+[Three.js](https://threejs.org) for drawing, [Rapier](https://rapier.rs) for physics and [Trystero](https://github.com/dmotz/trystero) for connecting players. Licences for the bundled ones are in `LICENSE-rapier.txt` and `LICENSE-trystero.txt`.

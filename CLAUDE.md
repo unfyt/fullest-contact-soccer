@@ -6,6 +6,13 @@ A browser "friend slop" soccer game: low-poly, very simple, and full contact on 
 
 Read `SOUL.md` before designing anything new. It says what the game is trying to be, and how to tell whether an idea fits.
 
+## How we work on it
+
+- **Anything you can see gets mocked first.** Two to four options as screenshots from the real game, one recommended, then build only what was picked. Mocks live outside this folder.
+- **Then it goes live.** Finished, tested work is pushed to `main` without asking, because it gets tried on a phone from the live page. So say what to look for on a phone.
+- **Look at the screenshots yourself before calling it done**, at 390x780, 320x454 and sideways. The tests have passed with a headless crowd and with a camera pointing at the floor.
+- **Write down why** in "Design decisions" when something is chosen or turned down, and in `SOUL.md` when it says something about taste.
+
 ## Files
 
 No build step. Plain ES modules, served as static files. Three.js and Rapier load from jsDelivr, with versions pinned in the import map in `index.html`.
@@ -32,8 +39,9 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `net.js`: online play.
 - `p2p.js`: Trystero 0.27.0, bundled and minified. Don't edit it. To update: `npx esbuild node_modules/trystero/dist/index.mjs --bundle --minify --format=esm --outfile=p2p.js`
 - `rapier.js`: the physics library without the 4 MB of text baked into it; the binary comes from the CDN. Don't edit it. After changing the Rapier version, run `node tools/slim-rapier.js`.
-- `tools/logo.js`: draws the logo and the tab icon into `index.html`. Run it after changing either: `node tools/logo.js`
-- `tests/page.js`: opens the real page for the browser and stress tests.
+- `tools/logo.js`: draws the logo and the tab icon into `index.html`, and the logo into `docs/` for the readme. Run it after changing either: `node tools/logo.js`
+- `tools/pictures.js`: retakes the readme's pictures, in `docs/`, from the real game. Run it when the look changes: `node tools/pictures.js`
+- `tests/page.js`: opens the real page for the browser and stress tests, and the pictures.
 - `config.js`: app ID and optional TURN relay, for the self-hosted version.
 
 ## Commands
@@ -137,6 +145,8 @@ Reported on an iPhone 14 Pro: 15 to 19 frames a second after goals and in busy m
 
 ## Next ideas
 
+- On a real phone: is the white ring easy to see on the grey car park, does the opening look around get old, and is it still 60 frames a second in all four places? The slow spell after goals on an iPhone 14 Pro was reported before the players became one mesh each, and hasn't been checked since.
+- More places. They're only for looks, so they're cheap to add.
 - Test online play between real devices on different networks. So far it has only been tested in simulation.
 - More characters: a karate kid with a charged kick to the leg, body or head, and a goalie with giant gloves.
 - Bots almost never land a cannon knockdown or a headshot. Teach them, so people see those more.
