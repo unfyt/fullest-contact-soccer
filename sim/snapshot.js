@@ -1,22 +1,22 @@
 // The whole match as plain numbers: sent to guests about 28 times a second, and enough for any of them to take over.
 // Every field that affects play must be in both save() and load(). tests/save.test.js fails if you forget one.
 import { STATS, wrap, zoneAt } from './rules.js';
-import { ITEM_IDS } from './items.js';
+import { ITEM_IDS, ON_COURT } from './items.js';
 import { TWIST_IDS } from './twists.js';
 
 export function createSnapshot(sim, { at, applyTwists }) {
   const { players, ball } = sim;
-  const STATES = ['up', 'down', 'stun', 'aim', 'act'], ACTS = ['windup', 'dive', 'punch', 'step', 'roll', 'hop'], PHASES = ['ready', 'play', 'goal', 'over', 'pick'], GAITS = [null, 'still', 'jog', 'sprint'], BTN = ['kick', 'fire', 'dodge'];
+  const STATES = ['up', 'down', 'stun', 'aim', 'act', 'held'], ACTS = ['windup', 'dive', 'punch', 'step', 'roll', 'hop', 'grab', 'carry', 'clothesline', 'cast'], PHASES = ['ready', 'play', 'goal', 'over', 'pick'], GAITS = [null, 'still', 'jog', 'sprint'], BTN = ['kick', 'fire', 'dodge'];
   const n2 = v => Math.round(v * 100) / 100, n3 = v => Math.round(v * 1000) / 1000, v3 = v => [n3(v.x), n3(v.y), n3(v.z)], xyz = a => ({ x: a[0], y: a[1], z: a[2] });
   const mask = set => { let m = 0; if (set) for (const p of set) m |= 1 << p.id; return m; }, unmask = m => new Set(players.filter(p => m >> p.id & 1));
-  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran', 'way'];
+  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran', 'way', 'roll', 'prize', 'gold', 'hide', 'flung'];
 
   function save() {
     const H = sim.hot;
     return [sim.tick, PHASES.indexOf(sim.phase), n2(sim.timer), sim.score[0], sim.score[1], sim.owner ? sim.owner.id : -1, sim.lastTouch ? sim.lastTouch.id : -1, sim.rng, sim.first, n2(sim.itemT), sim.itemId,
       H ? [H.by.id, n2(H.t), n2(H.age), mask(H.hit)] : 0,
       sim.shots.map(s => [n2(s.x), n2(s.z), n3(s.dx), n3(s.dz), n3(s.life), s.by.id]),
-      sim.items.map(i => [i.id, n2(i.x), n2(i.z), i.ammo, n2(i.t), n2(i.sx), n2(i.sy), n2(i.sz), ITEM_IDS.indexOf(i.kind)]),
+      sim.items.map(i => [i.id, n2(i.x), n2(i.z), i.ammo, n2(i.t), n2(i.sx), n2(i.sy), n2(i.sz), ON_COURT.indexOf(i.kind)]),
       [...v3(ball.translation()), ...v3(ball.linvel()), ...v3(ball.angvel())],
       players.map(p => {
         const q = p.body.rotation(), A = p.act, M = p.aim, L = p.launch, inp = p.input;
@@ -26,15 +26,16 @@ export function createSnapshot(sim, { at, applyTwists }) {
           A ? [ACTS.indexOf(A.kind), n3(A.t), A.dur, !!A.landed * 1 | !!A.header * 2, mask(A.hits), n3(A.n)] : 0,
           M ? [M.v ? M.v.id : -1, n3(M.t), n3(M.a), n3(M.b), n3(M.u), n3(M.h)] : 0,
           L ? [...v3(L.lin), ...v3(L.ang)] : 0, STATS.map(k => p.stats[k])];
-      }), sim.rounds, sim.twists.map(id => TWIST_IDS.indexOf(id)), sim.choices.map(id => TWIST_IDS.indexOf(id)), n2(sim.idle)];
+      }), sim.rounds, sim.twists.map(id => TWIST_IDS.indexOf(id)), sim.choices.map(id => TWIST_IDS.indexOf(id)), n2(sim.idle),
+      sim.decoys.map(d => [n2(d.x), n2(d.z), n3(d.dx), n3(d.dz), n2(d.t), d.by.id])];
   }
   function load(a) {
     const by = i => players[i] || null;
     sim.tick = a[0]; sim.phase = PHASES[a[1]]; sim.timer = a[2]; sim.score = [a[3], a[4]]; sim.owner = by(a[5]); sim.lastTouch = by(a[6]); sim.rng = a[7]; sim.first = a[8]; sim.itemT = a[9]; sim.itemId = a[10];
-    sim.rounds = [...a[16]]; sim.twists = a[17].map(i => TWIST_IDS[i]); sim.choices = a[18].map(i => TWIST_IDS[i]); sim.idle = a[19]; applyTwists();
+    sim.rounds = [...a[16]]; sim.twists = a[17].map(i => TWIST_IDS[i]); sim.choices = a[18].map(i => TWIST_IDS[i]); sim.idle = a[19]; sim.decoys = a[20].map(d => ({ x: d[0], z: d[1], dx: d[2], dz: d[3], t: d[4], by: by(d[5]) })); applyTwists();
     sim.hot = a[11] ? { by: by(a[11][0]), t: a[11][1], age: a[11][2], hit: unmask(a[11][3]) } : null;
     sim.shots = a[12].map(s => ({ x: s[0], y: 1.05, z: s[1], dx: s[2], dz: s[3], life: s[4], by: by(s[5]) }));
-    sim.items = a[13].map(i => ({ id: i[0], x: i[1], z: i[2], ammo: i[3], t: i[4], sx: i[5], sy: i[6], sz: i[7], kind: ITEM_IDS[i[8]] }));
+    sim.items = a[13].map(i => ({ id: i[0], x: i[1], z: i[2], ammo: i[3], t: i[4], sx: i[5], sy: i[6], sz: i[7], kind: ON_COURT[i[8]] }));
     const b = a[14]; ball.setTranslation(xyz(b), true); ball.setLinvel(xyz(b.slice(3)), true); ball.setAngvel(xyz(b.slice(6)), true);
     players.forEach((p, i) => {
       const d = a[15][i], f = d[1], down = d[0] === 1, q = d[13];

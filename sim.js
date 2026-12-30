@@ -1,8 +1,8 @@
 // Game rules and physics. No rendering, no DOM: the same file runs in Node for tests.
 // Every player, human or bot, is driven by the same input: {x, z, kick, fire, dodge, way}. Stick length sets the gait, and way is the direction of a dodge.
-// Around it: sim/rules.js (numbers), sim/items.js (pickups), sim/twists.js (house rules), sim/bots.js (bot decisions), sim/snapshot.js (save and load).
-import { BALL_R, CATCH, DAMAGE, DEFAULTS, DODGE, DRAG, G, HEAL, HEAL_WAIT, HP, JOG, NIGHT, PICK_TIME, PITCH, REST, ROUND, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, clamp, mix, moveName, turn, wrap, zoneAt } from './sim/rules.js';
-import { ITEMS, ITEM_IDS } from './sim/items.js';
+// Around it: sim/rules.js (numbers), sim/items.js (characters and crates), sim/twists.js (house rules), sim/bots.js (bot decisions), sim/snapshot.js (save and load).
+import { BALL_R, CARRY, CATCH, DAMAGE, DECOY, DEFAULTS, DODGE, DRAG, G, HEAL, HEAL_WAIT, HIDE, HP, JOG, MISS_COST, NIGHT, PICK_TIME, PITCH, REST, ROUND, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, WRIGGLE, clamp, mix, moveName, turn, wrap, zoneAt } from './sim/rules.js';
+import { GOLD, ITEMS, ITEM_IDS, MAX_LOOT, SPIN, draw } from './sim/items.js';
 import { TWIST_IDS } from './sim/twists.js';
 import { createBots } from './sim/bots.js';
 import { createSnapshot } from './sim/snapshot.js';
@@ -20,7 +20,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   box(0, -0.5, 0, 40, 0.5, 40).setFriction(0.6);
   box(0, H + 0.5, 0, 40, 0.5, 40);
   for (const s of [-1, 1]) {
-    box(s * (w / 2 + 0.5), H / 2, 0, 0.5, H / 2, l / 2 + 4);
+    box(s * (w / 2 + 2), H / 2, 0, 2, H / 2, l / 2 + 4);
     for (const t of [-1, 1]) box(t * w / 2, H / 2, s * l / 2, 2, H / 2, 0.5, t * s * Math.PI / 4);
   }
   // The end walls and goals, rebuilt when a twist changes their size
@@ -28,10 +28,10 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   function buildEnds(gw, gh) {
     if (goal.w === gw) return;
     for (const c of ends) world.removeCollider(c, false);
-    goal.w = gw; goal.h = gh; ends = []; const side = (w - gw) / 4;
+    goal.w = gw; goal.h = gh; ends = []; const side = (w - gw) / 4, deep = goalD / 2;      // solid all the way back: a ball once got wedged in a gap above the goal
     for (const s of [-1, 1]) {
-      for (const t of [-1, 1]) ends.push(box(t * (gw / 2 + side), H / 2, s * (l / 2 + 0.5), side, H / 2, 0.5), box(t * (gw / 2 + 0.25), H / 2, s * (l / 2 + goalD / 2), 0.25, H / 2, goalD / 2));
-      ends.push(box(0, gh + 4.5, s * (l / 2 + 0.5), gw / 2, 4.5, 0.5), box(0, H / 2, s * (l / 2 + goalD + 0.5), gw / 2 + 1, H / 2, 0.5), box(0, gh + 0.5, s * (l / 2 + goalD / 2), gw / 2, 0.5, goalD / 2));
+      for (const t of [-1, 1]) ends.push(box(t * (gw / 2 + side), H / 2, s * (l / 2 + deep), side, H / 2, deep));
+      ends.push(box(0, gh + 5, s * (l / 2 + deep), gw / 2, 5, deep), box(0, H / 2, s * (l / 2 + goalD + 0.5), gw / 2 + 1, H / 2, 0.5));
     }
   }
 
@@ -46,12 +46,12 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   });
 
   const sim = {
-    world, ball, players, tune, remote: false, practice: false, practiceItem: 'gun', tick: 0, rng: 1, items: [], itemT: 4, itemId: 0, owner: null, score: [0, 0], phase: 'ready', timer: 1, events: [], shots: [], goal, ballR: BALL_R,
-    idle: 0, rounds: [0, 0], twists: [], choices: [],            // rounds won, house rules so far, and the three on offer hot: null, lastTouch: null,
+    world, ball, players, tune, remote: false, practice: false, tick: 0, rng: 1, items: [], itemT: 4, itemId: 0, owner: null, score: [0, 0], phase: 'ready', timer: 1, events: [], shots: [], decoys: [], goal, ballR: BALL_R,
+    hot: null, lastTouch: null, idle: 0, rounds: [0, 0], twists: [], choices: [],      // rounds won, house rules so far, and the three on offer
     step, kickoff, label, gait, first: 0,
     newMatch() {
       const hs = players.filter(p => p.human); sim.score = [0, 0]; sim.rounds = [0, 0]; sim.twists = []; sim.choices = []; applyTwists(); sim.first = hs.length === 1 ? hs[0].team : Math.random() * 2 | 0;
-      sim.items = []; sim.itemT = 4; sim.rng = Math.random() * 1e9 | 0; for (const p of players) { p.item = null; p.ammo = 0; p.hp = HP; p.stats = noStats(); }
+      sim.items = []; sim.itemT = 4; sim.rng = Math.random() * 1e9 | 0; for (const p of players) { p.item = null; p.ammo = 0; p.roll = 0; p.hp = HP; p.stats = noStats(); }
       kickoff();
     },
   };
@@ -83,8 +83,8 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     return Math.abs(q.x + Math.sin(p.face) * (gz - q.z) / dz) < goal.w / 2 + 1;
   }
   function label(p, btn) {                             // drives the text on the buttons
-    const g = gait(p);
-    if (btn === 'fire') return p.state === 'aim' ? 'Let go!' : p.comboT > 0 && !p.item && g !== 'sprint' ? ['Punch', 'Again!', 'Haymaker!'][p.combo] : moveName('fire', g, p.item);
+    const g = gait(p); if (p.state === 'held') return 'Wriggle!';
+    if (btn === 'fire') return p.act?.kind === 'carry' ? 'Throw!' : p.state === 'aim' ? 'Let go!' : p.comboT > 0 && !p.item && g !== 'sprint' ? ['Punch', 'Again!', 'Haymaker!'][p.combo] : moveName('fire', g, p.item);
     if (sim.owner === p) return g === 'jog' && facingGoal(p) ? 'Shoot' : moveName('kick', g);
     return sim.owner === mateOf(p) ? 'Call for it' : 'Kick';
   }
@@ -98,7 +98,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   }
 
   function kickoff() {
-    sim.owner = null; sim.phase = 'ready'; sim.timer = 0.9; sim.shots.length = 0; sim.hot = null; sim.idle = 0;
+    sim.owner = null; sim.phase = 'ready'; sim.timer = 0.9; sim.shots.length = 0; sim.decoys = []; sim.hot = null; sim.idle = 0;
     // Whoever conceded gets the ball, like real soccer; it also stops every match opening with a pile-up
     ball.setTranslation({ x: 0, y: 1.2, z: -attack(sim.first) * 2.6 }, true);
     ball.setLinvel({ x: 0, y: 0, z: 0 }, true); ball.setAngvel({ x: 0, y: 0, z: 0 }, true);
@@ -106,11 +106,11 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       const back = -attack(p.team), front = i % 2 === 0;
       stand(p);
       Object.assign(p, {
-        cdFire: 0, inv: 0, noGrab: 0, kickAnim: 0, aimAnim: 0, slow: 0, call: 0, limp: 0, stop: 0, hurt: 0, combo: 0, comboT: 0, miss: 0, missT: 0, wind: 1, rest: 0, spent: 0, cdDodge: 0, ran: 0, way: 0, launch: null, buf: null, was: {}, stride: 0, aims: 0,
+        cdFire: 0, inv: 0, noGrab: 0, kickAnim: 0, aimAnim: 0, slow: 0, call: 0, limp: 0, stop: 0, hurt: 0, combo: 0, comboT: 0, miss: 0, missT: 0, wind: 1, rest: 0, spent: 0, cdDodge: 0, ran: 0, way: 0, hide: 0, flung: 0, launch: null, buf: null, was: {}, stride: 0, aims: 0,
         face: attack(p.team) > 0 ? 0 : Math.PI, think: 0, tell: 0, plan: null, force: null, recv: null, side: i % 3 ? 1 : -1, aimFor: 1,
         home: { x: front ? 0 : (p.team ? -5 : 5), z: back * (front ? (p.team === sim.first ? 4 : 7) : 11) },
       });
-      if (on('armed') && !p.item && !sim.practice) { p.item = 'gun'; p.ammo = ITEMS.gun.ammo; }
+      if (on('armed') && !p.item && !p.roll && !sim.practice) { p.item = 'gun'; p.ammo = ITEMS.gun.ammo; }
       p.body.setTranslation({ x: p.home.x, y: STAND_Y, z: p.home.z }, true);
       p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     });
@@ -137,7 +137,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     const ko = o.ko || (!!o.dmg && damage(v, o.dmg)); if (ko) o = { ...o, ...KO, kind: o.kind === 'head' ? 'head' : 'ko' };
     const fast = v.sprint > 0.5, pw = power * (fast ? 1.25 : 1) * (on('fists') ? 1.4 : 1), stop = o.stop ?? 0.09, sp = o.spin ?? pw * 0.8;
     drop(v, dx, dz, 6);
-    v.state = 'down'; v.act = null; v.aim = null; v.t = tune.down + (fast ? 0.4 : 0) + (o.extra || 0); v.buf = null; v.tell = 0; v.sprint = 0; v.combo = 0; v.comboT = 0;
+    v.state = 'down'; v.act = null; v.aim = null; v.t = tune.down + (fast ? 0.4 : 0) + (o.extra || 0); v.buf = null; v.tell = 0; v.sprint = 0; v.combo = 0; v.comboT = 0; v.hide = 0; v.flung = 0;
     if (o.kind !== 'trip' && o.kind !== 'goal') v.stats.floored++;
     if (by && by !== v) { by.stats.hits++; if (ko) by.stats.kos++; }
     if (o.limp) v.limp = o.limp + v.t;
@@ -146,11 +146,14 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     v.stop = stop;
     v.launch = { lin: { x: dx * pw, y: o.up ?? 3.5 + pw * 0.3, z: dz * pw }, ang: { x: dz * sp, y: (rnd() - 0.5) * 9, z: -dx * sp } };
     if (by && !o.ranged) by.stop = stop;
-    if (by && v.item && !sim.practice) dropItem(v, dx, dz);
+    if (by && v.item && !cast(v)) dropItem(v, dx, dz);
+    if (by && v.roll > 0) { v.roll = 0; const q = at(v); addItem(v.gold ? 'gold' : 'box', q.x + dx * 3 + dz * 1.5, q.z + dz * 3 - dx * 1.5, 0, q.x, 1.8, q.z); }      // still spinning: anyone's again
     emit('hit', at(v), { victim: v.id, by: by ? by.id : -1, power: pw, kind: o.kind || 'haymaker', dx, dz });
     return true;
   }
-  // ---------- Pickups ----------
+  // ---------- Characters and crates ----------
+  // In practice, or when it's set under Tune, people are always one character and never run out
+  const cast = p => (p.human && (ITEM_IDS[tune.cast - 1] || (sim.practice && 'gun'))) || null;
   function addItem(kind, x, z, ammo, sx, sy, sz) {
     const c = v => clamp(v, -w / 2 + 1.5, w / 2 - 1.5);
     sim.items.push({ id: ++sim.itemId, kind, x: c(x), z: clamp(z, -l / 2 + 2, l / 2 - 2), ammo, t: 0, sx, sy, sz });
@@ -159,21 +162,23 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     const q = at(v), item = v.item; addItem(item, q.x + dx * 3 + dz * 1.5, q.z + dz * 3 - dx * 1.5, v.ammo, q.x, 1.8, q.z);
     v.item = null; v.ammo = 0; emit('drop', q, { by: v.id, item });
   }
-  function spend(p) { if (sim.practice) return; if (--p.ammo <= 0) { p.item = null; p.ammo = 0; emit('empty', at(p), { by: p.id }); } }
+  function spend(p) { if (cast(p)) return; if (--p.ammo <= 0) { p.item = null; p.ammo = 0; emit('empty', at(p), { by: p.id }); } }
+  function wearIt(p, item, ammo) { p.item = item; p.ammo = ammo; p.cdFire = Math.max(p.cdFire, 0.25); emit('pickup', at(p), { by: p.id, item }); }
   function updateItems() {
     for (const i of sim.items) {
       i.t += STEP; if (i.t < 0.9) continue;
-      const p = players.find(p => !p.item && p.state === 'up' && flat(at(p), i) < 1.2);
-      if (p) { p.item = i.kind; p.ammo = i.ammo; p.cdFire = Math.max(p.cdFire, 0.25); i.t = 99; emit('pickup', at(p), { by: p.id, item: i.kind }); }
+      const p = players.find(p => !p.item && !p.roll && p.state === 'up' && flat(at(p), i) < 1.2);
+      if (!p) continue;
+      i.t = 99; if (ITEMS[i.kind]) { wearIt(p, i.kind, i.ammo); continue; }
+      const gold = i.kind === 'gold'; p.gold = gold * 1; p.prize = ITEM_IDS.indexOf(draw(gold, rnd)); p.roll = SPIN; emit('crate', at(p), { by: p.id, gold });      // already decided; the reel is for show
     }
     sim.items = sim.items.filter(i => i.t < 16);
     if (sim.practice || sim.phase !== 'play' || (sim.itemT -= STEP) > 0) return;
-    sim.itemT = on('armed') ? 7 : 13;
-    if (sim.items.length + players.filter(p => p.item).length >= 2) return;
+    sim.itemT = on('armed') ? 6 : 9;
+    if (sim.items.length + players.filter(p => p.item || p.roll).length >= MAX_LOOT) return;
     const b = ball.translation(); let x = 0, z = 0;    // somewhere away from the ball, so going for it costs you
     for (let k = 0; k < 12; k++) { x = (rnd() - 0.5) * 17; z = (rnd() - 0.5) * 24; if (Math.hypot(x - b.x, z - b.z) > 8) break; }
-    const kind = ITEM_IDS[sim.itemId % ITEM_IDS.length];      // they take turns
-    addItem(kind, x, z, ITEMS[kind].ammo, x, 15, z); emit('item', { x, y: 0, z });
+    addItem(rnd() < GOLD ? 'gold' : 'box', x, z, 0, x, 15, z); emit('item', { x, y: 0, z });
   }
 
   // Light hit: lose the ball, stay on your feet. Unless it was the last of your health.
@@ -181,14 +186,14 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (v.state === 'down' || v.inv > 0 || slipped(v, by)) return false;
     if (damage(v, dmg)) return knock(v, dx, dz, tune.shove * 0.75, by, { ko: true, ranged: n < 0 });
     drop(v, dx, dz, 4); by.stats.hits++;
-    v.state = 'stun'; v.act = null; v.aim = null; v.t = t; v.tell = 0; v.sprint = 0; v.combo = 0; v.comboT = 0;
+    v.state = 'stun'; v.act = null; v.aim = null; v.t = t; v.tell = 0; v.sprint = 0; v.combo = 0; v.comboT = 0; v.hide = 0;
     if (stop) { v.stop = by.stop = stop; v.launch = { lin: { x: dx * push, y: 0, z: dz * push }, ang: { x: 0, y: 0, z: 0 } }; } else go(v, dx * push, dz * push);
     emit('stun', at(v), { victim: v.id, by: by.id, dx, dz, n });
     return true;
   }
   // Swinging at nothing: each miss in a row costs more, and the third puts you on the floor
-  function miss(p, slow) {
-    p.miss = p.missT > 0 ? p.miss + 1 : 1; p.missT = 2.5; p.combo = 0; p.comboT = 0; p.stats.missed++;
+  function miss(p, slow, cost = MISS_COST) {
+    p.miss = p.missT > 0 ? p.miss + 1 : 1; p.missT = 2.5; p.combo = 0; p.comboT = 0; p.stats.missed++; if (cost) tire(p, cost);
     p.slow = slow * (p.miss > 1 ? 1.7 : 1);
     if (p.miss < 3) return;
     p.miss = 0; p.missT = 0; p.stats.tripped++;
@@ -199,7 +204,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   const reach = (d, t) => d * DRAG / (1 - Math.exp(-DRAG * t));      // launch speed to cover d in t, allowing for drag
   function launch(p, dx, dz, v, up) {                  // set the ball clear of the kicker, then send it
     const pos = at(p), b = ball.translation();
-    const d = 0.95 + fat(); ball.setTranslation({ x: pos.x + dx * d, y: Math.max(b.y, sim.ballR), z: pos.z + dz * d }, true);
+    const d = 0.95 + fat(), mx = w / 2 - sim.ballR, mz = l / 2 - sim.ballR; ball.setTranslation({ x: clamp(pos.x + dx * d, -mx, mx), y: Math.max(b.y, sim.ballR), z: clamp(pos.z + dz * d, -mz, mz) }, true);      // never inside a wall
     ball.setLinvel({ x: dx * v, y: up, z: dz * v }, true); ball.setAngvel({ x: dz * v / sim.ballR, y: 0, z: -dx * v / sim.ballR }, true);
     sim.owner = null; sim.hot = null; sim.lastTouch = p; p.noGrab = 0.45; p.kickAnim = 0.3; p.face = Math.atan2(dx, dz);
   }
@@ -251,7 +256,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   function pick(p, ang, cone, range) {                 // nearest opponent inside a cone
     let best = range, out = null; const pos = at(p);
     for (const v of players) {
-      if (v.team === p.team || v.state === 'down') continue;
+      if (v.team === p.team || v.state === 'down' || v.hide > 0) continue;
       const q = at(v), d = flat(q, pos); if (d < best && Math.abs(wrap(Math.atan2(q.x - pos.x, q.z - pos.z) - ang)) < cone) { best = d; out = v; }
     }
     return out;
@@ -269,9 +274,12 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     p.cdFire = 1; p.state = 'act'; p.act = { kind: 'dive', n: 0, t: 0.46, dur: 0.46, hits: new Set() };
     p.body.setLinvel({ x: 0, y: 4.6, z: 0 }, true); emit('dive', at(p), { by: p.id });
   }
+  // Turn to whoever you're swinging at. With nobody there, a magician's double looks real enough.
+  function faceUp(p, v) { const d = !v && sim.decoys.find(d => d.by.team !== p.team && flat(d, at(p)) < 3.4); if (v) p.face = angTo(p, v); else if (d) p.face = Math.atan2(d.x - at(p).x, d.z - at(p).z); }
+  const act = (p, kind, dur, hits = []) => { p.state = 'act'; p.act = { kind, n: 0, t: dur, dur, hits: new Set(hits) }; };
   // Punch, punch, haymaker. Landing one opens a short window for the next; missing closes it.
   function punch(p) {
-    const v = pick(p, p.face, 1.4, 3.4), n = p.comboT > 0 ? p.combo : 0; if (v) p.face = angTo(p, v);
+    const v = pick(p, p.face, 1.4, 3.4), n = p.comboT > 0 ? p.combo : 0; faceUp(p, v);
     p.cdFire = 0.9; p.state = 'act'; p.act = { kind: 'punch', n, t: 0.2, dur: 0.2, hits: new Set() }; emit('lunge', at(p), { by: p.id, n });
   }
   function landPunch(p, v, n, dx, dz) {
@@ -290,10 +298,51 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     const v = pick(p, p.face, 1.7, 40) || pick(p, p.face, 4, 40);
     p.state = 'aim'; p.aim = { v, t: 0, a: (++p.aims * 2.4 + p.id) % 6.28, b: p.aims * 3.7 % 6.28, u: 0, h: 1, zone: 'miss' }; emit('aim', at(p), { by: p.id });
   }
-  // What an item does to Fire, by speed. Anything missing falls back to the bare-handed move.
-  const FIRE_WITH = { gun: { still: startAim, jog: hipShot } };
+  // ---------- The luchador ----------
+  function grab(p) { faceUp(p, pick(p, p.face, 1.4, 3.4)); p.cdFire = 1; act(p, 'grab', 0.28); emit('grab', at(p), { by: p.id }); }
+  function clothesline(p) { faceUp(p, pick(p, p.face, 0.9, 5)); p.cdFire = 1; act(p, 'clothesline', 0.42); spend(p); emit('clothesline', at(p), { by: p.id }); }
+  function lift(p, v) {                                // overhead, until you throw them or they wriggle out
+    drop(v, 0, 0, 5); if (sim.owner === p) { sim.owner = null; p.noGrab = 0.4; }
+    v.state = 'held'; v.act = null; v.aim = null; v.tell = 0; v.sprint = 0; v.combo = 0; v.comboT = 0; v.hide = 0; v.buf = null; p.sprint = 0; p.miss = 0; p.buf = null;
+    act(p, 'carry', CARRY, [v]); emit('lift', at(p), { by: p.id, victim: v.id });
+  }
+  function carry(p) {
+    const A = p.act, [v] = A.hits, m = Math.min(1, Math.hypot(p.input.x, p.input.z)), pos = at(p), sp = tune.speed * 0.55 * m;
+    if (v?.state !== 'held') { p.state = 'up'; p.act = null; return; }      // someone knocked them out of your hands
+    if (m > 0.12) p.face = turn(p.face, Math.atan2(p.input.x, p.input.z), 0.16);
+    const dx = Math.sin(p.face), dz = Math.cos(p.face); go(p, m > 0.12 ? dx * sp : 0, m > 0.12 ? dz * sp : 0);
+    if (A.t <= 0) { p.state = 'stun'; p.act = null; p.t = 0.7; v.state = 'up'; v.inv = 0.7; v.body.setLinvel({ x: dx * 5, y: 3, z: dz * 5 }, true); emit('escape', at(v), { by: v.id, victim: p.id }); return; }
+    if (p.buf?.b === 'fire' && A.t < A.dur - 0.15) {
+      p.buf = null; p.state = 'up'; p.act = null; p.cdFire = 0.8; v.state = 'up'; v.inv = 0; v.body.setTranslation({ x: pos.x + dx, y: 1.3, z: pos.z + dz }, true);      // low enough to go in a goal
+      knock(v, dx, dz, tune.shove * 1.6, p, { kind: 'throw', dmg: DAMAGE.throw, up: 3.2, stop: 0.12 }); v.flung = 2.5; spend(p); return;
+    }
+    v.face = p.face; v.body.setTranslation({ x: pos.x, y: pos.y + 1.85, z: pos.z }, true); v.body.setLinvel({ x: p.body.linvel().x, y: 0, z: p.body.linvel().z }, true);
+  }
+  // ---------- The magician ----------
+  function castSwap(p) { const v = pick(p, p.face, 1.2, 17) || pick(p, p.face, 4, 17); p.cdFire = 1.2; if (v) p.face = angTo(p, v); act(p, 'cast', 0.42, v ? [v] : []); emit('cast', at(p), { by: p.id }); }
+  function swap(p, v) {                                // trade places, and take the ball if they had it
+    spend(p); if (!v || v.state === 'down' || v.state === 'held' || v.inv > 0 || slipped(v, p)) { p.slow = 0.5; emit('fizzle', at(p), { by: p.id }); return; }
+    const a = { ...at(p) }, b = { ...at(v) }, had = sim.owner === v || sim.owner === p; if (had) sim.owner = null;
+    p.body.setTranslation({ x: b.x, y: STAND_Y, z: b.z }, true); v.body.setTranslation({ x: a.x, y: STAND_Y, z: a.z }, true); go(p, 0, 0);
+    stun(v, 0, 0, p, DAMAGE.swap, { t: 0.55, push: 0 }); emit('swap', b, { by: p.id, victim: v.id, tx: a.x, tz: a.z });
+    if (had) { ball.setTranslation({ x: b.x + Math.sin(p.face) * 0.9, y: sim.ballR, z: b.z + Math.cos(p.face) * 0.9 }, true); ball.setLinvel({ x: 0, y: 0, z: 0 }, true); sim.owner = sim.lastTouch = p; p.noGrab = 0; }
+  }
+  function vanish(p) {                                 // a double runs on, and you can't be seen
+    const q = at(p); sim.decoys = sim.decoys.filter(d => d.by !== p); sim.decoys.push({ x: q.x, z: q.z, dx: Math.sin(p.face), dz: Math.cos(p.face), t: DECOY, by: p });
+    p.hide = HIDE; p.cdFire = 1.5; spend(p); emit('vanish', q, { by: p.id });
+  }
+  function fool(d, p) { d.t = 0; p.state = 'stun'; p.act = null; p.t = 0.8; p.combo = 0; p.comboT = 0; go(p, 0, 0); emit('fooled', { x: d.x, y: 1, z: d.z }, { by: d.by.id, victim: p.id }); }
+  const fake = (p, fx, fz) => sim.decoys.find(d => d.t > 0 && d.by.team !== p.team && Math.hypot(d.x - at(p).x - fx * 0.7, d.z - at(p).z - fz * 0.7) < 1.3);
+  function updateDecoys() {
+    for (const d of sim.decoys) { d.t -= STEP; const s = tune.speed * 0.85 * STEP; d.x = clamp(d.x + d.dx * s, -w / 2 + 0.6, w / 2 - 0.6); d.z = clamp(d.z + d.dz * s, -l / 2 + 0.6, l / 2 - 0.6); }
+    sim.decoys = sim.decoys.filter(d => d.t > 0);
+  }
+
+  // What a character does to Fire, by speed. Anything missing falls back to the bare-handed move.
+  const FIRE_WITH = { gun: { still: startAim, jog: hipShot }, luchador: { still: grab, jog: clothesline }, magician: { still: castSwap, jog: vanish } };
   function doFire(p, g) {
     if (p.cdFire > 0) return;
+    p.hide = 0;                                        // attacking gives you away
     if (g === 'sprint') tackle(p); else (FIRE_WITH[p.item]?.[g] || punch)(p);      // everyone has the tackle
   }
 
@@ -337,18 +386,26 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       if (A.t <= 0) { p.state = 'up'; p.act = null; if (A.kind === 'roll') { p.sprint = 0; if (!c.on) p.slow = 0.12; } if (c.on) go(p, c.x, c.z); else go(p, ux * 4, uz * 4); }
       return;
     }
-    const dive = A.kind === 'dive', sp = dive ? tune.speed * tune.sprint * 1.3 : 14; go(p, fx * sp, fz * sp);
+    if (A.kind === 'carry') { carry(p); return; }
+    if (A.kind === 'cast') { go(p, vel.x * 0.7, vel.z * 0.7); if (A.t <= 0) { p.state = 'up'; p.act = null; swap(p, [...A.hits][0]); } return; }
+    if (A.kind === 'grab') {
+      go(p, fx * 11, fz * 11); const d = fake(p, fx, fz); if (d) { fool(d, p); return; }
+      const v = players.find(v => v.team !== p.team && !['down', 'held'].includes(v.state) && v.inv <= 0 && Math.hypot(at(v).x - pos.x - fx * 0.7, at(v).z - pos.z - fz * 0.7) < 1.2 && !slipped(v, p));
+      if (v) lift(p, v); else if (A.t <= 0) { p.state = 'up'; p.act = null; miss(p, 0.9); } return;
+    }
+    const dive = A.kind === 'dive', line = A.kind === 'clothesline', sp = dive ? tune.speed * tune.sprint * 1.3 : line ? 12.5 : 14; go(p, fx * sp, fz * sp);
+    const trick = fake(p, fx, fz); if (trick) { fool(trick, p); return; }
     for (const v of players) {
       if (v === p || A.hits.has(v)) continue;
       const q = at(v);
-      if (Math.hypot(q.x - pos.x - fx * 0.7, q.z - pos.z - fz * 0.7) < 1.25 && Math.abs(q.y - pos.y) < 1.8) {
+      if (Math.hypot(q.x - pos.x - fx * 0.7, q.z - pos.z - fz * 0.7) < (line ? 1.65 : 1.25) && Math.abs(q.y - pos.y) < 1.8) {
         A.hits.add(v);
-        if (dive ? knock(v, fx, fz, tune.shove * 1.35, p, { kind: 'tackle', dmg: DAMAGE.tackle, stop: 0.12 }) : landPunch(p, v, A.n, fx, fz)) { A.landed = true; p.miss = 0; if (!dive) { A.t = Math.min(A.t, 0.04); break; } }
+        if (dive ? knock(v, fx, fz, tune.shove * 1.35, p, { kind: 'tackle', dmg: DAMAGE.tackle, stop: 0.12 }) : line ? knock(v, fx, fz, tune.shove * 1.15, p, { kind: 'clothesline', dmg: DAMAGE.clothesline, up: 5, spin: 20, stop: 0.12 }) : landPunch(p, v, A.n, fx, fz)) { A.landed = true; p.miss = 0; if (!dive && !line) { A.t = Math.min(A.t, 0.04); break; } }
       }
     }
     const b = ball.translation();                      // a diving header, if the ball is there
     if (dive && !A.header && !sim.owner && p.noGrab <= 0 && Math.hypot(b.x - pos.x - fx * 0.8, b.z - pos.z - fz * 0.8) < 1.3 && b.y < 2.6) { A.header = true; shoot(p, 24, 2.5, 'header'); }
-    if (A.t <= 0) { p.state = 'up'; p.act = null; p.sprint = 0; if (dive) emit('flop', pos, { by: p.id }); if (A.landed || A.header) p.slow = dive ? 0.25 : 0.05; else miss(p, dive ? 0.7 : 0.45); }
+    if (A.t <= 0) { p.state = 'up'; p.act = null; p.sprint = 0; if (dive) emit('flop', pos, { by: p.id }); if (A.landed || A.header) p.slow = dive ? 0.25 : 0.05; else miss(p, dive || line ? 0.7 : 0.45, dive ? 0 : MISS_COST); }
   }
 
   // ---------- Per-player update ----------
@@ -359,16 +416,20 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       if (p.stop <= 0 && p.launch) { p.body.setLinvel(p.launch.lin, true); p.body.setAngvel(p.launch.ang, true); p.launch = null; }
       return;
     }
-    for (const k of ['cdFire', 'inv', 'noGrab', 'kickAnim', 'aimAnim', 'slow', 'call', 'limp', 'hurt', 'comboT', 'missT', 'rest', 'cdDodge', 'ran']) p[k] = Math.max(0, p[k] - STEP);
+    for (const k of ['cdFire', 'inv', 'noGrab', 'kickAnim', 'aimAnim', 'slow', 'call', 'limp', 'hurt', 'comboT', 'missT', 'rest', 'cdDodge', 'ran', 'hide', 'flung']) p[k] = Math.max(0, p[k] - STEP);
     for (const b of ['kick', 'fire', 'dodge']) { if (inp[b] && !p.was[b]) p.buf = { b, t: 0.16 }; p.was[b] = !!inp[b]; }
     if (inp.dodge) p.way = inp.way ?? (Math.hypot(inp.x, inp.z) > 0.25 ? Math.atan2(inp.x, inp.z) : wrap(p.face));
     if (p.buf && (p.buf.t -= STEP) <= 0) p.buf = null;
     if (!p.rest) p.wind = Math.min(1, p.wind + STEP / CATCH);
     if (!p.hurt && p.hp > 0) p.hp = Math.min(HP, p.hp + HEAL * STEP);
+    if (p.roll > 0 && (p.roll -= STEP) <= 0) { p.roll = 0; if (!p.item) wearIt(p, ITEM_IDS[p.prize], ITEMS[ITEM_IDS[p.prize]].ammo); }
     const vel = p.body.linvel();
 
+    if (p.state === 'held') {
+      const c = players.find(c => c.act?.kind === 'carry' && c.act.hits.has(p)); if (!c) { p.state = 'up'; p.inv = 0.4; } else if (p.buf) { p.buf = null; c.act.t -= WRIGGLE; } return;
+    }
     if (p.state === 'down') {
-      const pos = at(p); p.t -= STEP;
+      const pos = at(p); p.t -= STEP; if (p.flung && Math.abs(pos.z) > l / 2 + 0.4) { p.flung = 0; emit('delivered', pos, { victim: p.id }); }
       if ((p.t <= 0 && Math.hypot(vel.x, vel.y, vel.z) < 3) || p.t < -0.8) {
         p.body.setTranslation({ x: pos.x, y: Math.max(pos.y, STAND_Y), z: pos.z }, true);
         stand(p); p.inv = 1; emit('up', pos, { by: p.id });
@@ -392,6 +453,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     const S = p.sprint, jog = tune.speed * 0.85;
     let sp = mix(jog * Math.min(1, mag / JOG), tune.speed * tune.sprint, S);
     if (!p.human) sp *= 0.78 + 0.14 * tune.bots;
+    sp *= ITEMS[p.item]?.pace ?? 1;
     if (p.limp > 0) sp *= 0.55;
     if (p.slow > 0) sp *= 0.3;
     if (mag > 0.12) p.face = turn(p.face, dir, mix(0.26, 0.05, S));
@@ -481,7 +543,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   const reversed = players.slice().reverse();
   function step() {
     ballCol.setRestitution(tune.bounce);
-    if (sim.practice) for (const p of players) if (p.human) { p.item = sim.practiceItem; p.ammo = ITEMS[p.item].ammo; }
+    for (const p of players) { const c = cast(p); if (c) { p.item = c; p.ammo = ITEMS[c].ammo; p.roll = 0; } }
     if (sim.remote) { /* the host decides kickoffs, goals and pickups */ } else if (sim.phase === 'ready') {
       if ((sim.timer -= STEP) <= 0) { sim.phase = 'play'; emit('whistle', { x: 0, y: 0, z: 0 }); }
     } else if (sim.phase === 'goal') {
@@ -496,12 +558,12 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       if (!live) { p.input = { x: 0, z: 0 }; }
       updatePlayer(p);
     }
-    if (live) { updateShots(); if (sim.remote) for (const i of sim.items) i.t += STEP; else updateItems(); }
+    if (live) { updateShots(); updateDecoys(); if (sim.remote) for (const i of sim.items) i.t += STEP; else updateItems(); }
     if (sim.phase === 'play') { updateBall(); if (!sim.remote) unstick(); } else sim.hot = null;
     world.step();
 
     const b = ball.translation();
-    if (!(Math.abs(b.x) < w && Math.abs(b.z) < l && b.y > -2 && b.y < 20)) {
+    if (!(Math.abs(b.x) < w / 2 + 0.2 && Math.abs(b.z) < l / 2 + (b.y > goal.h + 0.3 || Math.abs(b.x) > goal.w / 2 + 0.3 ? 0.2 : goalD + 1) && b.y > -2 && b.y < 20)) {      // anywhere but the court or a goal
       ball.setTranslation({ x: 0, y: 2, z: 0 }, true); ball.setLinvel({ x: 0, y: 0, z: 0 }, true); sim.owner = null; sim.hot = null;
     }
     if (!sim.remote && sim.phase === 'play' && Math.abs(b.z) > l / 2 + sim.ballR && Math.abs(b.x) < goal.w / 2 + 0.3 && b.y < goal.h + 0.3) {

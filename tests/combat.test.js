@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createSim } from '../sim.js';
 import { DAMAGE, HP, PICK_TIME, ROUND } from '../sim/rules.js';
+import { ITEMS, draw } from '../sim/items.js';
 import { TWIST_IDS } from '../sim/twists.js';
 await RAPIER.init();
 
@@ -77,9 +78,50 @@ const mash = i => i % 8 < 3;
 { // A ball nobody touches is dropped back in
   const { s, run, seen } = duel(); s.ball.setTranslation({ x: 9, y: 0.42, z: 0 }, true); s.ball.setLinvel({ x: 0, y: 0, z: 0 }, true); s.players.forEach((p, i) => p.body.setTranslation({ x: -9 + i, y: 0.9, z: 14 }, true)); run(400); assert(seen.some(e => e.type === 'dropball'));
 }
+{ // The hollow above the goal, where a ball once got wedged for good. Anywhere outside the court brings it back
+  for (const [x, y, z] of [[0.645, 6.37, 18.8], [-9, 1, 18.6], [12.5, 2, 3]]) { const { s, run } = duel(); s.ball.setTranslation({ x, y, z }, true); s.ball.setLinvel({ x: 0, y: 0, z: 0 }, true); run(30); const b = s.ball.translation(); assert(Math.abs(b.x) < 11 && Math.abs(b.z) < 17, `a ball at ${x}, ${y}, ${z} should come back, and it's at ${b.x}, ${b.y}, ${b.z}`); }
+}
 { // Frozen bots stay put, and carry on when let go
   const s = createSim(RAPIER); s.newMatch(); s.tune.freeze = 1; while (s.phase !== 'play') s.step(); const spots = () => s.players.map(p => p.body.translation()), was = spots(); for (let i = 0; i < 300; i++) s.step();
   spots().forEach((q, i) => assert(Math.hypot(q.x - was[i].x, q.z - was[i].z) < 0.1, 'a frozen bot moved')); s.tune.freeze = 0; for (let i = 0; i < 120; i++) s.step(); assert(spots().some((q, i) => Math.hypot(q.x - was[i].x, q.z - was[i].z) > 1), 'they should move again');
+}
+// ---------- Characters ----------
+const as = (item, gap) => { const d = duel(gap); d.me.item = item; d.me.ammo = 5; d.tick = (mine = {}, theirs = {}) => { for (const p of d.s.players) p.input = { x: 0, z: 0 }; d.me.input = { x: 0, z: 0, ...mine }; d.foe.input = { x: 0, z: 0, ...theirs }; d.s.step(); d.seen.push(...d.s.events.splice(0)); }; d.has = type => d.seen.some(e => e.type === type); return d; };
+{ // Luchador: grab, carry, throw. Aimed at a goal, they go in it
+  const { s, me, foe, tick, has, seen } = as('luchador'); me.body.setTranslation({ x: 0, y: 0.9, z: -11 }, true); foe.body.setTranslation({ x: 0, y: 0.9, z: -12.6 }, true); s.owner = foe;
+  for (let i = 0; i < 20 && !has('lift'); i++) tick({ fire: i < 3 }); assert(has('lift'), 'should pick them up'); assert.equal(foe.state, 'held'); assert.notEqual(s.owner, foe, 'they should lose the ball'); for (let i = 0; i < 15; i++) tick(); assert(foe.body.translation().y > 2, 'overhead');
+  for (let i = 0; i < 90; i++) tick({ fire: i < 3 }); assert.equal(seen.find(e => e.type === 'hit')?.kind, 'throw'); assert(has('delivered'), 'thrown at the goal, they should go in'); assert.equal(me.ammo, 4); assert(foe.hp < HP);
+}
+{ // Mashing gets you out, and leaves the luchador dizzy
+  const { me, foe, tick, has } = as('luchador'); for (let i = 0; i < 20 && !has('lift'); i++) tick({ fire: i < 3 }); let n = 0; while (!has('escape') && n < 200) tick({}, { kick: n++ % 6 < 3 }); assert(n < 70, `mashing took ${n} ticks`); assert.equal(me.state, 'stun'); assert.equal(foe.state, 'up'); assert.equal(foe.hp, HP);
+}
+{ // Reaching for nobody leaves you open. A clothesline floors them.
+  const a = as('luchador', 6); for (let i = 0; i < 25; i++) a.tick({ fire: i < 3 }); assert(a.me.slow > 0.4 && a.me.wind < 1, 'a missed grab should cost you'); assert.equal(a.me.ammo, 5);
+  const b = as('luchador', 3); for (let i = 0; i < 40; i++) b.tick({ z: -0.7, fire: i < 3 }); assert.equal(b.seen.find(e => e.type === 'hit')?.kind, 'clothesline'); assert.equal(b.foe.state, 'down');
+}
+{ // Magician: swap places, and take the ball with you. Dodging it at the right moment works
+  for (const dodge of [false, true]) {
+    const { s, me, foe, tick, has } = as('magician', 9), a = { ...me.body.translation() }, b = { ...foe.body.translation() }; s.ball.setTranslation({ x: b.x, y: 0.42, z: b.z + 0.9 }, true); s.owner = foe; foe.face = 0;
+    for (let i = 0; i < 28; i++) tick({ fire: i < 3 }, { dodge: dodge && i > 21, way: Math.PI / 2 }); if (dodge) { assert(has('fizzle') && has('ole') && !has('swap'), 'a dodge should beat a swap'); continue; }
+    assert(has('swap')); assert(Math.abs(me.body.translation().z - b.z) < 0.6 && Math.abs(foe.body.translation().z - a.z) < 0.6, 'they should trade places'); assert.equal(s.owner, me, 'and the ball should change hands'); assert.equal(foe.state, 'stun');
+  }
+}
+{ // Vanish: nobody can pick you out, and whoever hits the double looks silly
+  const { s, me, foe, tick, has } = as('magician', 6); foe.face = 0; for (let i = 0; i < 6; i++) tick({ z: -0.7, fire: i < 3 }); assert(me.hide > 0 && s.decoys.length === 1); me.body.setTranslation({ x: -8, y: 0.9, z: 9 }, true);
+  for (let i = 0; i < 60 && !has('fooled'); i++) tick({}, { fire: i % 20 < 3 && Math.abs(s.decoys[0]?.z - foe.body.translation().z) < 2 }); assert(has('fooled'), 'the double should fool them'); assert.equal(foe.state, 'stun'); assert.equal(s.decoys.length, 0);
+}
+{ // Crates: blue ones never hold anyone rare, gold ones sometimes do
+  const seen = { box: {}, gold: {} }; let id = 0; for (const kind of ['box', 'gold']) for (let i = 0; i < 150; i++) seen[kind][draw(kind === 'gold', () => { id = (id * 9301 + 49297) % 233280; return id / 233280; })] = 1;
+  assert(!Object.keys(seen.box).some(k => ITEMS[k].rare), 'a blue crate gave a rare character'); assert(Object.keys(seen.gold).some(k => ITEMS[k].rare) && Object.keys(seen.gold).some(k => !ITEMS[k].rare), 'a gold crate should be able to give either');
+  const crate = () => { const d = duel(); d.s.items = [{ id: 1, kind: 'gold', x: 0, z: 4, ammo: 0, t: 1, sx: 0, sy: 1, sz: 4 }]; d.run(3); assert(d.me.roll > 0 && !d.me.item, 'the reel should spin'); return d; };
+  const a = crate(); a.run(120); assert(ITEMS[a.me.item] && a.me.ammo === ITEMS[a.me.item].ammo, 'and land on someone');
+  const b = crate(); b.me.hp = 1; b.me.face = 0; for (let i = 0; i < 25; i++) { for (const p of b.s.players) p.input = { x: 0, z: 0 }; b.foe.face = 0; b.foe.input.fire = i < 3; b.s.step(); } assert(b.me.state === 'down' && !b.me.roll && !b.me.item, 'floored mid-spin, you lose it'); assert.equal(b.s.items[0]?.kind, 'gold', 'and it goes back on the court');
+}
+{ // Set under Tune: always that character, and it never runs out
+  const { s, me, run } = duel(); s.tune.cast = 3; run(1); assert.equal(me.item, 'magician'); run(200, i => i % 90 < 3); assert.equal(me.ammo, ITEMS.magician.ammo);
+}
+{ // Swinging at nothing costs breath, landing one doesn't
+  const a = duel(); a.run(12, i => i < 3); assert.equal(a.me.wind, 1, 'a punch that lands should be free'); const b = duel(6); b.run(20, i => i < 3); assert(b.me.wind < 0.85, 'a miss should cost breath');
 }
 { // The losers pick a twist, it sticks, and the round starts again
   const { s, run } = duel(); s.score = [ROUND, 0]; s.first = 1; s.phase = 'goal'; s.timer = 0; run(2); assert.equal(s.phase, 'pick'); assert.equal(new Set(s.choices).size, 3); const want = s.choices[1];
@@ -96,4 +138,4 @@ const mash = i => i % 8 < 3;
   }
   assert(worst < 600, 'the ball should not get stuck');
 }
-console.log('combat ok: combo, healing, knockout, whiffs, breath, dodges, twists');
+console.log('combat ok: combo, healing, knockout, whiffs, breath, dodges, characters, crates, twists');

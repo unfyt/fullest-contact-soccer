@@ -1,17 +1,42 @@
-// How each pickup looks, sounds and is explained. The rules for them are in sim/items.js and sim.js.
+// How each character looks, sounds and is explained. The rules for them are in sim/items.js and sim.js.
 import { T } from './setup.js';
-import { fuse, mesh } from './scene.js';
+import { canvasTex, fuse, mesh } from './scene.js';
 
-const cowboy = parent => {                       // whoever holds the gun wears the hat
-  const g = new T.Group(); parent.add(g);
-  mesh(new T.CylinderGeometry(0.62, 0.66, 0.06, 9), 0x3a2418, 0, 0.2, 0, g); mesh(new T.CylinderGeometry(0.24, 0.35, 0.3, 7), 0x3a2418, 0, 0.36, 0, g); mesh(new T.CylinderGeometry(0.355, 0.365, 0.08, 7), 0xf0653f, 0, 0.26, 0, g); return fuse(g);
-};
-const pistol = parent => { const g = new T.Group(); parent.add(g); mesh(new T.BoxGeometry(0.16, 0.7, 0.18), 0x3d4a86, 0, -0.3, 0.06, g); mesh(new T.BoxGeometry(0.11, 0.14, 0.26), 0x8a5a34, 0, 0, -0.06, g); return fuse(g); };
+const cyl = (a, b, h, n = 7) => new T.CylinderGeometry(a, b, h, n), box = (x, y, z) => new T.BoxGeometry(x, y, z), INK = '#16204f';
+const build = make => parent => { const g = new T.Group(); parent.add(g); make(g); return fuse(g); };
 
-// worn goes on the head and replaces the player's own hair or hat. held goes in the left hand.
+// worn goes on the head and replaces the player's own hair or hat. held goes in the left hand, belt around the waist; both
+// are optional. icon draws on a 96 by 96 card for the reel, with ink outlines.
 export const KIT = {
   gun: {
-    worn: cowboy, held: pistol, word: 'YEEHAW', jingle: [523, 659, 784],
-    help: ['The gun', 'A hat and pistol drop onto the court every so often. Run over it to pick it up. You get six shots, and any hit that floors you knocks it loose for someone else.'],
+    name: 'Cowboy', word: 'YEEHAW', jingle: [523, 659, 784],
+    worn: build(g => { mesh(cyl(0.62, 0.66, 0.06, 9), 0x3a2418, 0, 0.2, 0, g); mesh(cyl(0.24, 0.35, 0.3), 0x3a2418, 0, 0.36, 0, g); mesh(cyl(0.355, 0.365, 0.08), 0xf0653f, 0, 0.26, 0, g); }),
+    held: build(g => { mesh(box(0.16, 0.7, 0.18), 0x3d4a86, 0, -0.3, 0.06, g); mesh(box(0.11, 0.14, 0.26), 0x8a5a34, 0, 0, -0.06, g); }),
+    icon(g) { g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(48, 62, 38, 11, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(27, 58); g.lineTo(33, 26); g.quadraticCurveTo(48, 36, 63, 26); g.lineTo(69, 58); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f0653f'; g.fillRect(28, 48, 40, 9); },
+    help: ['The cowboy', 'Rare: only gold crates can hold one. Six shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose.'],
+  },
+  luchador: {
+    name: 'Luchador', word: 'LUCHA', jingle: [392, 392, 587],
+    worn: build(g => {
+      mesh(new T.IcosahedronGeometry(0.385, 1), 0xff2e4d, 0, 0.01, 0, g); mesh(cyl(0.05, 0.12, 0.5, 4), 0xffce1f, 0, 0.3, -0.08, g).rotation.x = -0.5;
+      for (const s of [-1, 1]) { mesh(box(0.2, 0.2, 0.06), 0xfff4dc, s * 0.14, 0.03, 0.34, g).rotation.z = s * 0.35; mesh(box(0.09, 0.11, 0.05), 0x16204f, s * 0.13, 0.02, 0.38, g); } mesh(box(0.22, 0.09, 0.06), 0xfff4dc, 0, -0.17, 0.32, g);
+      for (let i = 0; i < 3; i++) mesh(box(0.3 - i * 0.05, 0.05, 0.06), 0xfff4dc, 0, 0.14 - i * 0.13, -0.35, g); mesh(box(0.06, 0.4, 0.05), 0xfff4dc, 0, 0.01, -0.36, g);      // laced up the back
+    }),
+    belt: build(g => { mesh(cyl(0.33, 0.33, 0.13, 6), 0x3a2418, 0, 0.05, 0, g); mesh(box(0.3, 0.22, 0.08), 0xffce1f, 0, 0.05, 0.3, g); }),
+    icon(g) { g.fillStyle = '#ff2e4d'; g.beginPath(); g.ellipse(48, 50, 29, 34, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff4dc'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(48 + s * 13, 44, 11, 9, s * 0.5, 0, 7); g.fill(); } g.fillRect(38, 64, 20, 8); g.fillStyle = INK; for (const s of [-1, 1]) { g.beginPath(); g.arc(48 + s * 12, 45, 4.5, 0, 7); g.fill(); } },
+    help: ['The luchador', 'Standing, Fire grabs whoever is in front of you. Carry them, point the stick, and tap Fire again to throw. They fit in the goal. If you get grabbed, mash the buttons to wriggle out. Jogging, it\'s a clothesline that flattens everyone it touches. A bit slower than everyone else.'],
+  },
+  magician: {
+    name: 'Magician', word: 'TA-DA', jingle: [659, 880, 1175],
+    worn: build(g => { mesh(cyl(0.5, 0.5, 0.05, 9), 0x16204f, 0, 0.22, 0, g); mesh(cyl(0.34, 0.29, 0.55, 8), 0x16204f, 0, 0.5, 0, g); mesh(cyl(0.305, 0.3, 0.1, 8), 0xb06bff, 0, 0.3, 0, g); }),
+    held: build(g => { mesh(box(0.07, 0.62, 0.07), 0x16204f, 0, -0.24, 0.05, g); mesh(box(0.09, 0.14, 0.09), 0xfff4dc, 0, -0.58, 0.05, g); }),
+    icon(g) { g.fillStyle = '#4a3a8c'; g.beginPath(); g.ellipse(48, 70, 36, 9, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(29, 68); g.lineTo(25, 18); g.lineTo(71, 18); g.lineTo(67, 68); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#d5a8ff'; g.fillRect(28, 54, 40, 10); },
+    help: ['The magician', 'Standing, Fire swaps places with the nearest opponent in front of you. If they had the ball, you have it now. Jogging, you vanish and a double runs on without you. Anyone who hits the double gets dizzy. No punches, so barely any damage.'],
   },
 };
+// Cards for the reel over your head. Rare ones are gold.
+export const cards = Object.fromEntries(Object.entries(KIT).map(([id, k]) => [id, rare => canvasTex(96, 96, g => { g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = INK; g.fillStyle = rare ? '#ffce1f' : '#fff4dc'; g.beginPath(); g.roundRect(4, 4, 88, 88, 16); g.fill(); g.stroke(); k.icon(g); })]));
+// The crates themselves
+const face = (bg, fg) => new T.MeshLambertMaterial({ map: canvasTex(128, 128, g => { g.fillStyle = bg; g.fillRect(0, 0, 128, 128); g.strokeStyle = INK; g.lineWidth = 12; g.strokeRect(0, 0, 128, 128); g.font = "96px 'Bowlby One',Impact,sans-serif"; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeText('?', 64, 98); g.fillStyle = fg; g.fillText('?', 64, 98); }) });
+const crate = material => parent => mesh(box(0.85, 0.85, 0.85), material, 0, 0.05, 0, parent);
+export const CRATE = { box: crate(face('#2ba7c9', '#fff4dc')), gold: crate(face('#ffce1f', '#fff4dc')) };

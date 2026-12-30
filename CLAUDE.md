@@ -12,7 +12,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 
 - `sim.js`: the arena, moves, hits, ball and match flow. Start here.
 - `sim/rules.js`: shared numbers and small maths.
-- `sim/items.js`: the list of pickups.
+- `sim/items.js`: the characters you can draw, and the crates they come in.
 - `sim/twists.js`: the house rules losers pick from.
 - `sim/bots.js`: how bots choose their input.
 - `sim/snapshot.js`: `save` and `load`.
@@ -47,7 +47,7 @@ The online test runs in real time, so don't run it alongside the browser test. A
 
 ## Adding things
 
-- **An item:** add it to the end of `sim/items.js`, give it Fire moves in `FIRE_WITH` in `sim.js`, and its look, sound and help text in `view/items.js`. Dropping, picking up, saving, button labels and the help screen then work by themselves. Check whether bots need to know how to use it (`ranged` in `sim/bots.js`).
+- **A character:** add it to the end of `sim/items.js` (`rare` if it's unfair), give it Fire moves in `FIRE_WITH` in `sim.js`, and its look, sound, reel icon and help text in `view/items.js`. Crates, the reel, dropping, saving, button labels, the help screen and the Tune switch then work by themselves. Teach bots to use it in `sim/bots.js`. In code, a character is a player's `item`.
 - **A move:** write a function in `sim.js` that emits an event, then give that event a function in `view/events.js`, and a pose in `animateChar`. If it's a new `act` kind, add it to the end of `ACTS` in `sim/snapshot.js`. Read "Two buttons, three speeds" below first.
 - **A twist:** add it to the end of `sim/twists.js`, then use `on('id')` in `sim.js` where things should differ, or `applyTwists` if the world itself changes. Anything visible goes in `dressCourt` in `view/scene.js`. `tests/combat.test.js` plays all of them at once.
 - **A look:** an entry in `LOOKS` in `view/looks.js`. A new kind of award may need a new count in `STATS` in `sim/rules.js`.
@@ -57,12 +57,15 @@ The online test runs in real time, so don't run it alongside the browser test. A
 ## Design decisions
 
 - **Two buttons, three speeds.** An earlier version had four buttons with a different move for each stick direction (about 20 moves). It was confusing and the moves felt the same. Don't grow the move list; make moves hit harder instead.
-- **Items, not fixed characters.** Everyone is the same default player. A dropped item changes the Fire moves and the model. Kick never changes. The gun (cowboy hat and pistol, six shots) is the only item so far. You lose it by running out, or by being floored, which knocks it loose for anyone.
-- **Punch, punch, haymaker.** Fire without an item. The first two stagger and only the third floors, so a fight takes commitment. Each landed punch opens a 0.6 second window for the next. Three misses in a row trips you: one rule covers both missing and spamming.
+- **Characters drop onto the court; you don't pick one.** Everyone starts as the same default player. A character changes the Fire moves and the model, and never Kick. You lose it by running out, or by being floored, which knocks it loose for anyone.
+- **Crates.** Blue ones draw from the common characters. Gold ones draw from everyone, with a chance at a rare one, never a promise. The cowboy is the rare one, because a headshot is the most unfair thing in the game. The result is decided on touch (`prize`), and the reel over your head only reveals it. Floored mid-spin, the crate pops back out. At most `MAX_LOOT` are in play at once, counting crates, reels, loose characters and worn ones, and anything lying around disappears after 16 seconds.
+- **Luchador:** grab, carry, throw, even into the goal. Whoever is held can mash to get out. A bit slow, and a missed grab leaves you open.
+- **Magician:** swap places, taking the ball, or vanish and leave a double that makes its attacker dizzy. A dodge beats the swap. No punches, so almost no damage.
+- **Punch, punch, haymaker.** Fire without an item. The first two stagger and only the third floors, so a fight takes commitment. Each landed punch opens a 0.6 second window for the next. Three misses in a row trips you: one rule covers both missing and spamming. A miss also costs breath (`MISS_COST`), and a hit is free, so mashing tires you out and combos don't.
 - **Sprinting is deliberate and runs out.** People held sprint all the time, so Fire was always a tackle and combos never happened. On touch, the whole circle is a jog, and you push past the rim to a dashed ring to lock a sprint. About 2 seconds of breath (`stamina`), and once empty you must ease off before sprinting again. A combo never turns into a tackle, even with the stick at full.
 - **Dodge is a flick, not a button.** On touch, flick anywhere with the thumb that isn't on the stick, buttons included, and you go the way you flicked (`way`). The stick still says where you're running, and that run carries on through the dodge and after it, so you can cut left without losing your charge. The first version made you lift the stick thumb, which nobody should have to do. A touch on a button waits up to 60 ms to rule out a flick before it counts as a press. On a keyboard, tap a direction twice (`ran` remembers a sprint through the tap). Hop from standing, step from a jog, roll from a sprint. Hits pass through you early on, which counts as a miss for them. It costs breath and has a cooldown.
 - **One arrow for everything off screen**: a threat (red), then the ball, then a teammate when you have the ball. Measured on a phone in portrait: teammate off screen 25% of the time, nearest opponent 6%, ball almost never. Not worth a minimap.
-- **Drop ball.** If the ball sits still for 4 seconds with no person holding it, it pops back into play. Added after one unexplained stuck ball in a test, never reproduced.
+- **Drop ball.** If the ball sits still for 4 seconds with no person holding it, it pops back into play. The one time it couldn't help, the ball was wedged in a hollow above the goal, so the walls are now solid all the way back and a ball outside the court returns to the middle.
 - **Health makes hits add up.** Two full combos, or a tackle and a combo, is a knockout: the long knockdown, then back at full. It heals after 3 seconds without a hit, and carries over between goals. Numbers are in `DAMAGE` in `sim/rules.js`.
 - **A night is first to 3 rounds, a round is first to 3 goals.** Before this, matches lasted about 84 seconds and nothing carried over, so it got old in five minutes. The losing team picks one of three twists, and twists stay all night.
 - **Looks are cosmetic and saved in the browser** (`localStorage`, not an account) with a checksum. Edited saves unlock the secret Hackerman look. It's a joke, not security: don't ever put anything that matters behind it.
@@ -99,5 +102,5 @@ The target is 60 frames a second on an iPhone 11. Tune has a "Show frame rate" s
 ## Next ideas
 
 - Test online play between real devices on different networks. So far it has only been tested in simulation.
-- A second item: a karate headband, with a charged kick that uses the same leg, body and head targets.
+- More characters: a karate kid with a charged kick to the leg, body or head, and a goalie with giant gloves.
 - Bots almost never land a cannon knockdown or a headshot. Teach them, so people see those more.

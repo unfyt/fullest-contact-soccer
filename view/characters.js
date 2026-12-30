@@ -30,22 +30,33 @@ export const chars = sim.players.map((p, i) => {
   const top = new T.Group(); top.position.y = -0.25; body.add(top);
   mesh(new T.CylinderGeometry(0.36, 0.27, 0.68, 6), c, 0, 0.36, 0, top);
   mesh(new T.BoxGeometry(0.5, 0.24, 0.36), 0xfff4dc, 0, -0.02, 0, top);
-  const head = new T.Group(), hat = new T.Group(), hair = new T.Group(); head.position.y = 0.98; top.add(head); head.add(hat); hat.add(hair);
+  const head = new T.Group(), hat = new T.Group(); hat.name = 'hat'; const hair = new T.Group(); head.position.y = 0.98; top.add(head); head.add(hat); hat.add(hair);
   mesh(new T.IcosahedronGeometry(0.36, 1), look.skin, 0, 0, 0, head);
   for (const s of [-1, 1]) { mesh(new T.BoxGeometry(0.09, 0.14, 0.06), 0x16204f, s * 0.13, 0.02, 0.32, head, false); mesh(new T.BoxGeometry(0.15, 0.045, 0.06), look.hair === 0xfff4dc ? 0x2a1a12 : look.hair, s * 0.14, 0.15, 0.32, head, false).rotation.z = s * 0.3; }
   if (look.style === 'band') { mesh(new T.IcosahedronGeometry(0.34, 1), look.hair, 0, 0.1, -0.07, hair); mesh(new T.CylinderGeometry(0.375, 0.385, 0.1, 8), 0xf0653f, 0, 0.17, 0, hair); }
   if (look.style === 'mohawk') for (let k = 0; k < 4; k++) mesh(new T.ConeGeometry(0.1, 0.32, 4), look.hair, 0, 0.42 - Math.abs(k - 1) * 0.06, 0.2 - k * 0.14, hair);
   if (look.style === 'bun') { mesh(new T.IcosahedronGeometry(0.35, 1), look.hair, 0, 0.09, -0.08, hair); mesh(new T.IcosahedronGeometry(0.17, 0), look.hair, 0, 0.45, -0.12, hair); }
   if (look.style === 'cap') { mesh(new T.CylinderGeometry(0.28, 0.37, 0.22, 7), look.hair, 0, 0.27, 0, hair); mesh(new T.BoxGeometry(0.42, 0.05, 0.28), look.hair, 0, 0.2, 0.42, hair); }
-  const limb = (x, y, parent, geo, col, end, endC, len) => { const g = new T.Group(); g.position.set(x, y, 0); parent.add(g); mesh(geo, col, 0, -len / 2, 0, g); mesh(end, endC, 0, -len, endC === 0x16204f ? 0.06 : 0, g); return fuse(g); };
+  const limb = (x, y, parent, geo, col, end, endC, len, name) => { const g = new T.Group(); g.name = name; g.position.set(x, y, 0); parent.add(g); mesh(geo, col, 0, -len / 2, 0, g); mesh(end, endC, 0, -len, endC === 0x16204f ? 0.06 : 0, g); return fuse(g); };
   const armG = new T.CylinderGeometry(0.1, 0.08, 0.5, 5), legG = new T.CylinderGeometry(0.12, 0.1, 0.52, 5), hand = new T.IcosahedronGeometry(0.13, 0), boot = new T.BoxGeometry(0.2, 0.16, 0.34);
-  const arms = [-1, 1].map(s => limb(s * 0.42, 0.62, top, armG, look.skin, hand, look.skin, 0.52));
-  const kit = Object.entries(KIT).map(([id, k]) => { const held = k.held(arms[0]), worn = k.worn(head); held.position.set(0, -0.58, 0.02); return { id, held, worn }; });
+  const arms = [-1, 1].map(s => limb(s * 0.42, 0.62, top, armG, look.skin, hand, look.skin, 0.52, 'arm' + s));
+  const kit = Object.entries(KIT).map(([id, k]) => { const parts = [k.worn(head), k.belt?.(top), k.held?.(arms[0])].filter(Boolean); if (k.held) parts.at(-1).position.set(0, -0.58, 0.02); for (const m of parts) m.name = 'kit-' + id; return { id, parts }; });
   const tell = new T.Sprite(bangMat); tell.scale.set(0.9, 1.35, 1); tell.renderOrder = 9; tell.visible = false; scene.add(tell);
   for (const g of [top, head, hair]) fuse(g);
-  const legs = [-1, 1].map(s => limb(s * 0.15, -0.3, body, legG, look.skin, boot, 0x16204f, 0.52));
+  const legs = [-1, 1].map(s => limb(s * 0.15, -0.3, body, legG, look.skin, boot, 0x16204f, 0.52, 'leg' + s));
   return { p, root, body, top, head, hat, hair, extra: null, wearing: '', kit, arms, legs, tell, tag: tagFor(), name: '', err: new T.Vector3(), rag: null, hatFly: null, dust: 0, phase: 0, prev: new T.Vector3(), cur: new T.Vector3(), q0: new T.Quaternion(), q1: new T.Quaternion(), face: p.face, up: 1 };
 });
+
+// A magician's double: a copy of each player, dressed as the magician
+export const doubles = chars.map(c => { const g = c.root.clone(); g.visible = false; g.traverse(o => { if (o.name === 'hat') o.visible = false; else if (o.name.startsWith('kit-')) o.visible = o.name === 'kit-magician'; }); scene.add(g); return { g, body: g.children[0], limbs: ['arm-1', 'arm1', 'leg1', 'leg-1'].map(n => g.getObjectByName(n)) }; });
+export function updateDoubles() {
+  doubles.forEach((d, i) => {
+    const o = sim.decoys.find(o => o.by.id === i); d.g.visible = !!o; if (!o) return;
+    d.g.position.set(o.x, 0.9 + Math.abs(Math.sin(app.time * 12)) * 0.07, o.z); d.body.rotation.y = Math.atan2(o.dx, o.dz); d.limbs.forEach((m, k) => { m.rotation.x = Math.sin(app.time * 12) * (k % 2 ? -0.9 : 0.9); });
+  });
+}
+// Vanished, and not on your side
+export const unseen = p => p.hide > 0 && !(app.playing && p.team === chars[app.meId].p.team);
 
 // ---------- Ragdolls (looks only: the body tumbles in the sim, the limbs just hang off it) ----------
 const UP = new T.Vector3(0, 1, 0), DOWN = new T.Vector3(0, -1, 0), tv = new T.Vector3(), tw = new T.Vector3(), tq = new T.Quaternion();
@@ -81,8 +92,8 @@ export function animateChar(c, a, dt) {
   else { c.up = Math.min(1, c.up + dt * 5); c.root.quaternion.slerp(c.q1, c.up * c.up); }
   const look = A === 'roll' ? p.act.n : p.face;        // tumble the way you're going, then turn back to your run
   c.face += Math.atan2(Math.sin(look - c.face), Math.cos(look - c.face)) * Math.min(1, dt * 18);
-  c.body.rotation.y = c.face + ((A === 'step' || A === 'hop') && sim.owner === p ? (1 - p.act.t / p.act.dur) * Math.PI * 2 : 0);      // with the ball, a step is a full spin
-  for (const k of c.kit) k.held.visible = k.worn.visible = p.item === k.id;
+  c.body.rotation.y = c.face + (p.state === 'held' ? Math.PI / 2 : 0) + ((A === 'step' || A === 'hop') && sim.owner === p ? (1 - p.act.t / p.act.dur) * Math.PI * 2 : 0);      // with the ball, a step is a full spin
+  for (const k of c.kit) for (const m of k.parts) m.visible = p.item === k.id;
   if (!c.hatFly) c.hat.visible = !p.item;
   c.err.multiplyScalar(Math.exp(-dt * 11)); c.root.position.add(c.err);      // online: glide out any correction from the host
   c.phase += sp * dt * 1.7;
@@ -91,7 +102,8 @@ export function animateChar(c, a, dt) {
   const hit = p.stop > 0;                              // frozen on impact: the victim squashes and rattles
   c.root.scale.set(1 + (hit && down ? 0.22 : 0), 1 - (hit && down ? 0.2 : 0), 1 + (hit && down ? 0.22 : 0));
   if (hit && down) { c.root.position.x += rand(-0.1, 0.1); c.root.position.z += rand(-0.1, 0.1); }
-  if (A === 'roll') c.body.rotation.x = (1 - p.act.t / p.act.dur) * Math.PI * 2; else { if (c.body.rotation.x > Math.PI) c.body.rotation.x -= Math.PI * 2; ease(c.body, 'x', A === 'dive' ? 1.45 : 0); }
+  const held = p.state === 'held';
+  if (held) { ease(c.body, 'x', -1.45); c.root.position.y -= 0.2; } else if (A === 'roll') c.body.rotation.x = (1 - p.act.t / p.act.dur) * Math.PI * 2; else { if (c.body.rotation.x > Math.PI) c.body.rotation.x -= Math.PI * 2; ease(c.body, 'x', A === 'dive' ? 1.45 : 0); }
   if (down) { flop(c, hit ? 0 : dt); hatStep(c, dt); }
   else {
     if (c.rag) c.rag = null;
@@ -102,6 +114,11 @@ export function animateChar(c, a, dt) {
     else if (A === 'roll') { for (const m of c.arms) ease(m, 'x', -1.9); for (const m of c.legs) ease(m, 'x', -1.8); ease(c.top, 'x', 0.9); c.root.position.y -= Math.sin(p.act.t / p.act.dur * Math.PI) * 0.3; }
     else if (A === 'hop') { ease(c.top, 'x', 0.7); ease(aL, 'z', -0.9); ease(aR, 'z', 0.9); for (const m of c.legs) ease(m, 'x', -0.7); c.root.position.y += Math.sin(p.act.t / p.act.dur * Math.PI) * 0.35; }
     else if (A === 'step') { const s = Math.sin(p.act.n - p.face); ease(c.top, 'z', s * -0.5); ease(c.top, 'x', Math.cos(p.act.n - p.face) * 0.4); ease(aL, 'z', -1); ease(aR, 'z', 1); ease(lL, 'z', s * 0.5); ease(lR, 'z', s * 0.5); }
+    else if (held) { const w = app.time * 22; ease(c.top, 'x', Math.sin(w) * 0.25); [aL, aR, lL, lR].forEach((m, i) => { ease(m, 'x', Math.sin(w + i * 2) * 1.2); ease(m, 'z', i % 2 ? 0.5 : -0.5); }); }
+    else if (A === 'carry') { ease(aL, 'x', -3); ease(aR, 'x', -3); ease(aL, 'z', 0.1); ease(aR, 'z', -0.1); ease(c.top, 'x', -0.1); ease(lL, 'x', -sw * 1.2); ease(lR, 'x', sw * 1.2); ease(lL, 'z', -0.2); ease(lR, 'z', 0.2); }
+    else if (A === 'grab') { ease(aL, 'x', -1.6); ease(aR, 'x', -1.6); ease(aL, 'z', -0.5); ease(aR, 'z', 0.5); ease(c.top, 'x', 0.6); ease(lL, 'x', 0.8); ease(lR, 'x', -0.6); }
+    else if (A === 'clothesline') { ease(aL, 'x', 0); ease(aR, 'x', 0); ease(aL, 'z', -1.55); ease(aR, 'z', 1.55); ease(c.top, 'x', 0.3); ease(lL, 'x', 1); ease(lR, 'x', -0.9); }
+    else if (A === 'cast') { ease(aL, 'x', -2.7); ease(aR, 'x', -0.6); ease(aR, 'z', 0.7); ease(c.top, 'x', -0.2); ease(lL, 'x', 0); ease(lR, 'x', 0); if (dt) burst(c.root.position.x, 2.4, c.root.position.z, 1, [0xb06bff, 0xffe36b], 1.5, 0.14, 0.4); }
     else if (A === 'dive') { ease(aL, 'x', -2.9); ease(aR, 'x', -2.9); ease(aL, 'z', 0); ease(aR, 'z', 0); ease(lL, 'x', 0.3); ease(lR, 'x', 0.1); ease(c.top, 'x', 0); }
     else if (A === 'punch') { const n = p.act.n; ease(aL, 'x', n === 1 ? 0.7 : n ? -2.5 : -1.65); ease(aR, 'x', n === 0 ? 0.7 : n === 2 ? -2.5 : -1.65); ease(aL, 'z', 0.2); ease(aR, 'z', -0.2); ease(c.top, 'y', n === 2 ? 0 : n ? 0.5 : -0.5); ease(lL, 'x', 0.9); ease(lR, 'x', -0.6); ease(c.top, 'x', 0.55); }
     else if (A === 'windup') { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(aL, 'x', -1.4); ease(aR, 'x', 1.3); ease(c.top, 'x', -0.55); c.root.position.x += rand(-0.03, 0.03); }
@@ -116,7 +133,7 @@ export function animateChar(c, a, dt) {
       if (S > 0.5 && (c.dust -= dt) < 0) { c.dust = 0.09; burst(c.root.position.x, 0.08, c.root.position.z, 2, [0xfff4dc], 1.6, 0.14, 0.4); }
     }
   }
-  c.tag.visible = !!c.name && !!app.net; if (c.tag.visible) c.tag.position.set(c.root.position.x, 2.85, c.root.position.z);
+  c.tag.visible = !!c.name && !!app.net && !unseen(p); if (c.tag.visible) c.tag.position.set(c.root.position.x, 2.85, c.root.position.z);
   c.tell.visible = p.tell > 0; if (c.tell.visible) c.tell.position.set(c.root.position.x, 2.9, c.root.position.z);
-  c.root.visible = !(p.inv > 0 && !down && Math.sin(app.time * 38) > 0.35);   // blinking means you can't be hit
+  c.root.visible = !unseen(p) && !(p.inv > 0 && !down && Math.sin(app.time * 38) > 0.35) && !(p.hide > 0 && Math.sin(app.time * 26) > 0);   // blinking means you can't be hit, or that only your side can see you
 }

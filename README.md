@@ -9,9 +9,17 @@ Two buttons, and what they do depends on how fast you're going:
 | | Standing | Jogging | Sprinting |
 |---|---|---|---|
 | **Kick** (J) | Cannon | Pass, or shoot near goal | Strike |
-| **Fire** (K) | Punch. With the gun: hold to aim | Punch. With the gun: hip shot | Flying tackle |
+| **Fire** (K) | Punch | Punch | Flying tackle |
 
-Land a punch and keep tapping: the third is a haymaker. Miss three in a row and you fall over. Run out of health and you're out cold for a bit.
+Question mark crates drop onto the court and turn you into a character, which changes Fire until you run out or get floored. Blue crates hold the common ones, and gold ones might hold a rare one:
+
+| | Standing | Jogging |
+|---|---|---|
+| **Luchador** | Grab someone, then throw them | Clothesline |
+| **Magician** | Swap places, and take the ball | Vanish, leaving a double |
+| **Cowboy** (rare) | Hold to aim | Hip shot |
+
+Land a punch and keep tapping: the third is a haymaker. A miss costs breath, and three in a row puts you on the floor. Run out of health and you're out cold for a bit.
 
 First to three goals wins the round, and the losers pick a new rule that stays all night: an ice court, a beach ball, low gravity and so on. First to three rounds wins. Awards at the end unlock hats.
 

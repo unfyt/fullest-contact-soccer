@@ -2,6 +2,7 @@
 import { DEFAULTS } from '../sim.js';
 import { cleanCode, createSession, newCode } from '../net.js';
 import { $, RULES, app, go, sim, store, tune } from './setup.js';
+import { ITEM_IDS } from '../sim/items.js';
 import { KIT } from './items.js';
 import { chars, setTag } from './characters.js';
 import { LOOKS, awards, caught, dress, owns, wear, win, worn } from './looks.js';
@@ -17,25 +18,29 @@ const syncTune = () => { if (app.net?.role !== 'guest') for (const k of RULES) s
 const showTune = () => DEFS.forEach(([k]) => { $('t-' + k).value = tune[k]; $('o-' + k).textContent = +(+tune[k]).toFixed(2); });
 DEFS.forEach(([k]) => $('t-' + k).addEventListener('input', e => { tune[k] = +e.target.value; syncTune(); showTune(); store.set('fcs-tune2', tune); }));
 showTune();
-$('reset').onclick = () => { Object.assign(tune, DEFAULTS, { shake: 1 }); syncTune(); showTune(); showOpts(); store.set('fcs-tune2', tune); };
+$('reset').onclick = () => { setCast(0); Object.assign(tune, DEFAULTS, { shake: 1 }); syncTune(); showTune(); showOpts(); store.set('fcs-tune2', tune); };
 const sheet = id => { $('tune').hidden = id !== 'tune'; $('moves').hidden = id !== 'moves'; $('looks').hidden = id !== 'looks'; if (id === 'looks') showLooks(); app.paused = !!id && !app.net; document.body.classList.toggle('guest', app.net?.role === 'guest'); $('quit').hidden = !app.playing; for (const b of document.querySelectorAll('.shut')) b.textContent = app.playing ? 'Back to game' : 'Close'; release(); };
 $('tuneBtn').onclick = () => sheet('tune'); $('movesBtn').onclick = $('menuMoves').onclick = () => sheet('moves');
 for (const b of document.querySelectorAll('.shut')) b.onclick = () => sheet(null);
-const showOpts = () => { $('snd').textContent = app.muted ? 'Off' : 'On'; $('view').textContent = app.view === 'side' ? 'Side on' : 'Top down'; $('flash').textContent = app.flash ? 'On' : 'Off'; $('fpsBtn').textContent = app.fps ? 'On' : 'Off'; $('freeze').textContent = tune.freeze ? 'On' : 'Off'; }; showOpts();
+const showOpts = () => { $('snd').textContent = app.muted ? 'Off' : 'On'; $('view').textContent = app.view === 'side' ? 'Side on' : 'Top down'; $('flash').textContent = app.flash ? 'On' : 'Off'; $('fpsBtn').textContent = app.fps ? 'On' : 'Off'; $('freeze').textContent = tune.freeze ? 'On' : 'Off'; $('cast').textContent = tune.cast ? KIT[ITEM_IDS[tune.cast - 1]].name : 'From crates'; }; showOpts();
 $('snd').onclick = () => { app.muted = !app.muted; store.set('fcs-mute', app.muted); wake(); showOpts(); };
 $('flash').onclick = () => { app.flash = !app.flash; store.set('fcs-flash', app.flash); showOpts(); };
 $('fpsBtn').onclick = () => { app.fps = !app.fps; store.set('fcs-fps', app.fps); showOpts(); };
 $('freeze').onclick = () => { tune.freeze = tune.freeze ? 0 : 1; syncTune(); showOpts(); };
+// Be one character for as long as you like. Online, the host sets it for everyone.
+$('cast').onclick = () => { setCast((tune.cast + 1) % (ITEM_IDS.length + 1)); showOpts(); };
+function setCast(n) { if (tune.cast && !n) for (const p of sim.players) if (p.human) { p.item = null; p.ammo = 0; } tune.cast = n; syncTune(); }
 $('view').onclick = () => { app.view = app.view === 'side' ? 'top' : 'side'; store.set('fcs-view', app.view); showOpts(); };
 const GUIDE = [
-  ['Standing', 'Stick at rest', 'Cannon. A slow wind-up, then a shot that flattens anyone in its way.', 'Punch. With the gun: hold to aim, let go to shoot. You can\'t move while aiming.'],
-  ['Jogging', 'Stick anywhere in the circle', 'Pass. Close to goal and facing it, you shoot instead.', 'Punch. With the gun: a hip shot that staggers them and knocks the ball loose.'],
+  ['Standing', 'Stick at rest', 'Cannon. A slow wind-up, then a shot that flattens anyone in its way.', 'Punch. Characters change this one.'],
+  ['Jogging', 'Stick anywhere in the circle', 'Pass. Close to goal and facing it, you shoot instead.', 'Punch. Characters change this one too.'],
   ['Sprinting', 'Push past the rim until it clicks, or hold Shift', 'Strike. A hard shot on the run.', 'Flying tackle. Near a loose ball, it\'s a diving header.'],
 ];
 const HITS = [['Head', 'Straight knockout, whatever health they had'], ['Body', 'Sent flying, ball pops loose'], ['Leg', 'Faceplant, then a limp and no sprinting for five seconds']];
 $('list').innerHTML = GUIDE.map(([h, w, k, f]) => `<section><h3>${h}</h3><p>${w}</p><dl><dt>Kick</dt><dd>${k}</dd><dt>Fire</dt><dd>${f}</dd></dl></section>`).join('')
+  + '<section><h3>Question marks</h3><p>Run over a crate to draw a character. Blue ones hold the common ones. Gold ones might hold a rare one, but nothing is promised. Get floored while the reel spins and the crate is anyone\'s again. Get floored as a character and you drop it.</p></section>'
   + Object.values(KIT).map(k => `<section><h3>${k.help[0]}</h3><p>${k.help[1]}</p></section>`).join('')
-  + `<section><h3>Punch, punch, haymaker</h3><p>Land a punch and tap again for the next. The first two stagger, the third floors them. Swing at nothing and you slow down. Do it three times in a row and you fall over.</p></section><section><h3>Dodge</h3><p>Flick anywhere with your other thumb, even on the buttons, and you dodge the way you flick. Keep hold of the stick and you carry on running after. On a keyboard, tap a direction twice. Standing it's a hop, jogging it's a quick step, sprinting it's a roll. Hits go straight through you for a moment. It costs breath, so you can't do it forever.</p></section><section><h3>Health</h3><p>Every hit takes some. Run out and you're down for a long time, then back at full. Stay out of trouble for three seconds and it starts to heal.</p></section><section><h3>House rules</h3><p>First to three goals takes the round, and whoever lost it picks a new rule that stays all night. First to three rounds wins.</p></section><section><h3>Where you shoot them</h3><dl>${HITS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section><section><h3>Sprinting costs you</h3><p>The ring at your feet is your breath. Empty it and you can't sprint again until you ease off and get some back. Tackles use it too. You also turn wide, your touches run loose enough to steal, and hits land harder. Without the ball, tap Kick to call for a pass.</p></section><br>`;
+  + `<section><h3>Punch, punch, haymaker</h3><p>Land a punch and tap again for the next. The first two stagger, the third floors them. Swing at nothing and you slow down and lose some breath. Do it three times in a row and you fall over.</p></section><section><h3>Dodge</h3><p>Flick anywhere with your other thumb, even on the buttons, and you dodge the way you flick. Keep hold of the stick and you carry on running after. On a keyboard, tap a direction twice. Standing it's a hop, jogging it's a quick step, sprinting it's a roll. Hits go straight through you for a moment. It costs breath, so you can't do it forever.</p></section><section><h3>Health</h3><p>Every hit takes some. Run out and you're down for a long time, then back at full. Stay out of trouble for three seconds and it starts to heal.</p></section><section><h3>House rules</h3><p>First to three goals takes the round, and whoever lost it picks a new rule that stays all night. First to three rounds wins.</p></section><section><h3>Where the cowboy shoots you</h3><dl>${HITS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></section><section><h3>Sprinting costs you</h3><p>The ring at your feet is your breath. Empty it and you can't sprint again until you ease off and get some back. Tackles use it too. You also turn wide, your touches run loose enough to steal, and hits land harder. Without the ball, tap Kick to call for a pass.</p></section><br>`;
 let resume = null;
 const show = id => { for (const k of ['home', 'party', 'lobby']) $(k).hidden = k !== id; $('menu').hidden = !id; };
 function enter() { wake(); clearAwards(); show(null); $('hud').hidden = false; app.playing = true; showScore(); banner('', '', 0); document.activeElement?.blur(); }

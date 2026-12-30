@@ -5,7 +5,7 @@
 // each one carries the full current state, so only the newest matters.
 import { STEP } from './sim.js';
 
-const ROOM = 'match5-';      // change the number when messages or saves change shape, so old and new versions never meet
+const ROOM = 'match6-';      // change the number when messages or saves change shape, so old and new versions never meet
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');
@@ -37,7 +37,7 @@ async function directTransport(code, on) {
 }
 
 // Sounds and effects a guest plays at once for their own actions, instead of waiting to hear back
-const OWN = new Set(['kick', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'puffed', 'hop', 'step', 'roll', 'hit', 'stun']);
+const OWN = new Set(['kick', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'puffed', 'hop', 'step', 'roll', 'grab', 'clothesline', 'cast', 'vanish', 'hit', 'stun']);
 const QUIET = new Set(['touch', 'up', 'tell', 'spark']);
 
 export async function createSession({ sim, code, hosting, nick, look = () => '', tune, hooks }) {

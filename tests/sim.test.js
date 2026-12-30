@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createSim } from '../sim.js';
+import { MAX_LOOT } from '../sim/items.js';
 await RAPIER.init();
 
 const MINUTES = 20;
 const live = createSim(RAPIER), copy = createSim(RAPIER);
 copy.remote = true;
 const goals = [0, 0], counts = {};
-let idle = 0, longestIdle = 0, biggestSave = 0;
+let mostLoot = 0, idle = 0, longestIdle = 0, biggestSave = 0;
 
 for (let i = 0; i < 60 * 60 * MINUTES; i++) {
   live.step();
@@ -19,6 +20,7 @@ for (let i = 0; i < 60 * 60 * MINUTES; i++) {
     const q = p.body.translation();
     assert(Math.abs(q.x) < 12 && Math.abs(q.z) < 21 && q.y > 0 && q.y < 14, `player ${p.id} left the arena: ${JSON.stringify(q)}`);
   }
+  if (!live.twists.includes('armed')) mostLoot = Math.max(mostLoot, live.items.length + live.players.filter(p => p.item || p.roll).length);
   const v = live.ball.linvel();
   idle = live.phase === 'play' && Math.hypot(v.x, v.z) < 0.3 ? idle + 1 : 0;
   longestIdle = Math.max(longestIdle, idle);
@@ -37,7 +39,8 @@ for (let i = 0; i < 60 * 60 * MINUTES; i++) {
 }
 assert(goals[0] + goals[1] > MINUTES, 'bots should score more than once a minute');
 assert(longestIdle < 60 * 10, 'the ball should not get stuck');
-assert(counts.pickup > 0, 'the gun should get picked up');
+for (const k of ['crate', 'pickup', 'lift', 'clothesline', 'swap', 'vanish', 'escape']) assert(counts[k] > 0, `bots never did this: ${k}`);
+assert(mostLoot <= MAX_LOOT, `${mostLoot} crates and characters in play at once`);
 assert(biggestSave < 2000, 'a save has to stay small, because it is sent about 28 times a second');
 console.log(`sim ok: ${MINUTES} min, goals ${goals.join('-')}, longest still ball ${(longestIdle / 60).toFixed(1)}s, biggest save ${biggestSave} bytes`);
 

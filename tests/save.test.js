@@ -8,7 +8,7 @@ await RAPIER.init();
 // Left out of saves on purpose. Think before adding to these: is it really safe for a guest to have the wrong value?
 const PLAYER_SKIP = new Set(['id', 'team', 'body', 'col', // fixed for the whole match
   'think', 'plan', 'recv', 'side', 'aimFor', 'home']);    // bot memory: only the host thinks for bots
-const SIM_SKIP = new Set(['world', 'ball', 'players', 'tune', 'remote', 'practice', 'practiceItem', 'events']);
+const SIM_SKIP = new Set(['world', 'ball', 'players', 'tune', 'remote', 'practice', 'events']);
 
 const live = createSim(RAPIER), copy = createSim(RAPIER), used = new Set();
 // Players become ids, and empty values match each other, so only real differences are left
@@ -35,11 +35,11 @@ const compare = (a, b, skip, where) => {
 };
 
 for (let i = 0; i < 60 * 60 * 5; i++) {
-  if (i % 1200 === 600) { const p = live.players[i / 600 % 4 | 0]; p.item = 'gun'; p.ammo = 6; live.players[3].limp = 3; }      // make sure the rarer things happen
+  if (i % 1200 === 600) { const p = live.players[i / 600 % 4 | 0]; p.item = ['gun', 'luchador', 'magician'][i / 1200 % 3 | 0]; p.ammo = 6; live.players[3].limp = 3; }      // make sure the rarer things happen
   live.step(); live.events.length = 0; if (live.phase === 'over') live.newMatch();
   if (i % 7) continue;
   copy.load(JSON.parse(JSON.stringify(live.save())));
   compare(live, copy, SIM_SKIP, ''); live.players.forEach((p, k) => compare(p, copy.players[k], PLAYER_SKIP, 'player.'));
 }
-for (const k of ['hot', 'shots', 'items', 'owner', 'player.item', 'player.act', 'player.aim', 'player.launch', 'player.limp']) assert(used.has(k), `the matches never used ${k}, so it wasn't really checked`);
+for (const k of ['hot', 'shots', 'decoys', 'items', 'owner', 'player.roll', 'player.gold', 'player.hide', 'player.flung', 'player.item', 'player.act', 'player.aim', 'player.launch', 'player.limp']) assert(used.has(k), `the matches never used ${k}, so it wasn't really checked`);
 console.log(`save ok: ${used.size} fields survive a save and load`);

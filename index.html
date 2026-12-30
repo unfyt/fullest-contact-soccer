@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Full contact soccer</title>
-<meta name="claude:search" content="A low-poly 3D full-contact soccer game played in the browser on a phone or computer, alone against bots or online with friends, up to 2v2. Two buttons, Kick and Fire, change with your speed: standing, jogging or sprinting. A cowboy hat and pistol drop onto the court as a pickup, with a swaying crosshair for aimed shots at the legs, body or head. Floppy ragdolls and comic impact frames on a coral street court. An arcade sports party game.">
+<meta name="claude:search" content="A low-poly 3D full-contact soccer game played in the browser on a phone or computer, alone against bots or online with friends, up to 2v2. Two buttons, Kick and Fire, change with your speed: standing, jogging or sprinting. Question mark crates drop onto the court and turn you into a character: a luchador who grabs and throws people, a magician who swaps places and leaves a double behind, or, rarely, a cowboy with a swaying crosshair for aimed shots. Floppy ragdolls and comic impact frames on a coral street court. An arcade sports party game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=Bowlby+One&display=swap">
 <style>
 :root{--cream:#fff4dc;--ink:#16204f;--blue:#2748e0;--yellow:#ffce1f;--coral:#f0653f;--sky:#8fd6ea}
@@ -57,7 +57,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 .main{width:100%;min-height:54px;background:var(--yellow);font:400 19px/1 'Bowlby One',Impact,sans-serif}.main:disabled{opacity:.55}#menu .row .y{background:var(--yellow);color:var(--ink)}
 #fps{position:absolute;right:10px;top:62px;z-index:3;background:#16204fcc;color:var(--cream);font:700 12px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:5px 8px;border-radius:8px;white-space:pre;text-align:right;pointer-events:none}#knob,#ballArrow,#banner,#cross{will-change:transform}
 #toast{position:absolute;z-index:3;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 18px;border-radius:12px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
-.guest #sliders label:not([for=t-shake]),.guest #reset,.guest #freezeRow{display:none}#ammo{font-style:normal;position:absolute;right:4px;top:2px;min-width:30px;height:30px;border-radius:15px;background:var(--ink);color:var(--yellow);font:400 16px/30px 'Bowlby One',Impact,sans-serif}#ammo:empty{display:none}
+.guest #sliders label:not([for=t-shake]),.guest #reset,.guest #freezeRow,.guest #castRow{display:none}#ammo{font-style:normal;position:absolute;right:4px;top:2px;min-width:30px;height:30px;border-radius:15px;background:var(--ink);color:var(--yellow);font:400 16px/30px 'Bowlby One',Impact,sans-serif}#ammo:empty{display:none}
 .row{display:flex;gap:10px;margin-top:12px}.row button{flex:1;background:var(--yellow)}claude-share{flex:1;display:flex}claude-share[hidden]{display:none}.row .alt{background:#e9dcbc}#menu .row button{background:#33407e;color:var(--cream)}
 @media(max-width:520px){#choices{grid-template-columns:1fr;gap:8px}#choices button{padding:10px 14px}#choices b{margin-bottom:2px}.awards{grid-template-columns:1fr 1fr}#pick{padding-inline:16px}}
 @media(max-height:480px){#lobby p,#party p{min-height:0}#menu{padding-block:16px}#menu p{margin:6px 0 12px}h1{font-size:30px}#pad{bottom:6px}.sheet{padding-top:12px}.sheet .row{padding:8px 0 10px}#sliders{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#banner{top:14%;font-size:72px}}
@@ -144,6 +144,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
   <div class="seg"><span>Sound</span><button id="snd"></button></div>
   <div class="seg"><span>Show frame rate</span><button id="fpsBtn"></button></div>
   <div class="seg" id="freezeRow"><span>Freeze bots</span><button id="freeze"></button></div>
+  <div class="seg" id="castRow"><span>Your character</span><button id="cast"></button></div>
   <div id="sliders"></div>
   <div class="row"><button class="alt" id="reset">Reset sliders</button><button class="shut">Back to game</button></div>
 </div></section>

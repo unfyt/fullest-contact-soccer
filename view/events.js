@@ -11,7 +11,7 @@ import { buzz, hiss, tone } from './sound.js';
 
 const shake = k => { fx.shake = Math.max(fx.shake, k); };
 const thump = k => { tone(150, 30, 0.35, 0.8 * k); tone(75, 28, 0.45, 0.6 * k); hiss(1500, 0.07, 0.7 * k); hiss(420, 0.28, 0.45 * k); };
-const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, haymaker: 0.8, leg: 0.6, goal: 0.4, trip: 0.2 };      // how hard each kind of hit lands
+const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, haymaker: 0.8, throw: 1, clothesline: 0.85, leg: 0.6, goal: 0.4, trip: 0.2 };      // how hard each kind of hit lands
 let wordNo = 0;
 
 // me: you did it or it happened to you. near: a match is on, so other people's events make sound too.
@@ -59,7 +59,19 @@ const ON = {
   puffed(e, me, near) { burst(e.x, 1.9, e.z, 7, [0xffffff, 0xc9f1ff], 2, 0.13, 0.5); if (near) { hiss(500, 0.4, me ? 0.3 : 0.08, 0.12); if (me) { tone(260, 130, 0.25, 0.15, 'triangle'); buzz([15, 40, 15]); } } },
   skid(e, me, near) { burst(e.x, 0.1, e.z, 9, [0xfff4dc], 3, 0.15, 0.45); if (near) hiss(2600, 0.16, me ? 0.18 : 0.05); },
 
-  // Items and shooting
+  // Characters
+  crate(e, me, near) { burst(e.x, 1.2, e.z, 16, e.gold ? [0xffce1f, 0xfff4dc] : [0x2ba7c9, 0xfff4dc], 4, 0.2, 0.5); if (near) tone(e.gold ? 700 : 500, e.gold ? 1400 : 900, 0.15, me ? 0.2 : 0.07, 'square'); if (me) buzz(20); },
+  grab(e, me, near) { if (near) hiss(700, 0.22, me ? 0.25 : 0.08, 0.05); },
+  lift(e, me, near) { burst(e.x, 1, e.z, 10, [0xfff4dc, 0xffce1f], 3, 0.16, 0.4); if (near) { tone(110, 260, 0.35, me ? 0.4 : 0.12, 'sawtooth'); hiss(500, 0.1, 0.3); } if (me) { shake(0.35); buzz(40); } },
+  escape(e, me, near) { say(special.escape, e.x, e.z); if (near) tone(300, 900, 0.18, me ? 0.25 : 0.08, 'triangle'); if (me) buzz([15, 30, 15]); },
+  clothesline(e, me, near) { burst(e.x, 0.1, e.z, 9, [0xfff4dc], 3, 0.17, 0.45); if (near) hiss(650, 0.35, me ? 0.35 : 0.1, 0.06); },
+  delivered(e, me, near) { say(special.delivered, e.x, e.z + (e.z > 0 ? -3 : 3)); fx.hype = 1; if (near) [523, 659, 784, 1047].forEach((f, k) => tone(f, f, 0.1, 0.14, 'square', k * 0.08)); },
+  cast(e, me, near) { if (near) tone(400, 1500, 0.4, me ? 0.16 : 0.09, 'triangle'); },
+  swap(e, me, near) { for (const [x, z] of [[e.x, e.z], [e.tx, e.tz]]) { burst(x, 1, z, 16, [0xb06bff, 0xffe36b, 0xffffff], 5, 0.2, 0.5); wave(x, z, 3); } say(special.swap, e.x, e.z); if (near) { tone(1500, 500, 0.16, me ? 0.3 : 0.1, 'square'); hiss(3000, 0.15, me ? 0.3 : 0.1); } if (me) { shake(0.35); buzz(30); } },
+  fizzle(e, me, near) { burst(e.x, 1.6, e.z, 6, [0xffffff], 2, 0.12, 0.4); if (me) say(special.fizzle, e.x, e.z); if (near) tone(400, 120, 0.25, 0.1, 'triangle'); },
+  vanish(e, me, near) { burst(e.x, 1, e.z, 20, [0xb06bff, 0xffffff], 4, 0.24, 0.55); if (near) hiss(2200, 0.3, me ? 0.3 : 0.1, 0.02); if (me) buzz(20); },
+  fooled(e, me, near) { burst(e.x, 1, e.z, 22, [0xb06bff, 0xffffff], 5, 0.24, 0.6); say(special.fooled, e.x, e.z); if (near) { tone(700, 200, 0.3, me ? 0.25 : 0.08, 'square'); hiss(2200, 0.2, 0.2); } if (me) { shake(0.3); buzz(40); } },
+  // Pickups and shooting
   item(e, me, near) { if (near) tone(1400, 500, 0.6, 0.12, 'triangle'); },
   pickup(e, me, near) {
     burst(e.x, 1.4, e.z, 14, [0xffce1f, 0xfff4dc], 4, 0.18, 0.5); wave(e.x, e.z, 2.5);
