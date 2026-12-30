@@ -21,7 +21,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
 
     // See it coming, sometimes: slip sideways out of a tackle or a punch
     const trouble = foes.find(v => v.act && (v.act.kind === 'dive' || v.act.kind === 'punch') && distTo(v) < (v.act.kind === 'dive' ? 5 : 2.5) && Math.abs(wrap(angTo(v, p) - v.face)) < 0.5);
-    if (trouble && p.cdDodge <= 0 && !p.spent && Math.random() < 0.035 * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); inp.dodge = true; return; }
+    if (trouble && p.cdDodge <= 0 && !p.spent && Math.random() < 0.035 * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); inp.way = wrap(a2); inp.dodge = true; return; }
 
     // Bots show their hand before they swing
     if (p.tell > 0 && !p.plan) p.tell = 0;

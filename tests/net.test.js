@@ -27,7 +27,7 @@ function joinRoom() {
 globalThis.window = { performance, claude: { use: async () => ({ join: async () => joinRoom() }) } };
 
 async function player(hosting) {
-  const sim = createSim(RAPIER), o = { sim, jumps: [], lag: [], goals: 0 }; let before;
+  const sim = createSim(RAPIER), o = { sim, jumps: [], lag: [], dodges: [], goals: 0 }; let before;
   const spot = () => ({ ...sim.players[Math.max(0, o.net.seat)].body.translation() });
   o.net = await createSession({ sim, code: 'test', hosting, nick: () => (hosting ? 'Host' : 'Guest'), tune: Object.keys(DEFAULTS), hooks: {
     play() {}, lobby() {}, lost() {}, host() {}, event(e) { if (e.type === 'goal') o.goals++; },
@@ -39,7 +39,8 @@ async function player(hosting) {
     while (acc > STEP) {
       acc -= STEP; if (o.net.st !== 'play') continue;
       const p = sim.players[Math.max(0, o.net.seat)], b = sim.ball.translation(), q = p.body.translation(), d = Math.hypot(b.x - q.x, b.z - q.z) || 1, own = sim.owner === p; k++;
-      for (const e of o.net.step({ x: own ? 0 : (b.x - q.x) / d * 0.7, z: own ? (p.team ? 0.7 : -0.7) : (b.z - q.z) / d * 0.7, kick: own && k % 60 < 3, fire: !own && d < 4 && k % 60 < 3 })) if (e.type === 'goal') o.goals++;
+      for (const e of o.net.step({ x: own ? 0 : (b.x - q.x) / d * 0.7, z: own ? (p.team ? 0.7 : -0.7) : (b.z - q.z) / d * 0.7, kick: own && k % 60 < 3, fire: !own && d < 4 && k % 60 < 3, dodge: !hosting && k % 90 > 86, way: k % 180 < 90 ? 1.23 : -1.23 })) if (e.type === 'goal') o.goals++;
+      const theirs = hosting && sim.players[o.net.seats.findIndex(id => id && id !== o.net.me)]; if (theirs?.act && ['hop', 'step', 'roll'].includes(theirs.act.kind)) o.dodges.push(theirs.act.n);
       if (!hosting) o.lag.push(o.net.lag());
       if (hosting && sim.phase === 'over') sim.newMatch();
     }
@@ -55,6 +56,7 @@ host.net.start(); await wait(SECONDS * 1000);
 const lag = pct(guest.lag.slice(200), 0.5), typical = pct(guest.jumps, 0.5), bad = pct(guest.jumps, 0.95);
 assert(typical < 0.05, `the guest's own player should rarely be corrected, typical was ${typical}`);
 assert(lag < LATENCY * 2 + 250, `the guest is ${lag} ms ahead`);
+assert(new Set(host.dodges).size === 2 && host.dodges.every(n => Math.abs(n) === 1.23), `the host should see the guest dodge both ways they flicked, saw ${[...new Set(host.dodges)]}`);
 console.log(`net ok: ${LATENCY} ms each way, ${LOSS * 100}% lost. Guest runs ${lag.toFixed(0)} ms ahead, own-player correction typically ${typical.toFixed(2)} m, worst 5% over ${bad.toFixed(2)} m`);
 
 const score = host.sim.score.join(); clearInterval(host.timer);   // the host vanishes without saying goodbye

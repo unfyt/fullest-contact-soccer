@@ -1,5 +1,5 @@
 // Game rules and physics. No rendering, no DOM: the same file runs in Node for tests.
-// Every player, human or bot, is driven by the same input: {x, z, kick, fire, dodge}. Stick length sets the gait.
+// Every player, human or bot, is driven by the same input: {x, z, kick, fire, dodge, way}. Stick length sets the gait, and way is the direction of a dodge.
 // Around it: sim/rules.js (numbers), sim/items.js (pickups), sim/twists.js (house rules), sim/bots.js (bot decisions), sim/snapshot.js (save and load).
 import { BALL_R, CATCH, DAMAGE, DEFAULTS, DODGE, DRAG, G, HEAL, HEAL_WAIT, HP, JOG, NIGHT, PICK_TIME, PITCH, REST, ROUND, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, clamp, mix, moveName, turn, wrap, zoneAt } from './sim/rules.js';
 import { ITEMS, ITEM_IDS } from './sim/items.js';
@@ -106,7 +106,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       const back = -attack(p.team), front = i % 2 === 0;
       stand(p);
       Object.assign(p, {
-        cdFire: 0, inv: 0, noGrab: 0, kickAnim: 0, aimAnim: 0, slow: 0, call: 0, limp: 0, stop: 0, hurt: 0, combo: 0, comboT: 0, miss: 0, missT: 0, wind: 1, rest: 0, spent: 0, cdDodge: 0, ran: 0, launch: null, buf: null, was: {}, stride: 0, aims: 0,
+        cdFire: 0, inv: 0, noGrab: 0, kickAnim: 0, aimAnim: 0, slow: 0, call: 0, limp: 0, stop: 0, hurt: 0, combo: 0, comboT: 0, miss: 0, missT: 0, wind: 1, rest: 0, spent: 0, cdDodge: 0, ran: 0, way: 0, launch: null, buf: null, was: {}, stride: 0, aims: 0,
         face: attack(p.team) > 0 ? 0 : Math.PI, think: 0, tell: 0, plan: null, force: null, recv: null, side: i % 3 ? 1 : -1, aimFor: 1,
         home: { x: front ? 0 : (p.team ? -5 : 5), z: back * (front ? (p.team === sim.first ? 4 : 7) : 11) },
       });
@@ -215,10 +215,12 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     launch(p, dx / d, dz / d, reach(d, clamp(d / 15, 0.3, 1.1)) + 1.5, 0.6);
     emit('kick', b, { by: p.id, kind: 'pass', c: 0.15 });
   }
-  // Which way: wherever you're heading, or facing if you're standing
+  // Where the stick would have you jogging
+  const cruise = p => { const { x, z } = p.input, m = Math.hypot(x, z), k = m > 0.25 ? tune.speed * 0.85 * Math.min(1, m / JOG) / m : 0; return { x: x * k, z: z * k, on: k > 0 }; };
+  // Your speed picks the dodge, and p.way is its direction, which needn't be the way you're running
   function dodge(p) {
-    const inp = p.input, moving = Math.hypot(inp.x, inp.z) > 0.25, kind = p.ran > 0 ? 'roll' : moving ? 'step' : 'hop', D = DODGE[kind], d = moving ? Math.atan2(inp.x, inp.z) : wrap(p.face);
-    if (kind === 'roll') p.face = d;
+    const moving = cruise(p).on, kind = p.ran > 0 ? 'roll' : moving ? 'step' : 'hop', D = DODGE[kind], d = p.way;
+    if (kind === 'roll' && !moving) p.face = d;
     p.state = 'act'; p.act = { kind, n: d, t: D.dur, dur: D.dur, hits: new Set() }; p.cdDodge = D.dur + 0.45; p.comboT = 0; p.combo = 0;
     tire(p, D.cost); emit(kind, at(p), { by: p.id });
   }
@@ -330,8 +332,9 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       return;
     }
     if (DODGE[A.kind]) {
-      const D = DODGE[A.kind], roll = A.kind === 'roll'; go(p, Math.sin(A.n) * D.speed, Math.cos(A.n) * D.speed);
-      if (A.t <= 0) { p.state = 'up'; p.act = null; if (roll) { p.sprint = 0; p.slow = 0.12; } go(p, Math.sin(A.n) * 4, Math.cos(A.n) * 4); }
+      // You keep running underneath it: whatever part of your run is across the dodge carries on, and all of it comes back after
+      const D = DODGE[A.kind], ux = Math.sin(A.n), uz = Math.cos(A.n), c = cruise(p), along = c.x * ux + c.z * uz; go(p, ux * D.speed + (c.x - ux * along) * 0.7, uz * D.speed + (c.z - uz * along) * 0.7);
+      if (A.t <= 0) { p.state = 'up'; p.act = null; if (A.kind === 'roll') { p.sprint = 0; if (!c.on) p.slow = 0.12; } if (c.on) go(p, c.x, c.z); else go(p, ux * 4, uz * 4); }
       return;
     }
     const dive = A.kind === 'dive', sp = dive ? tune.speed * tune.sprint * 1.3 : 14; go(p, fx * sp, fz * sp);
@@ -358,6 +361,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     }
     for (const k of ['cdFire', 'inv', 'noGrab', 'kickAnim', 'aimAnim', 'slow', 'call', 'limp', 'hurt', 'comboT', 'missT', 'rest', 'cdDodge', 'ran']) p[k] = Math.max(0, p[k] - STEP);
     for (const b of ['kick', 'fire', 'dodge']) { if (inp[b] && !p.was[b]) p.buf = { b, t: 0.16 }; p.was[b] = !!inp[b]; }
+    if (inp.dodge) p.way = inp.way ?? (Math.hypot(inp.x, inp.z) > 0.25 ? Math.atan2(inp.x, inp.z) : wrap(p.face));
     if (p.buf && (p.buf.t -= STEP) <= 0) p.buf = null;
     if (!p.rest) p.wind = Math.min(1, p.wind + STEP / CATCH);
     if (!p.hurt && p.hp > 0) p.hp = Math.min(HP, p.hp + HEAL * STEP);

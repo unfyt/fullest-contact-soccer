@@ -47,12 +47,17 @@ try {
   // Flick with the other thumb to dodge, on the court or on a button, without pressing it. Or tap a key twice.
   const dodged = () => until(`['step', 'roll'].includes(__game.sim.players[0].act?.kind) || __game.sim.players[0].cdDodge > 0`, 'a dodge');
   const fresh = () => run(`await new Promise(r => { const t = setInterval(() => { const p = __game.sim.players[0]; if (__game.sim.phase === 'play' && p.state === 'up' && !p.cdDodge && !p.slow) { clearInterval(t); r(); } }, 5); }); Object.assign(__game.sim.players[0], { wind: 1, spent: 0, limp: 0 })`);
-  const other = (sel, moves) => run(`const el = document.querySelector('${sel}'), f = (t, x) => el.dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: 'touch', clientX: x, clientY: 300, bubbles: true })); f('pointerdown', 700); ${moves}`);
+  const other = (sel, moves) => run(`const el = document.querySelector('${sel}'), f = (t, x, y = 300) => el.dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: 'touch', clientX: x, clientY: y, bubbles: true })); f('pointerdown', 700); ${moves}`);
   await touch('pointerdown', 200); await touch('pointermove', 250);
   for (const sel of ['#game', '#fire', '#kick']) {
     await fresh(); await run(`window.__pressed = 0; const s = __game.sim, step = window.__step ??= s.step; s.step = () => { const i = s.players[0].input; if (i.fire || i.kick) window.__pressed++; step(); }`);
     await other(sel, `f('pointermove', 712); f('pointermove', 735); f('pointerup', 740)`); await dodged(); assert.equal(await run(`return __pressed`), 0, `flicking on ${sel} should not press it`);
     assert.equal(await run(`return document.querySelector('#stick').style.left !== ''`), true, 'the stick should stay held');
+  }
+  // It goes the way you flick, not the way you run. The stick is held right; way is 0 down the screen and pi up it
+  for (const [name, x, y, want] of [['up', 700, 265, Math.PI], ['down', 700, 335, 0], ['left', 665, 300, -Math.PI / 2]]) for (const sel of ['#game', '#fire']) {
+    await fresh(); await other(sel, `f('pointermove', ${x}, ${y}); f('pointerup', ${x}, ${y})`); await dodged(); const [way, stick] = await run(`const p = __game.sim.players[0]; return [p.way, p.input.x]`);
+    assert(Math.abs(Math.atan2(Math.sin(way - want), Math.cos(way - want))) < 0.05, `flicking ${name} on ${sel} went ${way}`); assert(stick > 0.5, 'the stick should still say right');
   }
   for (const [name, moves] of [['a quick tap', `f('pointerup', 701)`], ['a hold', `await new Promise(r => setTimeout(r, 150)); f('pointerup', 702)`]]) {
     await fresh(); await run(`window.__pressed = 0`); await other('#fire', moves); await wait(150); assert(await run(`return __pressed > 0 && !__game.sim.players[0].cdDodge`), `${name} should press Fire`);

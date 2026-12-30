@@ -15,7 +15,7 @@ Land a punch and keep tapping: the third is a haymaker. Miss three in a row and 
 
 First to three goals wins the round, and the losers pick a new rule that stays all night: an ice court, a beach ball, low gravity and so on. First to three rounds wins. Awards at the end unlock hats.
 
-Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick past the rim until it clicks. You run out of breath, shown by the ring at your feet. To dodge, flick anywhere with your other thumb, or tap a direction key twice.
+Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick past the rim until it clicks. You run out of breath, shown by the ring at your feet. To dodge, flick any direction with your other thumb, or tap a direction key twice.
 
 ## Run it
 

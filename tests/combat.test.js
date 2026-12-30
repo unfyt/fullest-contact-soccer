@@ -57,6 +57,16 @@ const mash = i => i % 8 < 3;
     const { s, me, seen } = duel(); s.players[2].body.setTranslation({ x: 9, y: 0.9, z: 0 }, true); const z = me.body.translation().z; for (let i = 0; i < 25; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.dodge = i < 3; s.step(); seen.push(...s.events.splice(0)); }
     assert(seen.some(e => e.type === 'hop')); assert(me.body.translation().z < z - 1, 'a hop should go forward');
   }
+  // Running up the court and flicking any other way: you go that way, and you're still running up the court after
+  for (const kind of ['step', 'roll']) for (const [name, way] of [['left', -Math.PI / 2], ['right', Math.PI / 2], ['back', 0]]) {
+    const { s, me, seen } = duel(); s.players[2].body.setTranslation({ x: 9, y: 0.9, z: -14 }, true); const stick = { x: 0, z: kind === 'roll' ? -1 : -0.7 }, tick = more => { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input = { ...stick, ...more }; s.step(); seen.push(...s.events.splice(0)); };
+    for (let i = 0; i < 35; i++) tick({}); const a = me.body.translation(); for (let i = 0; i < 3; i++) tick({ dodge: true, way }); while (me.state === 'act') tick({}); tick({}); const b = me.body.translation(), v = me.body.linvel();
+    assert(seen.some(e => e.type === kind), `should ${kind}`); assert((b.x - a.x) * Math.sin(way) + (b.z - a.z) * Math.cos(way) > 1.5, `a ${kind} ${name} should go ${name}`);
+    if (name !== 'back') assert(b.z < a.z - 0.5, `a ${kind} ${name} should keep some of the run`); assert(v.z < -5 && Math.abs(v.x) < 2, `after a ${kind} ${name} you should still be running, got ${v.x.toFixed(1)}, ${v.z.toFixed(1)}`);
+  }
+  { // Standing, a flick still picks the direction
+    const { s, me } = duel(); const x = me.body.translation().x; for (let i = 0; i < 20; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; if (i < 3) me.input = { x: 0, z: 0, dodge: true, way: Math.PI / 2 }; s.step(); } assert(me.body.translation().x > x + 1, 'a hop should go where you flick');
+  }
   { // A real double tap out of a sprint: let go for a fifth of a second, then tap
     const { s, me, seen, run } = duel(); s.players[2].body.setTranslation({ x: 9, y: 0.9, z: 0 }, true); for (let i = 0; i < 40; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.z = -1; s.step(); }
     run(12); me.input = { x: -1, z: 0, dodge: true }; s.step(); seen.push(...s.events.splice(0)); assert(seen.some(e => e.type === 'roll'), 'a double tap out of a sprint should roll');

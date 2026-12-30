@@ -9,7 +9,7 @@ export function createSnapshot(sim, { at, applyTwists }) {
   const STATES = ['up', 'down', 'stun', 'aim', 'act'], ACTS = ['windup', 'dive', 'punch', 'step', 'roll', 'hop'], PHASES = ['ready', 'play', 'goal', 'over', 'pick'], GAITS = [null, 'still', 'jog', 'sprint'], BTN = ['kick', 'fire', 'dodge'];
   const n2 = v => Math.round(v * 100) / 100, n3 = v => Math.round(v * 1000) / 1000, v3 = v => [n3(v.x), n3(v.y), n3(v.z)], xyz = a => ({ x: a[0], y: a[1], z: a[2] });
   const mask = set => { let m = 0; if (set) for (const p of set) m |= 1 << p.id; return m; }, unmask = m => new Set(players.filter(p => m >> p.id & 1));
-  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran'];
+  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran', 'way'];
 
   function save() {
     const H = sim.hot;
@@ -41,7 +41,7 @@ export function createSnapshot(sim, { at, applyTwists }) {
       if (down !== (p.state === 'down')) { p.body.lockRotations(!down, true); p.col.setFriction(down ? 0.7 : 0); }
       p.state = STATES[d[0]]; p.human = !!(f & 1); p.item = ITEM_IDS[(f >> 7) - 1] || null; p.was = { kick: !!(f & 4), fire: !!(f & 8), dodge: !!(f & 2) }; p.force = GAITS[d[2]]; p.ammo = d[3]; p.aims = d[4];
       p.input = { x: d[5], z: d[6], kick: !!(f & 16), fire: !!(f & 32), dodge: !!(f & 64) }; p.face = d[7]; p.sprint = d[8];
-      p.body.setTranslation(xyz(d[9]), true); p.body.setLinvel(xyz(d[10]), true); TIMERS.forEach((k, j) => { p[k] = d[11][j]; });
+      p.body.setTranslation(xyz(d[9]), true); p.body.setLinvel(xyz(d[10]), true); TIMERS.forEach((k, j) => { p[k] = d[11][j]; }); if (p.input.dodge) p.input.way = p.way;
       p.buf = d[12] ? { b: BTN[d[12][0]], t: d[12][1] } : null;
       p.body.setRotation(q ? { x: q[0], y: q[1], z: q[2], w: q[3] } : { x: 0, y: 0, z: 0, w: 1 }, true); p.body.setAngvel(q ? xyz(q.slice(4)) : { x: 0, y: 0, z: 0 }, true);
       p.act = d[14] ? { kind: ACTS[d[14][0]], t: d[14][1], dur: d[14][2], landed: !!(d[14][3] & 1), header: !!(d[14][3] & 2), hits: unmask(d[14][4]), n: d[14][5] } : null;

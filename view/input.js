@@ -1,4 +1,4 @@
-// Keyboard, touch stick and buttons, turned into the {x, z, kick, fire, dodge} the sim takes.
+// Keyboard, touch stick and buttons, turned into the {x, z, kick, fire, dodge, way} the sim takes.
 import { JOG } from '../sim.js';
 import { $, app, sim } from './setup.js';
 import { stage } from './scene.js';
@@ -6,10 +6,10 @@ import { buzz, tone } from './sound.js';
 
 const keys = new Set(), stick = { id: null, x: 0, z: 0, ox: 0, oy: 0, dx: 0, dy: 0, lock: false }, BTN = { kick: ['KeyJ', 'Space'], fire: ['KeyK'] }, names = Object.keys(BTN), held = {}, taps = {}, drops = [];
 export { names as BUTTONS };
-// Dodging: on touch, flick anywhere with the thumb that isn't on the stick, buttons included, and you dodge the way you're
-// heading. On a keyboard, tap a direction twice and you dodge that way. dash holds the request for a few ticks.
+// Dodging: on touch, flick anywhere with the thumb that isn't on the stick, buttons included, and you dodge the way
+// you flicked while the stick keeps you running. On a keyboard, tap a direction twice. dash holds the request for a few ticks.
 const DOUBLE = 260, dash = { x: 0, y: 0, ticks: 0 }, WAYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const dashTo = (x, y) => { const d = Math.hypot(x, y); dash.x = d && x / d; dash.y = d && y / d; dash.ticks = 3; }; let lastKey = '', lastKeyAt = 0;
+const dashTo = (x, y) => { dash.x = x; dash.y = y; dash.ticks = 3; }; let lastKey = '', lastKeyAt = 0;
 const stickEl = $('stick'), knob = $('knob');
 const setTouch = on => document.body.classList.toggle('touch', on);
 setTouch(matchMedia('(pointer:coarse)').matches);
@@ -46,7 +46,7 @@ const FLICK = 24, FLICK_MS = 200, WOBBLE = 9, DECIDE = 60, flicks = new Map();
 stage.addEventListener('pointerdown', e => { if (app.playing && e.pointerType !== 'mouse' && e.pointerId !== stick.id) flicks.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }); });
 stage.addEventListener('pointermove', e => {
   const f = flicks.get(e.pointerId); if (!f || Math.hypot(e.clientX - f.x, e.clientY - f.y) < FLICK) return;
-  flicks.delete(e.pointerId); if (performance.now() - f.t < FLICK_MS) dashTo(0, 0);
+  flicks.delete(e.pointerId); if (performance.now() - f.t < FLICK_MS) dashTo(e.clientX - f.x, e.clientY - f.y);
 });
 for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, e => flicks.delete(e.pointerId));
 // On a button, a touch could be a press or the start of a flick. It counts as a press after DECIDE ms of staying put, or
@@ -63,7 +63,7 @@ for (const n of names) {
   });
   b.addEventListener('pointermove', e => {
     if (wait?.id !== e.pointerId) return; wait.far = Math.max(wait.far, Math.hypot(e.clientX - wait.x, e.clientY - wait.y));
-    if (wait.far >= FLICK) { lift(); dashTo(0, 0); }
+    if (wait.far >= FLICK) { const { x, y } = wait; lift(); dashTo(e.clientX - x, e.clientY - y); }
   });
   b.addEventListener('pointerup', e => { if (wait?.id === e.pointerId) press(e.pointerId); if (held[n] === e.pointerId) lift(); });
   for (const t of ['pointercancel', 'lostpointercapture']) b.addEventListener(t, e => { if (held[n] === e.pointerId || wait?.id === e.pointerId) lift(); });
@@ -86,8 +86,9 @@ const any = (...k) => k.some(c => keys.has(c));
 export const flip = () => (sim.players[app.meId].team ? -1 : 1);
 export function readInput() {
   if (stick.lock && sim.players[app.meId].spent) { stick.lock = false; readStick(); }
-  const kx = any('KeyD', 'ArrowRight') - any('KeyA', 'ArrowLeft'), ky = any('KeyS', 'ArrowDown') - any('KeyW', 'ArrowUp'), km = (any('ShiftLeft', 'ShiftRight') ? 1 : JOG) / (Math.hypot(kx, ky) || 1), dodge = dash.ticks-- > 0, aimed = dodge && (dash.x || dash.y), sx = aimed ? dash.x : stick.x + kx * km, sy = aimed ? dash.y : stick.z + ky * km;
-  const f = flip(), inp = app.view === 'side' ? { x: sy * f, z: -sx * f } : { x: sx * f, z: sy * f };      // on your own screen you always attack up, or right when side on
+  const kx = any('KeyD', 'ArrowRight') - any('KeyA', 'ArrowLeft'), ky = any('KeyS', 'ArrowDown') - any('KeyW', 'ArrowUp'), km = (any('ShiftLeft', 'ShiftRight') ? 1 : JOG) / (Math.hypot(kx, ky) || 1), dodge = dash.ticks-- > 0;
+  const f = flip(), court = (x, y) => (app.view === 'side' ? { x: y * f, z: -x * f } : { x: x * f, z: y * f }), inp = court(stick.x + kx * km, stick.z + ky * km);      // on your own screen you always attack up, or right when side on
   for (const n of names) inp[n] = held[n] !== null || any(...BTN[n]) || taps[n]-- > 0;   // quick taps shorter than a physics step still count
-  inp.dodge = dodge; inp.vote = app.vote; return inp;
+  inp.dodge = dodge; if (dodge) { const d = court(dash.x, dash.y); inp.way = Math.atan2(d.x, d.z); }
+  inp.vote = app.vote; return inp;
 }
