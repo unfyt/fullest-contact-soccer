@@ -12,7 +12,7 @@ if (!PART) {
   for (const part of ['menus', 'play']) if (spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, PART: part } }).status) process.exit(1);
   process.exit(0);
 }
-const { url, cdp, run, until, click, shot, key, phone, ready, problems, close } = await openPage(process.argv[2]);
+const { url, cdp, run, until, click, shot, key, phone, ready, problems, close, site } = await openPage(process.argv[2]);
 try {
   if (PART === 'menus') {
   // Every file the page loads should be fetched up front
@@ -47,6 +47,13 @@ try {
   await run(`const k = 'fcs-looks', s = JSON.parse(localStorage.getItem(k)); s.won.push('halo'); localStorage.setItem(k, JSON.stringify(s))`);
   await cdp('Page.navigate', { url: url + '?edited' }); await until(`location.search === '?edited' && window.__game`, 'the page to reload'); await ready(); assert(await run(`return document.querySelector('#toast').textContent.includes('hackerman')`), 'editing should be noticed'); await wait(400); await shot('hackerman');
   await cdp('Page.navigate', { url: url + '?again' }); await until(`location.search === '?again' && window.__game`, 'the page to reload'); await ready(); assert(!(await run(`return document.querySelector('#toast').textContent.includes('hackerman')`)), 'but only once');
+
+  // New versions, with files cached the way GitHub Pages does it. Opening the page finds one, and so does the button
+  const open = async () => { await cdp('Page.navigate', { url: 'about:blank' }); await cdp('Page.navigate', { url }); }, version = v => until(`window.__v === ${v} && !document.querySelector('#go').disabled`, 'version ' + v);
+  await run(`localStorage.removeItem('fcs-build')`); const T0 = Date.parse('2026-01-01'); Object.assign(site, { stamp: T0, v: 1 }); await cdp('Network.clearBrowserCache'); await open(); await version(1);
+  Object.assign(site, { stamp: T0 + 60000, v: 2 }); await open(); await version(2); assert.equal(await run(`return localStorage.getItem('fcs-build')`), String(T0 + 60000));
+  await click('#go'); Object.assign(site, { stamp: T0 + 120000, v: 3 }); await run(`document.dispatchEvent(new Event('visibilitychange'))`); await wait(700); assert.equal(await run(`return window.__v`), 2, 'a match should never be interrupted');
+  assert(await run(`return document.querySelector('#version').textContent.startsWith('Version from')`)); await click('#tuneBtn'); await shot('tune'); await click('#update'); await version(3); site.stamp = 0;
   } else {
   await cdp('Page.navigate', { url }); await ready(); await wait(300);
   // Every character from the Tune sheet, then the crates and the reel

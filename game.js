@@ -9,6 +9,7 @@ import { capture, placeBall } from './view/motion.js';
 import { draw, moveCamera, warmUp } from './view/camera.js';
 import { countFrame, updateHud } from './view/hud.js';
 import { readInput, release } from './view/input.js';
+import { updating } from './view/update.js';
 import { checkRematch, onEvent, openMenu } from './view/menus.js';
 
 let last = performance.now(), acc = 0, drawn = 0, bgLast = 0, dressedFor = '';
@@ -59,5 +60,5 @@ document.addEventListener('visibilitychange', () => { release(); bgLast = 0; las
 
 warmUp(); last = performance.now();
 requestAnimationFrame(frame);
-openMenu();
+if (!(await updating())) openMenu();
 window.__game = { sim, renderer, cam, get net() { return app.net; } };      // for the browser test, and for poking at in the console

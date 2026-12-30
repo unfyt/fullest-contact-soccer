@@ -20,11 +20,13 @@ assert(browser, 'no Chrome or Edge found: set CHROME_PATH');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 
 // shots: a folder for screenshots. Always call close().
+// site: set stamp to make the server date and cache files the way GitHub Pages does, and v to change what game.js says it is.
 export async function openPage(shots) {
+  const site = { stamp: 0, v: 0 };
   const server = createServer(async (req, res) => {
     const path = normalize(join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html')));
     if (!path.startsWith(ROOT.endsWith(sep) ? ROOT : ROOT + sep)) { res.writeHead(403).end(); return; }
-    try { const data = await readFile(path); res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' }).end(data); } catch { res.writeHead(path.endsWith('favicon.ico') ? 204 : 404).end(); }
+    try { const data = await readFile(path); res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream', ...(site.stamp ? { 'last-modified': new Date(site.stamp).toUTCString(), 'cache-control': 'max-age=600' } : {}) }).end(site.stamp && path.endsWith('game.js') ? data + `\nwindow.__v = ${site.v};` : data); } catch { res.writeHead(path.endsWith('favicon.ico') ? 204 : 404).end(); }
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/`;
@@ -62,6 +64,6 @@ export async function openPage(shots) {
     const phone = on => (on ? cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: true }) : cdp('Emulation.clearDeviceMetricsOverride'));
     const ready = () => until(`window.__game && !document.querySelector('#go').disabled`, 'the game to load');
     await Promise.all(['Runtime', 'Page', 'Network'].map(d => cdp(d + '.enable')));
-    return { url, cdp, run, until, click, shot, key, phone, ready, problems, close };
+    return { url, cdp, run, until, click, shot, key, phone, ready, problems, close, site };
   } catch (e) { await close(); throw e; }
 }

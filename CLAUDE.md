@@ -22,7 +22,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `game.js`: starts everything and runs the loop.
 - `view/setup.js`: loads the libraries. Holds shared state: `app` (what's on screen), `fx` (fading effects), `tune` (settings).
 - `view/events.js`: how each sim event looks, sounds and feels. One function per event name.
-- `view/scene.js` court and crowd, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `menus.js` every screen and the lobby, `looks.js` awards and the hats they unlock, `sound.js`.
+- `view/scene.js` court and crowd, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `menus.js` every screen and the lobby, `looks.js` awards and the hats they unlock, `sound.js`, `update.js` getting new versions onto phones.
 
 **The rest**
 
@@ -97,6 +97,7 @@ The target is 60 frames a second on an iPhone 11. Tune has a "Show frame rate" s
 - **Few things drawn.** Each mesh is a separate instruction to the graphics chip. Call `fuse(group)` in `view/scene.js` once a group is built, and its meshes become one or two. A normal frame draws about 76 things; it was 179.
 - **Nothing for the first time mid-match.** `warmUp()` in `view/camera.js` draws everything once behind the loading screen. Make models and textures at the start and hide them, or the first use will hitch.
 - **Slow devices** lose extras first (`app.lite`: fewer bits, shadows every other frame, a calmer crowd), then sharpness. See `easeOff` in `view/scene.js`.
+- **New versions arrive by themselves.** GitHub Pages lets browsers keep files for ten minutes, so `view/update.js` checks the deploy time when the page opens and when you come back to the front page, and reloads if there's something newer. It re-downloads the files on the preload list. Tune has "Get latest" to force it.
 - **Every file is on the preload list** in `index.html`. The browser test fails if one is missing.
 - The three.js address in the import map appears twice, because the compressed build asks for the uncompressed core.
 
