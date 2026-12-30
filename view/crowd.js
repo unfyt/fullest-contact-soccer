@@ -1,6 +1,6 @@
 // What the crowd joins in with, drawn: the banana peel, the spilled drink and the dog. sim/crowd.js decides what they do.
 import { PITCH } from '../sim/rules.js';
-import { PRANK } from '../sim/crowd.js';
+import { PRANK, lasting } from '../sim/crowd.js';
 import { T, app, sim } from './setup.js';
 import { fuse, mesh, scene } from './scene.js';
 import { burst } from './particles.js';
@@ -32,7 +32,7 @@ export function updateCrowd(dt) {
     dog.visible = shade.visible = true; dog.position.set(at.x, Math.sin(over * Math.PI / 2) * 1.5 + Math.abs(Math.sin(stride)) * 0.14, at.z); if (s > 0.5) dog.rotation.y = Math.atan2(P.vx, P.vz); legs.forEach((g, i) => { g.rotation.x = Math.sin(stride + i * 2.2) * 0.9; }); trunk.rotation.x = Math.sin(stride) * 0.1;
     shade.position.x = at.x; shade.position.z = at.z; shade.scale.setScalar(0.6); return;
   }
-  const k = Math.min(1, P.t / PRANK.fly), thing = P.kind ? soda : peel, left = PRANK.fly + PRANK.lasts[P.kind] - P.t, slide = Math.hypot(P.vx, P.vz);
+  const k = Math.min(1, P.t / PRANK.fly), thing = P.kind ? soda : peel, left = PRANK.fly + lasting(P.kind, sim.tune) - P.t, slide = Math.hypot(P.vx, P.vz);
   if (k < 1) {                                         // out of the stands, with a shadow growing where it will land
     thing.visible = shade.visible = true; thing.position.set(P.sx + (P.x - P.sx) * k, 2 * (1 - k) + Math.sin(k * Math.PI) * 5, P.sz + (P.z - P.sz) * k); thing.rotation.set(app.time * 9, app.time * 4, 0); shade.position.x = P.x; shade.position.z = P.z; shade.scale.setScalar(0.35 + k * (P.kind ? 1 : 0.6)); return;
   }

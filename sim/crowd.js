@@ -11,8 +11,11 @@ export const PRANK = {
   dog: { chase: 10.4, run: 8.6, hold: 5, tired: 7, tug: 0.95 },         // speeds, how long it keeps the ball, when it gives up, and how close it has to get
 };
 
+// How long it stays on the floor. Only one can be out at a time, so with the crowd turned up it clears sooner to make room
+export const lasting = (kind, tune) => Math.max(4, PRANK.lasts[kind] / Math.max(1, tune.crowd));
+
 export function createCrowd(sim, { at, flat, emit, rnd, knock }) {
-  const { players, ball } = sim, { w, l } = PITCH;
+  const { players, ball, tune } = sim, { w, l } = PITCH;
   const rest = () => (sim.practice ? PRANK.practice : PRANK.every[0] + rnd() * PRANK.every[1]);
 
   function send(kind = -1) {                           // kind: for tests and trying things out
@@ -68,9 +71,9 @@ export function createCrowd(sim, { at, flat, emit, rnd, knock }) {
 
   function updateCrowd() {
     const P = sim.prank;
-    if (!P) { if (sim.remote || sim.phase !== 'play' || (sim.prankT -= STEP) > 0) return; send(); sim.prankT = rest(); return; }
+    if (!P) { if (sim.remote || sim.phase !== 'play' || (sim.prankT -= STEP * tune.crowd) > 0 || !tune.crowd) return; send(); sim.prankT = rest(); return; }
     P.t += STEP; if (P.kind === 2) { dog(P); return; }
-    if (P.t < PRANK.fly) return; if (P.t > PRANK.fly + PRANK.lasts[P.kind]) { sim.prank = null; return; }
+    if (P.t < PRANK.fly) return; if (P.t > PRANK.fly + lasting(P.kind, tune)) { sim.prank = null; return; }
     if (P.kind) drink(P); else peel(P);
   }
   const onFloor = P => P && P.kind === 0 && P.t > PRANK.fly;
