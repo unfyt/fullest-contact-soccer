@@ -1,5 +1,5 @@
 // Following the action, camera punches, the impact frame, and the close-up while aiming.
-import { $, T, app, calm, fx, rand, tune } from './setup.js';
+import { $, T, app, calm, fx, rand, sim, tune } from './setup.js';
 import { baseFov, cam, mesh, renderer, scene, stage, sun } from './scene.js';
 import { STUDIO, ballMesh, chars, eye } from './characters.js';
 import { lasers } from './markers.js';
@@ -38,7 +38,7 @@ export function moveCamera(raw) {                 // returns the spot it looks a
   if (app.playing) { focus.x += (me.root.position.x * 0.6 + other.x * 0.4 - focus.x) * Math.min(1, raw * 5); focus.z += (me.root.position.z * 0.62 + other.z * 0.38 - focus.z) * Math.min(1, raw * 5); }
   else { focus.x += (ballMesh.position.x * 0.6 - focus.x) * Math.min(1, raw * 2); focus.z += (ballMesh.position.z * 0.7 + 1 - focus.z) * Math.min(1, raw * 2); }
   const side = app.view === 'side', x = T.MathUtils.clamp(focus.x, side ? -3 : -6.5, side ? 3 : 6.5), z = side ? T.MathUtils.clamp(focus.z, -13, 13) : fl * T.MathUtils.clamp(focus.z * fl, -13, 12), sep = app.playing ? me.root.position.distanceTo(other) : 0;
-  zoom += (T.MathUtils.clamp((sep - 7) * 0.55, 0, 7) - zoom) * Math.min(1, raw * 2.5);   // pull back when the ball gets away
+  const show = sim.phase === 'goal' && other !== ballMesh.position; zoom += ((show ? -6 : T.MathUtils.clamp((sep - 7) * 0.55, 0, 7)) - zoom) * Math.min(1, raw * 2.5);   // pull back when the ball gets away
   const dist = (tall ? (side ? 23 : 19) : side ? 18 : 17) + zoom;
   fx.shake = Math.max(0, fx.shake - raw * 2.4); fx.fovKick = Math.max(0, fx.fovKick - raw * 34);
   pp.addScaledVector(pv, soft); pv.addScaledVector(pp, -260 * soft).multiplyScalar(Math.max(0, 1 - 17 * soft));      // spring: slams the way the hit went, then snaps back

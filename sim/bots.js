@@ -3,7 +3,7 @@
 import { JOG, LEVITATE, PITCH, STEP, clamp, wrap } from './rules.js';
 import { ITEMS } from './items.js';
 
-export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit }) {
+export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty }) {
   const { players, ball, tune } = sim, { w, l } = PITCH;
 
   function think(p) {
@@ -22,13 +22,14 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
     }
     if (p.state !== 'up') return;
     const to = (x, z, run = false, stop = 0.4) => { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), m = run && !p.spent && (p.wind > 0.3 || p.sprint > 0) ? 1 : JOG; if (d > stop) { inp.x = dx / d * m; inp.z = dz / d * m; } };
+    if (canParty(p)) { const s = star(), q = at(s); p.tell = 0; if (s !== p) to(q.x, q.z, true, 1.6); return; }      // go and join in
     const distTo = v => flat(at(v), me);
     const foes = players.filter(v => v.team !== p.team && v.state !== 'down').sort((u, v) => distTo(u) - distTo(v)), f = foes[0];
 
     // See it coming, sometimes: slip sideways out of a tackle or a punch
     const trouble = foes.find(v => v.act && ['dive', 'lariat', 'punch'].includes(v.act.kind) && distTo(v) < (v.act.kind === 'dive' || v.act.kind === 'lariat' ? 5 : 2.5) && Math.abs(wrap(angTo(v, p) - v.face)) < 0.5);
     if (trouble && p.item === 'luchador' && p.cdFire <= 0 && Math.random() < 0.06 * skill) { p.force = 'still'; inp.fire = true; return; }
-    if (trouble && p.cdDodge <= 0 && !p.spent && Math.random() < 0.035 * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); inp.way = wrap(a2); inp.dodge = true; return; }
+    if (trouble && p.cdDodge <= 0 && !p.spent && Math.random() < (trouble.act.kind === 'dive' ? 0.013 : 0.035) * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); inp.way = wrap(a2); inp.dodge = true; return; }
 
     // Bots show their hand before they swing
     if (p.tell > 0 && !p.plan) p.tell = 0;

@@ -12,6 +12,7 @@ const goals = [0, 0], counts = {};
 let mostLoot = 0, idle = 0, longestIdle = 0, biggestSave = 0;
 
 for (let i = 0; i < 60 * 60 * MINUTES; i++) {
+  if (i % 2400 === 600) { const p = live.players.find(p => p.item); if (p) { p.item = 'magician'; p.ammo = 5; } }      // rare, so make sure there are some
   live.step();
   for (const e of live.events.splice(0)) { counts[e.type] = (counts[e.type] || 0) + 1; if (e.type === 'goal') goals[e.team]++; }
   if (live.phase === 'over') live.newMatch();

@@ -22,7 +22,7 @@ Every feature should make that moment happen more often, land harder, or be funn
 
 **You got got, and you saw it coming.** Every big hit can be read and answered: the "!" over a bot, the laser on your chest, the cannon's wind-up, the wide turn of a sprinter. And you can always try to dodge it. Losing should feel like your fault, or your friend's. Never the dice's.
 
-**Power costs something.** Sprinting is a decision: you push for it, it burns your breath, and it turns wide and falls harder. Aiming roots you to the spot. Swinging at nothing slows you down and tires you out, and doing it three times in a row puts you on the floor. The gun makes you the target. The strongest option is always the one that can embarrass you.
+**Power costs something.** Sprinting is a decision: you push for it, it burns your breath, and it turns wide and falls harder. Aiming roots you to the spot. Dive at nothing and you land on your face. Swinging at nothing slows you down and tires you out, and doing it three times in a row puts you on the floor. The gun makes you the target. The strongest option is always the one that can embarrass you.
 
 **Down, not out.** Nobody is eliminated and nobody watches. Run out of health and you're on the floor for a couple of seconds, then back in it at full.
 

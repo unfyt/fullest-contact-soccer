@@ -23,7 +23,7 @@ Land a punch and keep tapping: the third is a haymaker. A miss costs breath, and
 
 First to three goals wins the round, and the losers get even: they pick a curse for the winners or a perk for themselves, and it stays all night. If it gets to two rounds each, the last round adds one more rule for everybody: an ice court, a beach ball, low gravity and so on. First to three rounds wins. Awards at the end unlock hats.
 
-Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick past the rim until it clicks. You run out of breath, shown by the ring at your feet. To dodge, flick any direction with your other thumb, or tap a direction key twice.
+Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick past the rim until it clicks. You run out of breath, shown by the ring at your feet. A tackle that hits nothing leaves you on your face. On the floor, mash the buttons to get up sooner. After you score, Fire celebrates. To dodge, flick any direction with your other thumb, or tap a direction key twice.
 
 New to it? Practice has a short tutorial that waits for you to do each thing, or you can mess around while everyone else stands still. Your player is where you choose a name, skin, hair and hat. They're saved in your browser, and friends see them online.
 

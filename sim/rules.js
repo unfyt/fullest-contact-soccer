@@ -9,6 +9,14 @@ export const HP = 100, HEAL_WAIT = 3, HEAL = 12;                    // health, s
 export const REST = 0.6, CATCH = 3, TACKLE_COST = 0.25, MISS_COST = 0.2;      // seconds before breath comes back, seconds to refill, and what a tackle and a missed swing take
 // Dodges, by speed: a short hop from standing, a quick step from a jog, a roll out of a sprint. Hits pass through you for the first part (safe) of either.
 export const DODGE = { hop: { dur: 0.2, speed: 8, cost: 0.15, safe: 0.9 }, step: { dur: 0.18, speed: 13, cost: 0.2, safe: 0.8 }, roll: { dur: 0.42, speed: 12.5, cost: 0.3, safe: 0.65 } };
+// The dive: a crouch everyone can see (ready), then the leap (dur). Miss, and you're on your face for a while (whiff).
+// slip: how long after starting any dodge a dive goes straight through you, so you needn't time it to the frame.
+export const DIVE = { ready: 0.18, dur: 0.44, pace: 1.2, wide: 1.1, whiff: 0.95, slip: 0.4, cost: 0.15 };
+export const GET_UP = 0.92;                                          // what each press leaves of your time on the floor
+// After a goal: how long it lasts, how long a celebration takes, when the scorer starts one if they haven't, and how close a teammate gets roped in.
+// Their order is saved, so add to the end. Poses are in view/characters.js
+export const GOAL_TIME = 3.4, PARTY = { time: 2.2, after: 0.8, near: 5 }, SOLO = ['fish', 'slide', 'spin', 'robot'], DUO = ['bump', 'row', 'five'];
+export const partyOf = n => (n < 20 ? SOLO[n] : DUO[n % 10]);       // 0 up: alone. 20 up: with a teammate. 30 up: you're the teammate
 export const STUCK = 4;                                             // seconds the ball can sit still before it's dropped back in
 export const DAMAGE = { punch: [12, 14, 30], shot: 15, leg: 30, tackle: 45, body: 60, cannon: 60, head: HP, reversal: 45, dodgeball: 35, throw: 40, swap: 5, quake: 10, dragged: 35, bowled: 30 };
 export const CARRY = 1.8, WRIGGLE = 0.2;                              // seconds you can hold someone overhead, and what each of their presses takes off it

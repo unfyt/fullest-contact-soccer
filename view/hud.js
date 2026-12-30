@@ -75,6 +75,7 @@ export function countFrame(ms, codeMs) {
 // One arrow, for whatever off screen matters most right now: someone coming for you, then the ball, then a teammate to pass to
 const offScreen = at => { v3.copy(at).project(cam); return Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1 || v3.z > 1; };
 function findTarget() {
+  if (sim.phase === 'goal') return null;           // everyone's watching the celebration
   const me = chars[app.meId], my = me.root.position;
   const threat = chars.find(({ p, root }) => p.team !== me.p.team && p.state !== 'down' && offScreen(root.position) && (p.aim?.v === me.p || ((p.sprint > 0.5 || p.tell > 0) && root.position.distanceTo(my) < 12 && Math.cos(p.face - Math.atan2(my.x - root.position.x, my.z - root.position.z)) > 0.8)));
   if (threat) return { at: threat.root.position, color: '#ff2e4d' };

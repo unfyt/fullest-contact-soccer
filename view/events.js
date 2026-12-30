@@ -1,7 +1,7 @@
 // What each thing that happens in the sim looks, sounds and feels like. The sim decides, this only reacts.
 // To add an effect: emit the event in the sim, then add a function with the same name here.
 import { TWISTS } from '../sim/twists.js';
-import { CSS, T, TEAM, app, fx, store } from './setup.js';
+import { CSS, T, TEAM, app, fx, rand, store } from './setup.js';
 import { chars, knockHat } from './characters.js';
 import { burst, pickupWords, say, special, trail, wave, words } from './particles.js';
 import { boom, punch } from './camera.js';
@@ -11,8 +11,9 @@ import { buzz, hiss, tone } from './sound.js';
 
 const shake = k => { fx.shake = Math.max(fx.shake, k); };
 const thump = k => { tone(150, 30, 0.35, 0.8 * k); tone(75, 28, 0.45, 0.6 * k); hiss(1500, 0.07, 0.7 * k); hiss(420, 0.28, 0.45 * k); };
-const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, haymaker: 0.8, throw: 1, reversal: 1, bowled: 0.9, dragged: 0.6, dodgeball: 0.85, leg: 0.6, goal: 0.4, trip: 0.2 };      // how hard each kind of hit lands
+const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, haymaker: 0.8, throw: 1, reversal: 1, bowled: 0.9, dragged: 0.6, dodgeball: 0.85, leg: 0.6, goal: 0.4, slap: 0.4, trip: 0.2 };      // how hard each kind of hit lands
 let wordNo = 0;
+const TUNES = { fish: [330, 311, 294, 277], slide: [523, 659, 784, 1047], spin: [440, 554, 440, 659], robot: [262, 262, 392, 262], bump: [392, 523, 392, 659], row: [294, 392, 294, 392], five: [392, 494, 587, 784] };
 
 // me: you did it or it happened to you. near: a match is on, so other people's events make sound too.
 const ON = {
@@ -48,6 +49,8 @@ const ON = {
 
   // Shoves, tackles and running
   lunge(e, me, near) { if (near) hiss(1100 - (e.n || 0) * 250, 0.16, e.by === app.meId ? 0.2 : 0.07, 0.05); },
+  crouch(e, me, near) { burst(e.x, 0.1, e.z, 6, [0xfff4dc], 2, 0.14, 0.35); if (near) tone(180, 420, 0.17, me ? 0.25 : 0.14, 'sawtooth'); },      // the warning
+  mash(e, me, near) { const c = chars[e.by]; c.err.y = 0.16; burst(e.x, 0.3, e.z, 3, [0xffffff], 2.5, 0.12, 0.3); if (me && near) { tone(rand(260, 340), 420, 0.05, 0.12, 'triangle'); buzz(8); } },
   dive(e, me, near) { burst(e.x, 0.1, e.z, 10, [0xfff4dc], 3, 0.18, 0.5); if (near) hiss(800, 0.35, me ? 0.35 : 0.1, 0.08); },
   flop(e, me, near) { burst(e.x, 0.1, e.z, 8, [0xfff4dc], 3, 0.16, 0.45); if (near) tone(120, 50, 0.12, me ? 0.4 : 0.12); if (me) shake(0.3); },
   sprint(e, me) { if (me) { buzz(12); hiss(600, 0.25, 0.14, 0.1); } },
@@ -83,7 +86,7 @@ const ON = {
     burst(e.x, 1.4, e.z, 14, [0xffce1f, 0xfff4dc], 4, 0.18, 0.5); wave(e.x, e.z, 2.5);
     if (me || !app.playing) say(pickupWords[e.item], e.x, e.z);
     if (near) KIT[e.item].jingle.forEach((f, k) => tone(f, f, 0.09, me ? 0.2 : 0.07, 'square', k * 0.07));
-    if (me) { buzz(30); if (!store.get('fcs-toss')) { store.set('fcs-toss', 1); toast('Hold Kick to toss a character away'); } }      // said once, ever
+    if (me) { buzz(30); if (!store.get('fcs-toss')) { store.set('fcs-toss', 1); toast('Hold the icon by the buttons to toss a character away'); } }      // said once, ever
   },
   drop(e, me, near) { if (near) tone(700, 260, 0.2, me ? 0.2 : 0.06, 'triangle'); if (me) buzz(20); },
   empty(e, me) { if (me) say(special.empty, e.x, e.z); },
@@ -101,6 +104,11 @@ const ON = {
   round(e, me, near) { fx.hype = 1; if (near) { banner(e.team ? "YELLOW'S ROUND" : "BLUE'S ROUND", e.team ? CSS[1] : '#8fb0ff', 1800); for (const [k, f] of [392, 523, 659].entries()) tone(f, f, 0.14, 0.12, 'square', k * 0.12); } },
   twist(e, me, near) { if (near) { showScore(); banner(TWISTS[e.id].name.toUpperCase(), e.team ? CSS[1] : '#8fb0ff', 1500); if (e.last) setTimeout(() => app.playing && banner(TWISTS[e.last].shared.toUpperCase(), '#7fe0d2', 1800), 1600); thump(0.5); tone(300, 900, 0.3, 0.15, 'triangle'); } },
   whistle(e, me, near) { if (near) for (const f of [2050, 2140]) tone(f, f, 0.22, 0.05, 'square'); },
+  party(e, me, near) {
+    fx.hype = 1; burst(e.x, 1.4, e.z, 26, [TEAM[chars[e.by].p.team], 0xfff4dc, 0xffce1f], 6, 0.22, 0.9);
+    if (near) (TUNES[e.name] || TUNES.robot).forEach((f, k) => tone(f, f * 0.98, 0.1, 0.13, 'square', k * 0.12)); if (me) buzz([20, 40, 20]);
+  },
+  slap(e, me, near) { wave(e.x, e.z, 3.5); if (near) { hiss(3200, 0.09, 0.8); thump(0.5); } if (me) { shake(0.6); buzz(60); } },
   goal(e, me, near) {
     app.lastGoal = e.team; fx.hype = 1; fx.slowmo = app.net ? 0 : 0.7;      // players online share one clock, so nothing slows it
     burst(e.x, 1.2, e.z, 90, [TEAM[e.team], 0xfff4dc, 0xffffff], 12, 0.3, 1.6); wave(e.x, e.z, 9);

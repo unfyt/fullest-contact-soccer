@@ -1,6 +1,7 @@
 // The ball and the four players: models, animation, ragdolls and flying hats.
 import { BALL_R } from '../sim.js';
 import { ITEMS } from '../sim/items.js';
+import { DIVE, partyOf } from '../sim/rules.js';
 import { T, TEAM, app, rand, sim } from './setup.js';
 import { canvasTex, fuse, mesh, scene, tint } from './scene.js';
 import { KIT } from './items.js';
@@ -96,7 +97,8 @@ function hatStep(c, dt) {
 // What the camera and the arrow care about besides you: the ball, or whatever a lesson has put in front of you
 const spotAt = new T.Vector3();
 export function eye() {
-  const run = app.lesson; if (!run || run.eye === 'ball') return ballMesh.position;
+  const run = app.lesson, star = sim.phase === 'goal' && (chars.find(c => c.p.act?.kind === 'party' && c.p.act.n < 30)); if (star) return star.root.position;
+  if (!run || run.eye === 'ball') return ballMesh.position;
   return run.spot ? spotAt.set(run.spot.x, 0.5, run.spot.z) : chars[run.eye === 'foe' ? 2 : app.meId].root.position;
 }
 
@@ -113,6 +115,16 @@ export function pose(c) {
 
 // ---------- Animation ----------
 const cursed = (p, id) => sim.twists.some(t => t.id === id && t.team === p.team);      // on their team alone. Shared ones show on the court instead
+// Celebrations. x, z and y tip and turn the whole body, lift moves it off the ground. g is seconds in. The names are in sim/rules.js
+const PARTIES = {
+  fish: g => ({ x: 1.5, z: Math.sin(g * 19) * 0.45, lift: -0.62 + Math.abs(Math.sin(g * 9.5)) * 0.45, limbs(e, [aL, aR], [lL, lR], top) { const w = Math.sin(g * 19) * 0.5; e(aL, 'x', 0.1); e(aR, 'x', 0.1); e(aL, 'z', -0.35 + w * 0.4); e(aR, 'z', 0.35 + w * 0.4); e(lL, 'x', w); e(lR, 'x', w); e(top, 'x', -w * 0.7); } }),
+  slide: () => ({ x: -0.25, z: 0, lift: -0.42, limbs(e, [aL, aR], [lL, lR], top) { e(aL, 'x', -2.3); e(aR, 'x', -2.3); e(aL, 'z', -0.8); e(aR, 'z', 0.8); e(lL, 'x', 1.55); e(lR, 'x', 1.55); e(top, 'x', -0.35); } }),
+  spin: g => ({ x: 3.05, y: g * 15, z: 0, lift: 0.22, limbs(e, [aL, aR], [lL, lR], top) { e(aL, 'x', -2.6); e(aR, 'x', -2.6); e(aL, 'z', -0.7); e(aR, 'z', 0.7); e(lL, 'z', -1); e(lR, 'z', 1); e(top, 'x', 0); } }),
+  robot: g => { const q = Math.floor(g * 4.5), s = q % 2 ? 1 : -1; return { x: 0, z: 0, lift: 0, limbs(e, [aL, aR], [lL, lR], top) { e(aL, 'x', s > 0 ? -1.57 : 0); e(aR, 'x', s > 0 ? 0 : -1.57); e(aL, 'z', q % 4 === 1 ? -1.4 : 0); e(aR, 'z', q % 4 === 2 ? 1.4 : 0); e(top, 'y', s * 0.6); e(top, 'x', q % 4 === 3 ? 0.6 : 0); e(lL, 'x', s * 0.3); e(lR, 'x', -s * 0.3); } }; },
+  bump: g => { const j = g < 0.55 ? 0 : Math.abs(Math.sin((g - 0.55) / 0.55 * Math.PI)); return { x: 0, z: 0, lift: j * 0.95, out: j * 0.32, limbs(e, [aL, aR], [lL, lR], top) { e(top, 'x', -0.45 * j); e(aL, 'x', -0.6 - j * 2); e(aR, 'x', -0.6 - j * 2); e(aL, 'z', -0.7); e(aR, 'z', 0.7); e(lL, 'x', j * 0.9); e(lR, 'x', j * 0.9); } }; },
+  row: g => { const w = Math.sin(g * 5.5); return { x: 0, z: 0, lift: -0.5, limbs(e, [aL, aR], [lL, lR], top) { e(top, 'x', w * 0.55); e(aL, 'x', -1.3 + w * 0.7); e(aR, 'x', -1.3 + w * 0.7); e(aL, 'z', -0.2); e(aR, 'z', 0.2); e(lL, 'x', -1.5); e(lR, 'x', -1.5); } }; },
+  five: g => ({ x: 0, z: 0, lift: 0, limbs(e, [aL, aR], [lL, lR], top) { const w = Math.min(1, g / 0.75), go = g > 0.85; e(aR, 'x', go ? -1.8 : -3.1 * w - 0.4); e(aR, 'z', 0.2); e(aL, 'x', 0.4); e(aL, 'z', -0.3); e(top, 'y', go ? 0.7 : -0.7 * w); e(top, 'x', go ? 0.4 : -0.35 * w); e(lL, 'x', -0.4); e(lR, 'x', 0.4); } }),
+};
 export function animateChar(c, a, dt) {
   const p = c.p, v = p.body.linvel(), sp = Math.hypot(v.x, v.z), down = p.state === 'down', A = p.act?.kind, S = p.sprint;
   c.root.position.lerpVectors(c.prev, c.cur, a);
@@ -120,7 +132,8 @@ export function animateChar(c, a, dt) {
   else { c.up = Math.min(1, c.up + dt * 5); c.root.quaternion.slerp(c.q1, c.up * c.up); }
   const look = A === 'roll' ? p.act.n : p.face;        // tumble the way you're going, then turn back to your run
   c.face += Math.atan2(Math.sin(look - c.face), Math.cos(look - c.face)) * Math.min(1, dt * 18);
-  c.body.rotation.y = c.face + (p.state === 'held' && !sim.players.some(o => o.act?.kind === 'drag' && o.act.hits.has(p)) ? Math.PI / 2 : 0) + ((A === 'step' || A === 'hop') && sim.owner === p ? (1 - p.act.t / p.act.dur) * Math.PI * 2 : 0);      // with the ball, a step is a full spin
+  const fun = A === 'party' ? PARTIES[partyOf(p.act.n)](p.act.dur - p.act.t) : null, ready = A === 'dive' && p.act.t > DIVE.dur;
+  c.body.rotation.y = c.face + (fun?.y || 0) + (p.state === 'held' && !sim.players.some(o => o.act?.kind === 'drag' && o.act.hits.has(p)) ? Math.PI / 2 : 0) + ((A === 'step' || A === 'hop') && sim.owner === p ? (1 - p.act.t / p.act.dur) * Math.PI * 2 : 0);      // with the ball, a step is a full spin
   for (const k of c.kit) for (const m of k.parts) m.visible = p.item === k.id;
   if (!c.hatFly) c.hat.visible = !p.item;
   c.err.multiplyScalar(Math.exp(-dt * 11)); c.root.position.add(c.err);      // online: glide out any correction from the host
@@ -131,13 +144,16 @@ export function animateChar(c, a, dt) {
   c.root.scale.set(1 + (hit && down ? 0.22 : 0), 1 - (hit && down ? 0.2 : 0), 1 + (hit && down ? 0.22 : 0));
   if (hit && down) { c.root.position.x += rand(-0.1, 0.1); c.root.position.z += rand(-0.1, 0.1); }
   const held = p.state === 'held', roped = held && sim.players.some(o => o.act?.kind === 'drag' && o.act.hits.has(p));
-  if (held) { ease(c.body, 'x', -1.45); c.root.position.y -= roped ? 0.6 : 0.2; } else if (A === 'roll') c.body.rotation.x = (1 - p.act.t / p.act.dur) * Math.PI * 2; else { if (c.body.rotation.x > Math.PI) c.body.rotation.x -= Math.PI * 2; ease(c.body, 'x', A === 'dive' ? 1.45 : 0); }
+  if (held) { ease(c.body, 'x', -1.45); c.root.position.y -= roped ? 0.6 : 0.2; } else if (A === 'roll') c.body.rotation.x = (1 - p.act.t / p.act.dur) * Math.PI * 2; else { if (c.body.rotation.x > Math.PI) c.body.rotation.x -= Math.PI * 2; ease(c.body, 'x', fun ? fun.x : A === 'dive' && !ready ? 1.45 : 0); }
+  ease(c.body, 'z', fun ? fun.z : 0); if (fun) { c.root.position.y += fun.lift; c.root.position.x += Math.sin(c.face) * (fun.out || 0); c.root.position.z += Math.cos(c.face) * (fun.out || 0); }
   if (down) { flop(c, hit ? 0 : dt); hatStep(c, dt); }
   else {
     if (c.rag) c.rag = null;
     hatStep(c, dt); c.head.position.lerp(tv.set(0, 0.98, 0), k); c.head.quaternion.slerp(tq.identity(), k);
-    for (const m of [...c.arms, ...c.legs]) ease(m, 'y', 0); if (A !== 'punch') ease(c.top, 'y', 0);
-    if (p.state === 'stun') { ease(c.top, 'x', -0.4); ease(c.top, 'z', Math.sin(app.time * 26) * 0.4); [aL, aR].forEach((m, i) => { ease(m, 'x', 0.6); ease(m, 'z', i ? 1.1 : -1.1); }); }
+    for (const m of [...c.arms, ...c.legs]) ease(m, 'y', 0); if (A !== 'punch' && !fun) ease(c.top, 'y', 0);
+    if (fun) { ease(c.top, 'z', 0); fun.limbs(ease, c.arms, c.legs, c.top); if (dt && Math.random() < dt * 14) burst(c.root.position.x, 0.1, c.root.position.z, 1, [0xfff4dc, TEAM[p.team]], 2, 0.15, 0.4); }
+    else if (ready) { ease(c.top, 'x', 0.95); ease(aL, 'x', 1.3); ease(aR, 'x', 1.3); ease(lL, 'x', -0.9); ease(lR, 'x', 0.6); c.root.position.y -= 0.22; }
+    else if (p.state === 'stun') { ease(c.top, 'x', -0.4); ease(c.top, 'z', Math.sin(app.time * 26) * 0.4); [aL, aR].forEach((m, i) => { ease(m, 'x', 0.6); ease(m, 'z', i ? 1.1 : -1.1); }); }
     else if (p.state === 'aim') { ease(aL, 'x', -1.57); ease(aL, 'z', 0.1); ease(aR, 'x', -1.2); ease(aR, 'z', -0.5); ease(lL, 'x', -0.45); ease(lR, 'x', 0.45); ease(c.top, 'x', 0.08); ease(c.top, 'z', 0); }
     else if (A === 'roll') { for (const m of c.arms) ease(m, 'x', -1.9); for (const m of c.legs) ease(m, 'x', -1.8); ease(c.top, 'x', 0.9); c.root.position.y -= Math.sin(p.act.t / p.act.dur * Math.PI) * 0.3; }
     else if (A === 'hop') { ease(c.top, 'x', 0.7); ease(aL, 'z', -0.9); ease(aR, 'z', 0.9); for (const m of c.legs) ease(m, 'x', -0.7); c.root.position.y += Math.sin(p.act.t / p.act.dur * Math.PI) * 0.35; }
@@ -169,6 +185,6 @@ export function animateChar(c, a, dt) {
   if (A === 'drag') { ease(aL, 'x', 1.5); ease(aR, 'x', 1.2); ease(c.top, 'x', 0.55); }
   if (A === 'dive' && p.item === 'luchador') { ease(aL, 'x', -1.2); ease(aL, 'z', -1.3); }      // leading with the elbow
   c.tag.visible = !!c.name && !!app.net; if (c.tag.visible) c.tag.position.set(c.root.position.x, 2.85, c.root.position.z);
-  c.tell.visible = p.tell > 0; if (c.tell.visible) c.tell.position.set(c.root.position.x, 2.9, c.root.position.z);
+  c.tell.visible = p.tell > 0 || ready; if (c.tell.visible) c.tell.position.set(c.root.position.x, 2.9, c.root.position.z);
   c.root.visible = !(p.inv > 0 && !down && Math.sin(app.time * 38) > 0.35);   // blinking means you can't be hit
 }

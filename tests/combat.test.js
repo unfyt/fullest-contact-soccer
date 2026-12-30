@@ -129,10 +129,29 @@ const run3 = { z: -0.7 }, swing = i => ({ ...run3, fire: i < 3 });
 const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.go = (n, theirs = () => ({})) => { for (let i = 0; i < n; i++) d.tick({ z: -1, fire: i < 3 }, theirs(i)); }; return d; };
 { // The same dive for everyone, with a different ending. Bare-handed it's still the tackle
   const a = dash(null); a.go(40); assert(a.has('dive')); assert.equal(a.seen.find(e => e.type === 'hit')?.kind, 'tackle');
-  const b = dash('luchador', 5.6), pal = b.s.players[3]; pal.body.setTranslation({ x: 2, y: 0.9, z: -2 }, true); b.foe.body.setTranslation({ x: -2, y: 0.9, z: -2.4 }, true); b.go(36); assert(b.has('quake')); assert(b.seen.filter(e => e.type === 'stun').length === 2, 'an elbow drop should shake everyone nearby'); assert.equal(b.me.ammo, 4); assert(!b.me.missT, 'and not count as a miss');
+  const b = dash('luchador', 5.6), pal = b.s.players[3]; pal.body.setTranslation({ x: 2, y: 0.9, z: -4.5 }, true); b.foe.body.setTranslation({ x: -2, y: 0.9, z: -4.7 }, true); b.go(44); assert(b.has('quake')); assert(b.seen.filter(e => e.type === 'stun').length === 2, 'an elbow drop should shake everyone nearby'); assert.equal(b.me.ammo, 4); assert(!b.me.missT, 'and not count as a miss');
   const c = dash('magician'); c.s.ball.setTranslation({ x: 0, y: 0.42, z: 1.7 }, true); c.s.owner = c.foe; c.foe.face = 0; const z = c.foe.body.translation().z; for (let i = 0; i < 40 && !c.has('blink'); i++) c.go(1); if (!c.has('blink')) c.go(40); assert(c.has('blink')); assert(c.me.body.translation().z < z - 0.8, 'should come out behind them'); assert.equal(c.s.owner, c.me, 'with the ball'); assert(!c.seen.some(e => e.type === 'hit'));
   const d = dash('gun'); d.go(20); assert(d.has('lasso')); assert.equal(d.foe.state, 'held'); d.go(20); assert(d.foe.body.translation().z > d.me.body.translation().z + 1, 'should be dragged behind'); d.go(45); assert.equal(d.seen.find(e => e.type === 'hit')?.kind, 'dragged'); assert.equal(d.me.ammo, 4);
   const e = dash('gun'); e.go(20); e.go(50, i => ({ kick: i % 8 < 4 })); assert(e.has('escape') && !e.seen.some(x => x.type === 'hit'), 'mashing should break the rope'); assert.equal(e.foe.hp, HP);
+}
+{ // A dive at nothing ends on your face. Any dodge started before it arrives beats it, straight at it included
+  const a = dash(null, 12); a.go(45); assert.equal(a.me.state, 'down'); assert.equal(a.me.hp, HP, 'it hurts nothing but your pride'); assert.equal(a.me.stats.tripped, 1);
+  for (const way of [0, Math.PI / 2, Math.PI]) { const b = dash(null, 5); b.go(45, i => ({ dodge: i > 14 && i < 18, way })); assert(b.foe.hp === HP && (way === Math.PI / 2 || b.has('ole')), `dodging ${way} should beat a dive`); assert.equal(b.me.state, 'down', 'and leave them on the floor'); }
+}
+{ // Mashing gets you up sooner, but only by so much, and the presses left over don't trip you
+  const up = every => { const d = duel(9); d.me.state = 'down'; d.me.body.lockRotations(false, true); d.me.t = 1.6; let n = 0; while (d.me.state === 'down' && n < 200) { d.run(1, () => every && n % every < every / 2); n++; } const at = n; for (let i = 0; i < 30; i++) d.run(1, () => every && n++ % every < every / 2); assert(!d.me.miss && d.me.state !== 'down', 'mashing should not cost you'); return at / 60; };
+  const still = up(0), slow = up(12), fast = up(6); assert(slow < still - 0.15 && fast < slow, `${still}, ${slow}, ${fast}`); assert(fast > still * 0.5, 'only a little');
+}
+{ // Celebrations: every one plays out, near a teammate they're in it too, and the team that conceded can't
+  const seenKinds = new Set();
+  for (let k = 0; k < 60 && seenKinds.size < 7; k++) {
+    const s = createSim(RAPIER); s.newMatch(); for (const p of s.players) p.human = true; s.rng = k * 7919 + 3; const [me, , mate2, other] = s.players, mate = s.players[1], close = k % 2; while (s.phase !== 'play') s.step();
+    me.body.setTranslation({ x: 0, y: 0.9, z: -8 }, true); mate.body.setTranslation({ x: close ? 2.5 : 0, y: 0.9, z: close ? -7 : 14 }, true); mate2.body.setTranslation({ x: 9, y: 0.9, z: 14 }, true); other.body.setTranslation({ x: -9, y: 0.9, z: 14 }, true);
+    s.lastTouch = me; s.owner = null; s.ball.setTranslation({ x: 0, y: 0.6, z: -18 }, true); s.step(); assert.equal(s.phase, 'goal'); assert.equal(s.players[0].state, 'up', 'scorers should be on their feet');
+    let name = '', slap = false; for (let i = 0; i < 195; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; other.input.fire = i < 3; s.step(); for (const e of s.events.splice(0)) { if (e.type === 'party') { assert.equal(e.by, 0); name = e.name; assert.equal(e.victim, close ? 1 : -1); assert.equal(mate.act?.kind === 'party', !!close); } slap ||= e.type === 'slap'; } }
+    assert(name, 'the scorer should celebrate without being asked'); seenKinds.add(name); assert.equal(slap, name === 'five'); assert.notEqual(other.act?.kind, 'party'); assert(!me.act && !mate.act, name + ' should be over'); assert.equal(me.hp, HP);
+  }
+  assert.equal(seenKinds.size, 7, [...seenKinds].join());
 }
 { // All of them can be dodged and parried
   for (const item of ['gun', 'magician']) {
