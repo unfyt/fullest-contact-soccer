@@ -1,6 +1,6 @@
 // The renderer, the court and the crowd, plus helpers for building low-poly things.
 import { PITCH } from '../sim.js';
-import { $, T, fail, fx, rand } from './setup.js';
+import { $, T, app, fail, fx, rand } from './setup.js';
 
 export let renderer;
 try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
@@ -8,7 +8,7 @@ catch (e) { fail('This browser has 3D graphics turned off.'); throw e; }
 export const stage = $('game');
 let ratio = Math.min(devicePixelRatio || 1, 2);
 renderer.setPixelRatio(ratio);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;      // camera.js asks for shadows once a frame
 stage.append(renderer.domElement);
 export const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, 0.1, 160);
 scene.background = new T.Color(0x8fd6ea); scene.fog = new T.Fog(0x8fd6ea, 45, 105);
@@ -22,6 +22,28 @@ const mats = {}, mat = c => mats[c] ??= new T.MeshLambertMaterial({ color: c, fl
 export const mesh = (geo, c, x = 0, y = 0, z = 0, parent = scene, shadow = true) => {
   const m = new T.Mesh(geo, typeof c === 'number' ? mat(c) : c); m.position.set(x, y, z); m.castShadow = shadow; parent.add(m); return m;
 };
+export // Turn a group's meshes into as few as possible: plain colours become one mesh with the colours painted on, and anything
+// else is joined with whatever shares its material. Each mesh is a separate instruction to the graphics chip, and those are
+// what slow phones down. Call it once the group is built. Child groups are left alone, so joints still move.
+const painted = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+export function fuse(group) {
+  const piles = new Map(), v = new T.Vector3(), isPlain = m => Object.values(mats).includes(m);
+  for (const o of [...group.children]) if (o.isMesh && !o.isInstancedMesh && !o.children.length) { const k = isPlain(o.material) ? painted : o.material; if (!piles.has(k)) piles.set(k, []); piles.get(k).push(o); }
+  for (const [material, list] of piles) {
+    const data = { position: [], normal: [], [material === painted ? 'color' : 'uv']: [] };
+    for (const o of list) {
+      o.updateMatrix(); const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix), { position: p, normal: n, uv } = g.attributes;
+      for (let i = 0; i < p.count; i++) {
+        data.position.push(...v.fromBufferAttribute(p, i).toArray()); data.normal.push(...v.fromBufferAttribute(n, i).toArray());
+        if (data.color) data.color.push(o.material.color.r, o.material.color.g, o.material.color.b); else data.uv.push(uv.getX(i), uv.getY(i));
+      }
+      group.remove(o);
+    }
+    const g = new T.BufferGeometry(); for (const [k, a] of Object.entries(data)) g.setAttribute(k, new T.Float32BufferAttribute(a, k === 'uv' ? 2 : 3));
+    const m = mesh(g, material, 0, 0, 0, group, list.some(o => o.castShadow)); m.receiveShadow = list.some(o => o.receiveShadow);
+  }
+  return group;
+}
 export const canvasTex = (w, h, draw) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
@@ -55,8 +77,9 @@ let buildEnds;
     const geo = new T.PlaneGeometry(len, bh - 0.12); const uv = geo.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(i, uv.getX(i) * Math.max(1, Math.round(len / 7)) / 4);
     const p = mesh(geo, adMat, x + Math.sin(yaw) * 0.13, bh / 2, z + Math.cos(yaw) * 0.13, parent, false); p.rotation.y = yaw;
   };
-  board(-W / 2 - 0.12, 0, L, Math.PI / 2); board(W / 2 + 0.12, 0, L, -Math.PI / 2);
-  for (const s of [-1, 1]) for (const t of [-1, 1]) mesh(new T.BoxGeometry(4.1, bh, 1), 0x16204f, t * W / 2, bh / 2, s * L / 2).rotation.y = t * s * Math.PI / 4;
+  const fixed = new T.Group(); scene.add(fixed); board(-W / 2 - 0.12, 0, L, Math.PI / 2, fixed); board(W / 2 + 0.12, 0, L, -Math.PI / 2, fixed);
+  for (const s of [-1, 1]) for (const t of [-1, 1]) mesh(new T.BoxGeometry(4.1, bh, 1), 0x16204f, t * W / 2, bh / 2, s * L / 2, fixed).rotation.y = t * s * Math.PI / 4;
+  fuse(fixed);
   // Both ends: the goals, and the boards beside them. Built again if the goals change size.
   buildEnds = (gw, gh) => {
     const g = new T.Group(), side = (W - gw) / 2; scene.add(g);
@@ -70,7 +93,7 @@ let buildEnds;
       const net = new T.BufferGeometry(); net.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
       g.add(new T.LineSegments(net, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 })));
     }
-    return g;
+    return fuse(g);
   };
 }
 const ice = mesh(new T.PlaneGeometry(W, L), new T.MeshLambertMaterial({ color: 0x86d4ff, transparent: true, opacity: 0.86 }), 0, 0.012, 0, scene, false); ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true; ice.visible = false;
@@ -90,11 +113,12 @@ dressCourt({ twists: [], goal: { w: goalW, h: goalH } });
 export const dummy = new T.Object3D(), tint = new T.Color();
 const crowd = [];
 {
-  const step = (x, y, z, w, d) => mesh(new T.BoxGeometry(w, 0.9, d), 0x2c8f8a, x, y, z, scene, false);
+  const stands = new T.Group(), step = (x, y, z, w, d) => mesh(new T.BoxGeometry(w, 0.9, d), 0x2c8f8a, x, y, z, stands, false); scene.add(stands);
   for (let r = 0; r < 3; r++) {
     for (const s of [-1, 1]) { step(s * (W / 2 + 2.6 + r * 1.5), 0.45 + r * 0.9, 0, 1.5, L); for (let i = 0; i < 24; i++) if (Math.random() < 0.75) crowd.push([s * (W / 2 + 2.6 + r * 1.5), 0.9 + r * 0.9, -L / 2 + 1 + i * 1.38]); }
     for (const s of [-1, 1]) { step(0, 0.45 + r * 0.9, s * (L / 2 + 4.6 + r * 1.5), W, 1.5); for (let i = 0; i < 16; i++) if (Math.random() < 0.8) crowd.push([-W / 2 + 1 + i * 1.33, 0.9 + r * 0.9, s * (L / 2 + 4.6 + r * 1.5)]); }
   }
+  fuse(stands);
 }
 const fans = new T.InstancedMesh(new T.CylinderGeometry(0.26, 0.38, 1.1, 5), new T.MeshLambertMaterial({ flatShading: true }), crowd.length);
 const heads = new T.InstancedMesh(new T.IcosahedronGeometry(0.27, 0), new T.MeshLambertMaterial({ flatShading: true }), crowd.length);
@@ -102,7 +126,9 @@ crowd.forEach((c, i) => {
   fans.setColorAt(i, tint.set([0x2748e0, 0xffce1f, 0xfff4dc, 0xf0653f][i * 7 % 4])); heads.setColorAt(i, tint.set([0xf2c29b, 0x8d5a3b, 0xd99b6c, 0x5b3a29][i * 5 % 4])); c.push(Math.random() * 6);
 });
 fans.frustumCulled = heads.frustumCulled = false; scene.add(fans, heads);
-export function cheer(t) {
+let beat = 0;
+export function cheer(t) {                       // every other frame is plenty for a crowd, and only for goals on a slow device
+  if (++beat % 2 || (app.lite && fx.hype < 0.05)) return;
   crowd.forEach(([x, y, z, o], i) => {
     const j = Math.abs(Math.sin(t * (3 + fx.hype * 6) + o)) * (0.06 + fx.hype * 0.7);
     dummy.position.set(x, y + 0.55 + j, z); dummy.updateMatrix(); fans.setMatrixAt(i, dummy.matrix);
@@ -110,7 +136,7 @@ export function cheer(t) {
   });
   fans.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
 }
-cheer(0);
+cheer(0); cheer(0);
 {
   const n = 100, city = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial(), n);
   for (let i = 0; i < n; i++) {
@@ -129,9 +155,14 @@ export function resize() {
 }
 new ResizeObserver(resize).observe(stage); resize();
 
-let slowFrames = 0, frames = 0;
-export function easeOff(raw) {                    // struggling device: draw fewer pixels
-  if (++frames <= 60 || ratio <= 1) return;
-  slowFrames = raw > 0.024 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5);
-  if (slowFrames > 45) { ratio = Math.max(1, ratio - 0.35); renderer.setPixelRatio(ratio); resize(); slowFrames = 0; }
+// A device that can't keep up loses the extras first, then sharpness in steps. If less sharpness didn't help, pixels weren't
+// the problem (or the phone is saving power and only allows 30 frames a second), so it gets that back.
+const SHARP = ratio; let slowFrames = 0, frames = 0, settled = false;
+export function easeOff(raw) {
+  if (++frames <= 60 || settled) return;
+  slowFrames = raw > 0.024 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5); if (slowFrames <= 45) return;
+  slowFrames = 0; frames = 0;
+  if (!app.lite) { app.lite = true; return; }
+  if (ratio > 1) ratio = Math.max(1, ratio - 0.35); else { ratio = SHARP; settled = true; }
+  renderer.setPixelRatio(ratio); resize();
 }

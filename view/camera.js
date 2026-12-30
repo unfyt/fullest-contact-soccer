@@ -7,11 +7,20 @@ import { flip } from './input.js';
 import { tone } from './sound.js';
 
 const focus = new T.Vector3(), tv = new T.Vector3(), v3 = new T.Vector3(), aimPt = new T.Vector3(), scopeCam = new T.PerspectiveCamera(34, 1, 0.1, 160), sd = { x: 0, z: 1 };
-let zoom = 0, lastZone = '', scopeV = null, impactCd = 0;
+let zoom = 0, lastZone = '', scopeV = null, impactCd = 0, shadowBeat = 0;
 const impactAt = new T.Vector3(), pp = new T.Vector3(), pv = new T.Vector3();
 export const punch = (dx, dz, k) => { if (calm) return; pv.x += (dx || 0) * k * 22 * tune.shake; pv.z += (dz || 0) * k * 22 * tune.shake; fx.fovKick = Math.max(fx.fovKick, k * 7 * tune.shake); };
 export const boom = (x, y, z, len) => { if (!app.flash || impactCd > 0) return; fx.impact = len; impactCd = 0.5; impactAt.set(x, y, z); };   // never more than two a second
 
+// Draw everything once behind the loading screen. The first time a phone sees a material or a picture it has to stop and
+// prepare it, and that's a hitch if it happens mid-match. tests/stress.test.js fails if anything slips through.
+export function warmUp() {
+  const hidden = [], culled = [];
+  scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+  cam.position.set(0, 12, 14); cam.lookAt(0, 0, 0); renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam);
+  for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true;
+  drawImpact();
+}
 export function moveCamera(raw) {                 // returns the spot it looks at
   const me = chars[app.meId], pm = me.p, fl = app.playing ? flip() : 1, soft = Math.min(raw, 0.033);
   // Camera: behind blue, always looking up the pitch, pulled between player and ball
@@ -33,6 +42,7 @@ export function moveCamera(raw) {                 // returns the spot it looks a
 }
 export function draw(raw) {
   impactCd -= raw;
+  renderer.info.reset(); renderer.shadowMap.needsUpdate = fx.impact <= 0 && !(app.lite && ++shadowBeat % 2);      // once a frame at most, and not for an impact frame, which has none
   if (fx.impact > 0) { fx.impact -= raw; drawImpact(); } else renderer.render(scene, cam);
   drawScope(raw, chars[app.meId].p);
 }
@@ -61,7 +71,7 @@ function drawScope(raw, pm) {
     if (A.zone !== lastZone) { lastZone = A.zone; $('zone').textContent = A.zone.toUpperCase(); $('zone').style.background = A.zone === 'miss' ? '' : A.zone === 'head' ? '#ff2e4d' : '#2748e0'; $('cross').classList.toggle('on', A.zone !== 'miss'); if (A.zone !== 'miss') tone(A.zone === 'head' ? 1250 : A.zone === 'body' ? 700 : 420, A.zone === 'head' ? 1250 : 420, 0.05, 0.14, 'triangle'); }
   }
   const x = Math.round(w / 2 - S / 2), y = h - 72 - S, lv = lasers.map(m => m.visible); lasers.forEach(m => { m.visible = false; }); const mv = chars[app.meId].root.visible; chars[app.meId].root.visible = false;
-  renderer.setScissorTest(true); renderer.setScissor(x, y, S, S); renderer.setViewport(x, y, S, S); renderer.shadowMap.autoUpdate = false;
+  renderer.setScissorTest(true); renderer.setScissor(x, y, S, S); renderer.setViewport(x, y, S, S);
   renderer.render(scene, scopeCam);
-  renderer.shadowMap.autoUpdate = true; renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); lasers.forEach((m, i) => { m.visible = lv[i]; }); chars[app.meId].root.visible = mv;
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); lasers.forEach((m, i) => { m.visible = lv[i]; }); chars[app.meId].root.visible = mv;
 }

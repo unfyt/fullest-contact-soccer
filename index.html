@@ -55,13 +55,41 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 #seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#seats button{text-align:start;padding:8px 14px;min-height:56px;overflow:hidden}#seats b{display:block;font-size:16px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#seats small{font-size:13px;font-weight:600}
 #seats .b{background:var(--blue);color:#fff}#seats .y{background:var(--yellow)}#seats .bot{opacity:.55}#seats .you{outline:3px solid var(--cream);outline-offset:-3px}#seats .y.you{outline-color:var(--ink)}
 .main{width:100%;min-height:54px;background:var(--yellow);font:400 19px/1 'Bowlby One',Impact,sans-serif}.main:disabled{opacity:.55}#menu .row .y{background:var(--yellow);color:var(--ink)}
+#fps{position:absolute;right:10px;top:62px;z-index:3;background:#16204fcc;color:var(--cream);font:700 12px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:5px 8px;border-radius:8px;white-space:pre;text-align:right;pointer-events:none}#knob,#ballArrow,#banner,#cross{will-change:transform}
 #toast{position:absolute;z-index:3;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 18px;border-radius:12px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
 .guest #sliders label:not([for=t-shake]),.guest #reset,.guest #freezeRow{display:none}#ammo{font-style:normal;position:absolute;right:4px;top:2px;min-width:30px;height:30px;border-radius:15px;background:var(--ink);color:var(--yellow);font:400 16px/30px 'Bowlby One',Impact,sans-serif}#ammo:empty{display:none}
 .row{display:flex;gap:10px;margin-top:12px}.row button{flex:1;background:var(--yellow)}claude-share{flex:1;display:flex}claude-share[hidden]{display:none}.row .alt{background:#e9dcbc}#menu .row button{background:#33407e;color:var(--cream)}
 @media(max-width:520px){#choices{grid-template-columns:1fr;gap:8px}#choices button{padding:10px 14px}#choices b{margin-bottom:2px}.awards{grid-template-columns:1fr 1fr}#pick{padding-inline:16px}}
 @media(max-height:480px){#lobby p,#party p{min-height:0}#menu{padding-block:16px}#menu p{margin:6px 0 12px}h1{font-size:30px}#pad{bottom:6px}.sheet{padding-top:12px}.sheet .row{padding:8px 0 10px}#sliders{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#banner{top:14%;font-size:72px}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
+<!-- Fetch everything at once, instead of finding out file by file. tests/browser.test.js checks nothing is missing. -->
+<link rel="preload" as="fetch" crossorigin href="https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier_wasm3d_bg.wasm">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js">
+<link rel="modulepreload" href="game.js">
+<link rel="modulepreload" href="sim.js">
+<link rel="modulepreload" href="net.js">
+<link rel="modulepreload" href="sim/bots.js">
+<link rel="modulepreload" href="sim/items.js">
+<link rel="modulepreload" href="sim/rules.js">
+<link rel="modulepreload" href="sim/snapshot.js">
+<link rel="modulepreload" href="sim/twists.js">
+<link rel="modulepreload" href="view/camera.js">
+<link rel="modulepreload" href="view/characters.js">
+<link rel="modulepreload" href="view/events.js">
+<link rel="modulepreload" href="view/hud.js">
+<link rel="modulepreload" href="view/input.js">
+<link rel="modulepreload" href="view/items.js">
+<link rel="modulepreload" href="view/looks.js">
+<link rel="modulepreload" href="view/markers.js">
+<link rel="modulepreload" href="view/menus.js">
+<link rel="modulepreload" href="view/motion.js">
+<link rel="modulepreload" href="view/particles.js">
+<link rel="modulepreload" href="view/scene.js">
+<link rel="modulepreload" href="view/setup.js">
+<link rel="modulepreload" href="view/sound.js">
+<link rel="modulepreload" href="rapier.js">
 </head><body>
 <div id="game" aria-label="Soccer court"></div>
 <div id="hud" hidden>
@@ -78,6 +106,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 <button class="corner" id="movesBtn">Help</button><button class="corner" id="tuneBtn">Tune</button>
 <div id="banner" class="big"></div>
 <div id="toast" role="status" hidden></div>
+<div id="fps" hidden></div>
 <section id="menu"><div>
   <div id="home">
     <h1 id="title">Full contact soccer</h1>
@@ -113,6 +142,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
   <h2>Tune the feel</h2><div class="seg"><span>Camera</span><button id="view"></button></div>
   <div class="seg"><span>Impact flash</span><button id="flash"></button></div>
   <div class="seg"><span>Sound</span><button id="snd"></button></div>
+  <div class="seg"><span>Show frame rate</span><button id="fpsBtn"></button></div>
   <div class="seg" id="freezeRow"><span>Freeze bots</span><button id="freeze"></button></div>
   <div id="sliders"></div>
   <div class="row"><button class="alt" id="reset">Reset sliders</button><button class="shut">Back to game</button></div>

@@ -2,7 +2,7 @@
 import { BALL_R } from '../sim.js';
 import { ITEMS } from '../sim/items.js';
 import { T, TEAM, app, rand, sim } from './setup.js';
-import { canvasTex, mesh, scene, tint } from './scene.js';
+import { canvasTex, fuse, mesh, scene, tint } from './scene.js';
 import { KIT } from './items.js';
 import { burst } from './particles.js';
 
@@ -37,11 +37,12 @@ export const chars = sim.players.map((p, i) => {
   if (look.style === 'mohawk') for (let k = 0; k < 4; k++) mesh(new T.ConeGeometry(0.1, 0.32, 4), look.hair, 0, 0.42 - Math.abs(k - 1) * 0.06, 0.2 - k * 0.14, hair);
   if (look.style === 'bun') { mesh(new T.IcosahedronGeometry(0.35, 1), look.hair, 0, 0.09, -0.08, hair); mesh(new T.IcosahedronGeometry(0.17, 0), look.hair, 0, 0.45, -0.12, hair); }
   if (look.style === 'cap') { mesh(new T.CylinderGeometry(0.28, 0.37, 0.22, 7), look.hair, 0, 0.27, 0, hair); mesh(new T.BoxGeometry(0.42, 0.05, 0.28), look.hair, 0, 0.2, 0.42, hair); }
-  const limb = (x, y, parent, geo, col, end, endC, len) => { const g = new T.Group(); g.position.set(x, y, 0); parent.add(g); mesh(geo, col, 0, -len / 2, 0, g); mesh(end, endC, 0, -len, endC === 0x16204f ? 0.06 : 0, g); return g; };
+  const limb = (x, y, parent, geo, col, end, endC, len) => { const g = new T.Group(); g.position.set(x, y, 0); parent.add(g); mesh(geo, col, 0, -len / 2, 0, g); mesh(end, endC, 0, -len, endC === 0x16204f ? 0.06 : 0, g); return fuse(g); };
   const armG = new T.CylinderGeometry(0.1, 0.08, 0.5, 5), legG = new T.CylinderGeometry(0.12, 0.1, 0.52, 5), hand = new T.IcosahedronGeometry(0.13, 0), boot = new T.BoxGeometry(0.2, 0.16, 0.34);
   const arms = [-1, 1].map(s => limb(s * 0.42, 0.62, top, armG, look.skin, hand, look.skin, 0.52));
   const kit = Object.entries(KIT).map(([id, k]) => { const held = k.held(arms[0]), worn = k.worn(head); held.position.set(0, -0.58, 0.02); return { id, held, worn }; });
   const tell = new T.Sprite(bangMat); tell.scale.set(0.9, 1.35, 1); tell.renderOrder = 9; tell.visible = false; scene.add(tell);
+  for (const g of [top, head, hair]) fuse(g);
   const legs = [-1, 1].map(s => limb(s * 0.15, -0.3, body, legG, look.skin, boot, 0x16204f, 0.52));
   return { p, root, body, top, head, hat, hair, extra: null, wearing: '', kit, arms, legs, tell, tag: tagFor(), name: '', err: new T.Vector3(), rag: null, hatFly: null, dust: 0, phase: 0, prev: new T.Vector3(), cur: new T.Vector3(), q0: new T.Quaternion(), q1: new T.Quaternion(), face: p.face, up: 1 };
 });

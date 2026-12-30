@@ -6,7 +6,8 @@ export const fail = msg => { go.textContent = msg; go.disabled = $('practice').d
 export let T, R;                                 // Three.js and Rapier
 try {
   T = await import('three'); go.textContent = 'Loading physics';
-  R = (await import('rapier')).default; await R.init();
+  R = await import('../rapier.js').then(async m => { await m.default.init(); return m.default; })
+    .catch(async () => { const { default: full } = await import('rapier'); await full.init(); return full; });      // where the binary can't be fetched, the full package still works
 } catch (e) { console.error(e); fail("Couldn't load. Check your connection and reopen."); throw e; }
 await Promise.race([document.fonts.load("40px 'Bowlby One'"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
@@ -23,6 +24,8 @@ export const app = {
   meId: 0,                                       // which player you are
   net: null,                                     // the online match you're in, if any
   playing: false, paused: false, time: 0, lastGoal: -1,
+  lite: false,                                   // a slow device: fewer extras
+  fps: !!store.get('fcs-fps'),
   vote: 0,                                       // the twist you tapped, 1 to 3
   view: store.get('fcs-view') === 'side' ? 'side' : 'top', flash: store.get('fcs-flash') ?? !calm, muted: !!store.get('fcs-mute'),
 };

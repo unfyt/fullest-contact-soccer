@@ -1,7 +1,7 @@
 // Awards, and the silly hats they unlock. Looks only: nothing here changes how anyone plays.
 // To add one: an entry in LOOKS. With an award it can be won; what counts is in STATS in sim/rules.js.
 import { T, sim } from './setup.js';
-import { mesh } from './scene.js';
+import { fuse, mesh } from './scene.js';
 import { chars } from './characters.js';
 
 const cyl = (a, b, h, n = 8) => new T.CylinderGeometry(a, b, h, n), box = (x, y, z) => new T.BoxGeometry(x, y, z);
@@ -59,6 +59,6 @@ export function dress(c, id) {
   if (c.wearing === id) return; c.wearing = id;
   if (c.extra) { c.hat.remove(c.extra); c.extra.traverse(o => o.geometry?.dispose()); c.extra = null; }
   c.hair.visible = !id || !!LOOKS[id].hair;
-  if (id) { c.extra = new T.Group(); LOOKS[id].build(c.extra); c.hat.add(c.extra); }
+  if (id) { c.extra = new T.Group(); LOOKS[id].build(c.extra); fuse(c.extra); c.hat.add(c.extra); }
 }
 dress(chars[0], mine.worn);

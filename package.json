@@ -6,9 +6,10 @@
     "start": "npx --yes http-server -c-1 -p 8000 .",
     "test": "node --test tests/sim.test.js tests/save.test.js tests/combat.test.js tests/net.test.js",
     "test:browser": "node tests/browser.test.js",
+    "test:stress": "node tests/stress.test.js",
     "lint": "eslint .",
     "fingerprint": "node tests/fingerprint.js",
-    "check": "npm run lint && npm test && npm run test:browser"
+    "check": "npm run lint && npm test && npm run test:browser && npm run test:stress"
   },
   "devDependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",

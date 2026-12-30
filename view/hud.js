@@ -2,7 +2,7 @@
 import { NIGHT } from '../sim/rules.js';
 import { TWISTS } from '../sim/twists.js';
 import { $, T, app, sim } from './setup.js';
-import { cam, stage } from './scene.js';
+import { cam, renderer, stage } from './scene.js';
 import { ballMesh, chars } from './characters.js';
 import { BUTTONS, flip } from './input.js';
 
@@ -18,21 +18,30 @@ function showPick() {
     el.hidden = false; el.dataset.key = key; $('pickTitle').textContent = ours ? 'You lost the round. Change the rules.' : "They lost, so they're changing the rules.";
     $('choices').textContent = ''; sim.choices.forEach((id, i) => { const b = document.createElement('button'), n = document.createElement('b'); n.textContent = TWISTS[id].name; b.append(n, TWISTS[id].text); b.disabled = !ours; b.onclick = () => { app.vote = i + 1; }; $('choices').append(b); });
   }
-  $('pickTime').textContent = Math.max(0, Math.ceil(sim.timer));
+  const left = String(Math.max(0, Math.ceil(sim.timer))); if ($('pickTime').textContent !== left) $('pickTime').textContent = left;
 }
 let bannerT = 0;
 export const banner = (text, color, ms) => { const b = $('banner'); b.classList.remove('on'); b.textContent = text; b.style.color = color; void b.offsetWidth; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms); };
 export const toast = t => { const b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { b.hidden = true; }, 3500); };
 
-const v3 = new T.Vector3(); let lastScore = '';
+const v3 = new T.Vector3(); let lastScore = '', lastReady = '';
 export function updateHud({ fx, fz }) {           // fx, fz: where the camera is looking
   const pm = chars[app.meId].p, fl = flip(), side = app.view === 'side';
   const s = [sim.score, sim.rounds, sim.twists].join('|'); if (s !== lastScore) { lastScore = s; showScore(); }
   showPick();
   for (const n of BUTTONS) { const el = $(n), t = sim.label(pm, n); if (el.dataset.t !== t) { el.dataset.t = t; el.querySelector('span').textContent = t; } }
   const shots = pm.item && !sim.practice ? pm.ammo : ''; if ($('ammo').textContent !== String(shots)) $('ammo').textContent = shots;
-  $('fire').style.setProperty('--c', Math.max(0, 1 - pm.cdFire).toFixed(2)); $('fire').classList.toggle('aim', pm.state === 'aim');
+  const ready = Math.max(0, 1 - pm.cdFire).toFixed(2); if (ready !== lastReady) { lastReady = ready; $('fire').style.setProperty('--c', ready); }
+  $('fire').classList.toggle('aim', pm.state === 'aim');
   pointTo(findTarget(), fx, fz, fl, side);
+}
+// Frame rate, for testing on real phones. The worst frame is what you feel as a stutter.
+let beats = 0, total = 0, worst = 0;
+export function countFrame(ms) {
+  if ($('fps').hidden === app.fps) $('fps').hidden = !app.fps;
+  if (!app.fps) return;
+  beats++; total += ms; worst = Math.max(worst, ms); if (total < 500) return;
+  $('fps').textContent = `${Math.round(beats * 1000 / total)} fps\nworst ${Math.round(worst)} ms\n${renderer.info.render.calls} drawn\n${renderer.getPixelRatio().toFixed(1)}x${app.lite ? ' lite' : ''}`; beats = total = worst = 0;
 }
 // One arrow, for whatever off screen matters most right now: someone coming for you, then the ball, then a teammate to pass to
 const offScreen = at => { v3.copy(at).project(cam); return Math.abs(v3.x) > 1 || Math.abs(v3.y) > 1 || v3.z > 1; };

@@ -28,6 +28,8 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 
 - `net.js`: online play.
 - `p2p.js`: Trystero 0.27.0, bundled and minified. Don't edit it. To update: `npx esbuild node_modules/trystero/dist/index.mjs --bundle --minify --format=esm --outfile=p2p.js`
+- `rapier.js`: the physics library without the 4 MB of text baked into it; the binary comes from the CDN. Don't edit it. After changing the Rapier version, run `node tools/slim-rapier.js`.
+- `tests/page.js`: opens the real page for the browser and stress tests.
 - `config.js`: app ID and optional TURN relay, for the self-hosted version.
 
 ## Commands
@@ -35,6 +37,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `npm start`: serve on port 8000
 - `npm test`: bot matches and every move, saving and loading, combat and house rules, then a laggy online match with the host dropping out. About 25 seconds. Run it after any change to the sim or `net.js`.
 - `npm run test:browser`: opens the real page in headless Chrome or Edge and goes through every menu, effect and camera. About 30 seconds, needs the internet. Run it after any change to `game.js`, `view/` or `index.html`. Add a folder name to get screenshots: `npm run test:browser -- <folder>`.
+- `npm run test:stress`: hats, guns, hits, words and every twist at once. Fails if too much is drawn, or if anything is prepared for the first time mid-match. Run it after adding anything you can see.
 - `npm run lint`: missing imports, leftovers, and browser code in the rules.
 - `npm run check`: all of the above. Run it before pushing, because pushing to `main` puts the game live on GitHub Pages.
 - `node tests/pace.js`: how long bot nights last, and how often each hit happens. Compare before and after tuning.
@@ -82,6 +85,16 @@ One player's browser is the host and runs the real match. Guests run the same si
 - There are two transports. Inside a Claude artifact, `window.claude.use('room')` relays messages. Anywhere else, Trystero connects browsers over WebRTC. Everything above that layer is shared.
 
 The same files, minus `p2p.js` and `config.js`, also run as a Claude artifact. Its address is the `PAGE` constant in `view/menus.js`. When updating it, include the `sim/` and `view/` folders.
+
+## Keeping it fast on phones
+
+The target is 60 frames a second on an iPhone 11. Tune has a "Show frame rate" switch for checking on a real phone.
+
+- **Few things drawn.** Each mesh is a separate instruction to the graphics chip. Call `fuse(group)` in `view/scene.js` once a group is built, and its meshes become one or two. A normal frame draws about 76 things; it was 179.
+- **Nothing for the first time mid-match.** `warmUp()` in `view/camera.js` draws everything once behind the loading screen. Make models and textures at the start and hide them, or the first use will hitch.
+- **Slow devices** lose extras first (`app.lite`: fewer bits, shadows every other frame, a calmer crowd), then sharpness. See `easeOff` in `view/scene.js`.
+- **Every file is on the preload list** in `index.html`. The browser test fails if one is missing.
+- The three.js address in the import map appears twice, because the compressed build asks for the uncompressed core.
 
 ## Next ideas
 

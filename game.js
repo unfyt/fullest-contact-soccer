@@ -6,8 +6,8 @@ import { animateChar, chars } from './view/characters.js';
 import { updateParticles } from './view/particles.js';
 import { updateMarkers } from './view/markers.js';
 import { capture, placeBall } from './view/motion.js';
-import { draw, moveCamera } from './view/camera.js';
-import { updateHud } from './view/hud.js';
+import { draw, moveCamera, warmUp } from './view/camera.js';
+import { countFrame, updateHud } from './view/hud.js';
 import { readInput, release } from './view/input.js';
 import { checkRematch, onEvent, openMenu } from './view/menus.js';
 
@@ -28,7 +28,7 @@ function advance(dt) {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const raw = Math.min(0.1, (now - last) / 1000); last = now;      // real seconds. dt is game seconds: slower in slow motion, 0 when paused
+  countFrame(now - last); const raw = Math.min(0.1, (now - last) / 1000); last = now;      // real seconds. dt is game seconds: slower in slow motion, 0 when paused
   if (document.hidden) return;
   if (now - drawn > 250) acc = 0;
   drawn = performance.now(); easeOff(raw);
@@ -57,6 +57,7 @@ try {
 } catch { }
 document.addEventListener('visibilitychange', () => { release(); bgLast = 0; last = performance.now(); });
 
+warmUp(); last = performance.now();
 requestAnimationFrame(frame);
 openMenu();
 window.__game = { sim, renderer, cam, get net() { return app.net; } };      // for the browser test, and for poking at in the console
