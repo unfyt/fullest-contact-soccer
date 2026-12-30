@@ -142,6 +142,10 @@ const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.
   const up = every => { const d = duel(9); d.me.state = 'down'; d.me.body.lockRotations(false, true); d.me.t = 1.6; let n = 0; while (d.me.state === 'down' && n < 200) { d.run(1, () => every && n % every < every / 2); n++; } const at = n; for (let i = 0; i < 30; i++) d.run(1, () => every && n++ % every < every / 2); assert(!d.me.miss && d.me.state !== 'down', 'mashing should not cost you'); return at / 60; };
   const still = up(0), slow = up(12), fast = up(6); assert(slow < still - 0.15 && fast < slow, `${still}, ${slow}, ${fast}`); assert(fast > still * 0.5, 'only a little');
 }
+{ // The same after a real tackle, where you're sliding as well. Faster mashing must never be slower
+  const time = (hp, rate, seed) => { const { s, me, foe } = duel(4); s.rng = seed * 7919 + 1; me.hp = hp; foe.face = 0; foe.sprint = 1; let from = 0; for (let i = 0; i < 400; i++) { foe.input = { x: 0, z: i < 5 ? 1 : 0, fire: i < 3 }; me.input = { x: 0, z: 0, fire: !!from && !!rate && i % rate < 3 }; s.step(); if (!from && me.state === 'down') from = i; if (from && me.state === 'up') return i - from; } return 400; };
+  for (const hp of [HP, 20]) { const [none, slow, fast] = [0, 15, 7].map(r => Array.from({ length: 20 }, (_, i) => time(hp, r, i)).reduce((a, b) => a + b) / 20 / 60); console.log(`on the floor at ${hp} health: ${none.toFixed(2)} s, ${slow.toFixed(2)} mashing slowly, ${fast.toFixed(2)} fast`); assert(slow < none * 0.95 && fast < slow && fast > none * 0.45); }
+}
 { // Celebrations: every one plays out, near a teammate they're in it too, and the team that conceded can't
   const seenKinds = new Set();
   for (let k = 0; k < 60 && seenKinds.size < 7; k++) {

@@ -559,7 +559,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       const c = players.find(c => ['carry', 'slam', 'drag'].includes(c.act?.kind) && c.act.hits.has(p)); if (!c) { p.state = 'up'; p.inv = 0.4; } else if (p.buf && c.act.kind !== 'slam') { p.buf = null; if (c.act.kind === 'drag') c.act.n++; else c.act.t -= WRIGGLE; } return;
     }
     if (p.state === 'down') {
-      if (p.buf) { p.buf = null; p.t *= GET_UP; emit('mash', at(p), { by: p.id }); }      // mashing helps, a little
+      if (p.buf) { p.buf = null; if (p.t > 0) p.t *= GET_UP; else p.t = -1; p.body.setLinvel({ x: vel.x * 0.85, y: vel.y, z: vel.z * 0.85 }, true); emit('mash', at(p), { by: p.id }); }      // mashing helps, a little. It slows the slide too, and once your time is up a press gets you up even if you are still sliding
       const pos = at(p); p.t -= STEP; if (p.flung && Math.abs(pos.z) > l / 2 + 0.4) { p.flung = 0; emit('delivered', pos, { victim: p.id }); }
       const s = Math.hypot(vel.x, vel.z); if (p.flung && s > 5) for (const v of players) {      // anyone a thrown player lands on goes down too
         if (v === p || v.id === p.thrower || v.state === 'down') continue; const q = at(v); if (flat(q, pos) < 1.35 && Math.abs(q.y - pos.y) < 1.7) knock(v, vel.x / s, vel.z / s, tune.shove * 0.9, players[p.thrower], { kind: 'bowled', ranged: true, dmg: DAMAGE.bowled, stop: 0.1 });
