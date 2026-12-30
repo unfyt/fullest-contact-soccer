@@ -252,17 +252,6 @@ export function animateChar(c, a, dt) {
     else if (A === 'cast') { ease(aL, 'x', -2.7); ease(aR, 'x', -0.6); ease(aR, 'z', 0.7); ease(c.top, 'x', -0.2); ease(lL, 'x', 0); ease(lR, 'x', 0); if (dt) burst(c.root.position.x, 2.4, c.root.position.z, 1, [0xb06bff, 0xffe36b], 1.5, 0.14, 0.4); }
     else if (A === 'levitate') { const w = Math.sin(app.time * 9) * 0.12; ease(aL, 'x', -2.2 + w); ease(aR, 'x', -2.2 - w); ease(aL, 'z', -0.35); ease(aR, 'z', 0.35); ease(c.top, 'x', -0.2); ease(lL, 'x', 0); ease(lR, 'x', 0); if (dt) burst(ballMesh.position.x, ballMesh.position.y - 0.3, ballMesh.position.z, 1, [0xb06bff, 0xffe36b], 1.5, 0.15, 0.4); }
     else if (A === 'dive') { ease(aL, 'x', 1.25); ease(aR, 'x', 1.25); ease(aL, 'z', -0.7); ease(aR, 'z', 0.7); ease(lL, 'x', 0.3); ease(lR, 'x', -0.1); ease(c.top, 'x', 0); }
-    else if (A === 'punch' && p.item === 'gun') {      // the gun by the wrong end, then a boot to the chest
-      const n = p.act.n; if (n === 2) { ease(lR, 'x', -1.95); ease(lL, 'x', 0.25); ease(c.top, 'x', -0.6); ease(aL, 'x', 0.7); ease(aR, 'x', 0.7); ease(aL, 'z', -0.9); ease(aR, 'z', 0.9); }
-      else { ease(aL, 'x', n ? -0.9 : -2.7); ease(aL, 'z', n ? -1.3 : 0.35); ease(aR, 'x', 0.6); ease(c.top, 'y', n ? 0.75 : -0.6); ease(c.top, 'x', 0.45); ease(lL, 'x', -0.6); ease(lR, 'x', 0.8); }
-    }
-    else if (A === 'punch' && p.item === 'luchador') {      // flat-handed chops, one from each side
-      const s = p.act.n ? -1 : 1, near2 = s > 0 ? aR : aL, far = s > 0 ? aL : aR; ease(near2, 'x', -1.5); ease(near2, 'z', s * -0.75); ease(far, 'x', 0.8); ease(far, 'z', s * -1); ease(c.top, 'y', s * 0.95); ease(c.top, 'x', 0.3); ease(lL, 'x', s * 0.8); ease(lR, 'x', s * -0.8); ease(lL, 'z', -0.25); ease(lR, 'z', 0.25);
-    }
-    else if (A === 'punch' && p.item === 'magician') {      // two taps on the head, then arms out for the applause
-      const n = p.act.n; if (n === 2) { ease(aL, 'x', -1.2); ease(aR, 'x', -1.2); ease(aL, 'z', -1.45); ease(aR, 'z', 1.45); ease(c.top, 'x', -0.4); ease(lL, 'x', -0.5); ease(lR, 'x', 0.15); ease(c.top, 'y', 0); }
-      else { ease(aL, 'x', n ? -1.35 : -2.2); ease(aL, 'z', 0.15); ease(aR, 'x', 0.3); ease(aR, 'z', 0.9); ease(c.top, 'y', -0.35); ease(c.top, 'x', 0.15); ease(lL, 'x', -0.5); ease(lR, 'x', 0.4); }
-    }
     else if (A === 'punch') { const n = p.act.n; ease(aL, 'x', n ? 0.7 + n * 0.2 : -2); ease(aR, 'x', n === 0 ? 0.7 : n === 2 ? -2.25 : -2); ease(aL, 'z', n ? -0.6 : 0.1); ease(aR, 'z', n ? -0.1 : 0.5); ease(c.top, 'y', n === 2 ? 0.15 : n ? 0.5 : -0.5); ease(lL, 'x', 0.9); ease(lR, 'x', -0.6); ease(c.top, 'x', 0.55); }
     else if (p.state === 'up' && p.charge > KICK.wait) { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(aL, 'x', -1.4); ease(aR, 'x', 1.3); ease(c.top, 'x', -0.55); c.root.position.x += rand(-0.03, 0.03); }
     else if (p.tell > 0 && S < 0.5) { ease(aL, 'x', ITEMS[p.item]?.ranged ? -1.57 : 1.1); ease(aR, 'x', 1.1); ease(c.top, 'x', -0.35); }

@@ -6,7 +6,7 @@
 import { STEP } from './sim.js';
 import { KICK } from './sim/rules.js';
 
-const ROOM = 'match21-';      // change the number when messages or saves change shape, so old and new versions never meet
+const ROOM = 'match22-';      // change the number when messages or saves change shape, so old and new versions never meet
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');
@@ -38,7 +38,7 @@ async function directTransport(code, on) {
 }
 
 // Sounds and effects a guest plays at once for their own actions, instead of waiting to hear back
-const OWN = new Set(['kick', 'windup', 'loaded', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'puffed', 'nope', 'hop', 'step', 'roll', 'parry', 'lariat', 'cast', 'levitate', 'fling', 'hit', 'stun', 'crouch', 'mash', 'party', 'slap', 'opener', 'swat']);
+const OWN = new Set(['kick', 'windup', 'loaded', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'aim', 'shot', 'aimshot', 'call', 'puffed', 'nope', 'hop', 'step', 'roll', 'parry', 'lariat', 'cast', 'levitate', 'fling', 'hit', 'stun', 'crouch', 'mash', 'party', 'slap', 'swat']);
 const QUIET = new Set(['touch', 'up', 'tell', 'spark']);
 
 export async function createSession({ sim, code, hosting, nick, look = () => '', tune, hooks }) {
