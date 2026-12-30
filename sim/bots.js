@@ -15,8 +15,8 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
     if (p.state === 'aim') { inp.fire = p.aim.t < p.aimFor; return; }
     if (p.state === 'held') { inp.kick = Math.random() < 0.12 * skill; return; }      // wriggle
     if (p.act?.kind === 'carry' && !p.act.hits.size) { const gz = a * l / 2, d = Math.hypot(me.x, gz - me.z); inp.x = -me.x / d * JOG; inp.z = (gz - me.z) / d * JOG; inp.fire = d < 15 && Math.abs(wrap(p.face - Math.atan2(inp.x, inp.z))) < 0.2 && Math.random() < 0.04; return; }      // the ball: at the goal
-    if (p.act?.kind === 'carry') {                     // into the nearest goal if it's close, otherwise anywhere but here
-      const gz = Math.sign(me.z || 1) * l / 2, d = Math.hypot(me.x, gz - me.z); inp.x = -me.x / d * JOG; inp.z = (gz - me.z) / d * JOG; inp.fire = p.act.t < 1.4 && Math.abs(wrap(p.face - Math.atan2(inp.x, inp.z))) < 0.2 && Math.random() < 0.03; return;      // not on a timer, so mashing really can beat them to it
+    if (p.act?.kind === 'carry') {                     // at their teammate if they're close, otherwise at the nearest goal
+      const u = players.find(q => q.team !== p.team && !['down', 'held'].includes(q.state) && flat(at(q), me) < 9), x = u ? at(u).x : 0, z = u ? at(u).z : Math.sign(me.z || 1) * l / 2, d = Math.hypot(x - me.x, z - me.z) || 1; inp.x = (x - me.x) / d * JOG; inp.z = (z - me.z) / d * JOG; inp.fire = p.act.t < 1.4 && Math.abs(wrap(p.face - Math.atan2(inp.x, inp.z))) < 0.2 && Math.random() < 0.03; return;      // not on a timer, so mashing really can beat them to it
     }
     if (p.state !== 'up') return;
     const to = (x, z, run = false, stop = 0.4) => { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), m = run && !p.spent && (p.wind > 0.3 || p.sprint > 0) ? 1 : JOG; if (d > stop) { inp.x = dx / d * m; inp.z = dz / d * m; } };

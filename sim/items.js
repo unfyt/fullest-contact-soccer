@@ -1,18 +1,18 @@
-// Every character that can drop onto the court. One changes what Fire does while standing and jogging; Kick and the tackle
-// belong to everyone. To add one:
+// Every character that can drop onto the court. One changes what Fire does; Kick belongs to
+// everyone. Sprinting, Fire is always the same dive, and only how it ends is different (see ENDING in sim.js). To add one:
 //   1. An entry here. Order matters: saves store the position in this list, so add to the end.
 //      rare: only comes out of gold crates. far: bots use it from a distance. pace: how fast they run, if not 1.
 //   2. Its Fire moves in FIRE_WITH in sim.js.
 //   3. Its look, sound, icon and help text in view/items.js.
 export const ITEMS = {
-  gun: { ammo: 6, rare: true, ranged: true, far: true, moves: { still: 'Hold to aim', jog: 'Hip shot' } },
-  luchador: { ammo: 6, pace: 0.9, moves: { still: 'Parry', jog: 'Lariat' } },
-  magician: { ammo: 5, far: true, moves: { still: 'Swap', jog: 'Vanish' } },
+  gun: { ammo: 6, rare: true, ranged: true, far: true, moves: { still: 'Hold to aim', jog: 'Hip shot', sprint: 'Lasso' } },
+  luchador: { ammo: 6, pace: 0.9, moves: { still: 'Parry', jog: 'Lariat', sprint: 'Elbow drop' } },
+  magician: { ammo: 5, far: true, moves: { still: 'Swap', jog: 'Vanish', sprint: 'Blink' } },
 };
 export const ITEM_IDS = Object.keys(ITEMS);
 const COMMON = ITEM_IDS.filter(id => !ITEMS[id].rare), RARE = ITEM_IDS.filter(id => ITEMS[id].rare);
 
-// Crates: question marks that draw a character. Gold ones can give a rare character, but don't have to.
+// Crates: floating bubbles that draw a character. Gold ones can give a rare character, but don't have to.
 export const CRATES = ['box', 'gold'], ON_COURT = [...ITEM_IDS, ...CRATES];      // what can be lying around
 export const MAX_LOOT = 3;                                          // in play at once: crates, spinning reels, loose characters and worn ones
 export const GOLD = 0.3, LUCK = 0.45, SPIN = 1.8;                   // chance a crate is gold, chance gold gives a rare one, and seconds the reel spins

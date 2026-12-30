@@ -13,7 +13,7 @@ export const KIT = {
     worn: build(g => { mesh(cyl(0.62, 0.66, 0.06, 9), 0x3a2418, 0, 0.2, 0, g); mesh(cyl(0.24, 0.35, 0.3), 0x3a2418, 0, 0.36, 0, g); mesh(cyl(0.355, 0.365, 0.08), 0xf0653f, 0, 0.26, 0, g); }),
     held: build(g => { mesh(box(0.16, 0.7, 0.18), 0x3d4a86, 0, -0.3, 0.06, g); mesh(box(0.11, 0.14, 0.26), 0x8a5a34, 0, 0, -0.06, g); }),
     icon(g) { g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(48, 62, 38, 11, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(27, 58); g.lineTo(33, 26); g.quadraticCurveTo(48, 36, 63, 26); g.lineTo(69, 58); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f0653f'; g.fillRect(28, 48, 40, 9); },
-    help: ['The cowboy', 'Rare: only gold crates can hold one. Six shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose.'],
+    help: ['The cowboy', 'Rare: only gold bubbles can hold one. Six shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose. Dive into someone and you lasso them, then drag them along the floor behind you.'],
   },
   luchador: {
     name: 'Luchador', word: 'LUCHA', jingle: [392, 392, 587],
@@ -24,19 +24,23 @@ export const KIT = {
     }),
     belt: build(g => { mesh(cyl(0.33, 0.33, 0.13, 6), 0x3a2418, 0, 0.05, 0, g); mesh(box(0.3, 0.22, 0.08), 0xffce1f, 0, 0.05, 0.3, g); }),
     icon(g) { g.fillStyle = '#ff2e4d'; g.beginPath(); g.ellipse(48, 50, 29, 34, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff4dc'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(48 + s * 13, 44, 11, 9, s * 0.5, 0, 7); g.fill(); } g.fillRect(38, 64, 20, 8); g.fillStyle = INK; for (const s of [-1, 1]) { g.beginPath(); g.arc(48 + s * 12, 45, 4.5, 0, 7); g.fill(); } },
-    help: ['The luchador', 'Standing, Fire is a parry: get hit during it and they go over your shoulder instead. Bullets bounce off, and you catch a cannon. Jogging, it\'s a lariat that scoops up whoever it hits, or a loose ball. Point the stick and tap Fire again to throw. People fit in the goal, and a thrown ball flattens whoever it meets. If you get grabbed, mash the buttons to wriggle out. A bit slower than everyone else.'],
+    help: ['The luchador', 'Standing, Fire is a parry: get hit during it and they go over your shoulder instead. Bullets bounce off, and you catch a cannon. Jogging, it\'s a lariat that scoops up whoever it hits, or a loose ball. Point the stick and tap Fire again to throw. People fit in the goal, and anyone hit by a thrown person or ball goes down too. Your dive ends in an elbow drop that shakes everyone nearby. If you get grabbed, mash the buttons to wriggle out. A bit slower than everyone else.'],
   },
   magician: {
     name: 'Magician', word: 'TA-DA', jingle: [659, 880, 1175],
     worn: build(g => { mesh(cyl(0.5, 0.5, 0.05, 9), 0x16204f, 0, 0.22, 0, g); mesh(cyl(0.34, 0.29, 0.55, 8), 0x16204f, 0, 0.5, 0, g); mesh(cyl(0.305, 0.3, 0.1, 8), 0xb06bff, 0, 0.3, 0, g); }),
     held: build(g => { mesh(box(0.07, 0.62, 0.07), 0x16204f, 0, -0.24, 0.05, g); mesh(box(0.09, 0.14, 0.09), 0xfff4dc, 0, -0.58, 0.05, g); }),
     icon(g) { g.fillStyle = '#4a3a8c'; g.beginPath(); g.ellipse(48, 70, 36, 9, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.moveTo(29, 68); g.lineTo(25, 18); g.lineTo(71, 18); g.lineTo(67, 68); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#d5a8ff'; g.fillRect(28, 54, 40, 10); },
-    help: ['The magician', 'Standing, Fire swaps places with the nearest opponent in front of you. If they had the ball, you have it now. Jogging, you vanish and a double runs on without you. Anyone who hits the double gets dizzy. No punches, so barely any damage.'],
+    help: ['The magician', 'Standing, Fire swaps places with the nearest opponent in front of you. If they had the ball, you have it now. Jogging, you vanish and a double runs on without you. Anyone who hits the double gets dizzy. Dive into someone and you come out behind them, with the ball if they had it. No punches, so barely any damage.'],
   },
 };
 // Cards for the reel over your head. Rare ones are gold.
 export const cards = Object.fromEntries(Object.entries(KIT).map(([id, k]) => [id, rare => canvasTex(96, 96, g => { g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = INK; g.fillStyle = rare ? '#ffce1f' : '#fff4dc'; g.beginPath(); g.roundRect(4, 4, 88, 88, 16); g.fill(); g.stroke(); k.icon(g); })]));
-// The crates themselves
-const face = (bg, fg) => new T.MeshLambertMaterial({ map: canvasTex(128, 128, g => { g.fillStyle = bg; g.fillRect(0, 0, 128, 128); g.strokeStyle = INK; g.lineWidth = 12; g.strokeRect(0, 0, 128, 128); g.font = "96px 'Bowlby One',Impact,sans-serif"; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeText('?', 64, 98); g.fillStyle = fg; g.fillText('?', 64, 98); }) });
-const crate = material => parent => mesh(box(0.85, 0.85, 0.85), material, 0, 0.05, 0, parent);
-export const CRATE = { box: crate(face('#2ba7c9', '#fff4dc')), gold: crate(face('#ffce1f', '#fff4dc')) };
+// The bubbles they come in: see-through, and one flat picture each, so they're easy to ignore and cheap to draw
+const bubble = (rgb, k = 1, size = 128, c = size / 2) => new T.SpriteMaterial({ transparent: true, depthWrite: false, map: canvasTex(size, size, g => {
+  const fill = g.createRadialGradient(c, c, 14, c, c, 58); fill.addColorStop(0, `rgba(${rgb},${0.1 * k})`); fill.addColorStop(0.75, `rgba(${rgb},${0.28 * k})`); fill.addColorStop(1, `rgba(${rgb},${Math.min(1, 0.75 * k)})`);
+  g.fillStyle = fill; g.beginPath(); g.arc(c, c, 58, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.arc(c, c, 46, 3.5, 4.4); g.stroke();
+  g.font = "62px 'Bowlby One',Impact,sans-serif"; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText('?', c, 87);
+}) });
+const float = material => parent => { const s = new T.Sprite(material); s.scale.set(0.95, 0.95, 1); s.position.y = 0.05; parent.add(s); return s; };
+export const CRATE = { box: float(bubble('70,190,255')), gold: float(bubble('255,236,70', 2)) };

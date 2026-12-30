@@ -11,13 +11,13 @@ Two buttons, and what they do depends on how fast you're going:
 | **Kick** (J) | Cannon | Pass, or shoot near goal | Strike |
 | **Fire** (K) | Punch | Punch | Flying tackle |
 
-Question mark crates drop onto the court and turn you into a character, which changes Fire until you run out or get floored. Blue crates hold the common ones, and gold ones might hold a rare one:
+Question mark bubbles drop onto the court and turn you into a character, which changes Fire until you run out or get floored. Blue bubbles hold the common ones, and gold ones might hold a rare one:
 
-| | Standing | Jogging |
-|---|---|---|
-| **Luchador** | Parry: slam whoever hits you | Lariat: scoop up a person or the ball, then throw |
-| **Magician** | Swap places, and take the ball | Vanish, leaving a double |
-| **Cowboy** (rare) | Hold to aim | Hip shot |
+| | Standing | Jogging | Sprinting: the dive ends in... |
+|---|---|---|---|
+| **Luchador** | Parry: slam whoever hits you | Lariat: scoop up a person or the ball, then throw | An elbow drop that shakes everyone nearby |
+| **Magician** | Swap places, and take the ball | Vanish, leaving a double | Coming out behind them with the ball |
+| **Cowboy** (rare) | Hold to aim | Hip shot | A lasso, dragging them behind you |
 
 Land a punch and keep tapping: the third is a haymaker. A miss costs breath, and three in a row puts you on the floor. Run out of health and you're out cold for a bit.
 

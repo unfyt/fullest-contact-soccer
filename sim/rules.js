@@ -10,9 +10,10 @@ export const REST = 0.6, CATCH = 3, TACKLE_COST = 0.25, MISS_COST = 0.2;      //
 // Dodges, by speed: a short hop from standing, a quick step from a jog, a roll out of a sprint. Hits pass through you for the first part (safe) of either.
 export const DODGE = { hop: { dur: 0.2, speed: 8, cost: 0.15, safe: 0.9 }, step: { dur: 0.18, speed: 13, cost: 0.2, safe: 0.8 }, roll: { dur: 0.42, speed: 12.5, cost: 0.3, safe: 0.65 } };
 export const STUCK = 4;                                             // seconds the ball can sit still before it's dropped back in
-export const DAMAGE = { punch: [12, 14, 30], shot: 15, leg: 30, tackle: 45, body: 60, cannon: 60, head: HP, reversal: 45, dodgeball: 35, throw: 40, swap: 5 };
+export const DAMAGE = { punch: [12, 14, 30], shot: 15, leg: 30, tackle: 45, body: 60, cannon: 60, head: HP, reversal: 45, dodgeball: 35, throw: 40, swap: 5, quake: 10, dragged: 35, bowled: 30 };
 export const CARRY = 1.8, WRIGGLE = 0.2;                              // seconds you can hold someone overhead, and what each of their presses takes off it
 export const HEFT = 3, PARRY = { dur: 0.6, safe: 0.42 };             // seconds you can hold the ball overhead; how long a parry takes, and how much of it works
+export const DRAG_TIME = 0.95, BREAK = 4, QUAKE = 3.4;               // seconds a lasso drags you, presses to break it, and how far an elbow drop shakes
 export const HIDE = 1.8, DECOY = 3.5;                                // seconds a magician stays unseen, and the double they leave behind lasts
 export const STATS = ['hits', 'kos', 'floored', 'missed', 'tripped', 'goals'];      // counted all night, for the awards
 export const STAND_Y = 0.9, G = 22, DRAG = 0.45;

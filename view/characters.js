@@ -92,7 +92,7 @@ export function animateChar(c, a, dt) {
   else { c.up = Math.min(1, c.up + dt * 5); c.root.quaternion.slerp(c.q1, c.up * c.up); }
   const look = A === 'roll' ? p.act.n : p.face;        // tumble the way you're going, then turn back to your run
   c.face += Math.atan2(Math.sin(look - c.face), Math.cos(look - c.face)) * Math.min(1, dt * 18);
-  c.body.rotation.y = c.face + (p.state === 'held' ? Math.PI / 2 : 0) + ((A === 'step' || A === 'hop') && sim.owner === p ? (1 - p.act.t / p.act.dur) * Math.PI * 2 : 0);      // with the ball, a step is a full spin
+  c.body.rotation.y = c.face + (p.state === 'held' && !sim.players.some(o => o.act?.kind === 'drag' && o.act.hits.has(p)) ? Math.PI / 2 : 0) + ((A === 'step' || A === 'hop') && sim.owner === p ? (1 - p.act.t / p.act.dur) * Math.PI * 2 : 0);      // with the ball, a step is a full spin
   for (const k of c.kit) for (const m of k.parts) m.visible = p.item === k.id;
   if (!c.hatFly) c.hat.visible = !p.item;
   c.err.multiplyScalar(Math.exp(-dt * 11)); c.root.position.add(c.err);      // online: glide out any correction from the host
@@ -102,8 +102,8 @@ export function animateChar(c, a, dt) {
   const hit = p.stop > 0;                              // frozen on impact: the victim squashes and rattles
   c.root.scale.set(1 + (hit && down ? 0.22 : 0), 1 - (hit && down ? 0.2 : 0), 1 + (hit && down ? 0.22 : 0));
   if (hit && down) { c.root.position.x += rand(-0.1, 0.1); c.root.position.z += rand(-0.1, 0.1); }
-  const held = p.state === 'held';
-  if (held) { ease(c.body, 'x', -1.45); c.root.position.y -= 0.2; } else if (A === 'roll') c.body.rotation.x = (1 - p.act.t / p.act.dur) * Math.PI * 2; else { if (c.body.rotation.x > Math.PI) c.body.rotation.x -= Math.PI * 2; ease(c.body, 'x', A === 'dive' ? 1.45 : 0); }
+  const held = p.state === 'held', roped = held && sim.players.some(o => o.act?.kind === 'drag' && o.act.hits.has(p));
+  if (held) { ease(c.body, 'x', -1.45); c.root.position.y -= roped ? 0.6 : 0.2; } else if (A === 'roll') c.body.rotation.x = (1 - p.act.t / p.act.dur) * Math.PI * 2; else { if (c.body.rotation.x > Math.PI) c.body.rotation.x -= Math.PI * 2; ease(c.body, 'x', A === 'dive' ? 1.45 : 0); }
   if (down) { flop(c, hit ? 0 : dt); hatStep(c, dt); }
   else {
     if (c.rag) c.rag = null;
@@ -134,6 +134,8 @@ export function animateChar(c, a, dt) {
       if (S > 0.5 && (c.dust -= dt) < 0) { c.dust = 0.09; burst(c.root.position.x, 0.08, c.root.position.z, 2, [0xfff4dc], 1.6, 0.14, 0.4); }
     }
   }
+  if (A === 'drag') { ease(aL, 'x', 1.5); ease(aR, 'x', 1.2); ease(c.top, 'x', 0.55); }
+  if (A === 'dive' && p.item === 'luchador') { ease(aL, 'x', -1.2); ease(aL, 'z', -1.3); }      // leading with the elbow
   c.tag.visible = !!c.name && !!app.net && !unseen(p); if (c.tag.visible) c.tag.position.set(c.root.position.x, 2.85, c.root.position.z);
   c.tell.visible = p.tell > 0; if (c.tell.visible) c.tell.position.set(c.root.position.x, 2.9, c.root.position.z);
   c.root.visible = !unseen(p) && !(p.inv > 0 && !down && Math.sin(app.time * 38) > 0.35) && !(p.hide > 0 && Math.sin(app.time * 26) > 0);   // blinking means you can't be hit, or that only your side can see you

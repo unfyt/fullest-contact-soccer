@@ -47,6 +47,10 @@ function updateReels() {
     });
   });
 }
+const ropes = chars.map(() => { const m = mesh(new T.BoxGeometry(0.07, 0.07, 1), 0xd9a860, 0, 0, 0, scene, false); m.visible = false; return m; });
+function updateRopes() {
+  chars.forEach((c, i) => { const A = c.p.act, v = A?.kind === 'drag' && [...A.hits][0]; ropes[i].visible = !!v; if (v) { const a = c.root.position, b = chars[v.id].root.position; line(ropes[i], tv.set(a.x, a.y + 0.35, a.z), aimPt.set(b.x, b.y - 0.1, b.z)); } });
+}
 const RED = new T.MeshBasicMaterial({ color: 0xff2e4d, transparent: true, opacity: 0.75, depthWrite: false });
 export const lasers = chars.map(() => { const m = mesh(new T.BoxGeometry(0.05, 0.05, 1), RED, 0, 0, 0, scene, false); m.visible = false; return m; });
 const mark = mesh(new T.RingGeometry(0.75, 0.95, 20), new T.MeshBasicMaterial({ color: 0xff2e4d, transparent: true, depthWrite: false }), 0, 0.04, 0, scene, false); mark.rotation.x = -Math.PI / 2;
@@ -54,7 +58,7 @@ const pellets = Array.from({ length: 14 }, () => { const m = mesh(new T.BoxGeome
 
 const tv = new T.Vector3(), aimPt = new T.Vector3();
 export function updateMarkers(dt) {
-  updateBars(); updateReels(); updateDoubles();
+  updateBars(); updateReels(); updateRopes(); updateDoubles();
   const me = chars[app.meId], pm = me.p;
   pellets.forEach((m, i) => { const s = sim.shots[i]; m.visible = !!s; if (s) { m.position.set(s.x, s.y, s.z); m.rotation.y = Math.atan2(s.dx, s.dz); } });
   ring.visible = app.playing && pm.state !== 'down'; pointer.visible = track.visible = ring.visible; ring.material.color.set(pm.spent ? 0xff2e4d : pm.sprint > 0.5 ? 0xffce1f : 0xffffff);
@@ -74,6 +78,6 @@ export function updateMarkers(dt) {
   drops.forEach((d, i) => {
     const o = sim.items[i]; d.g.visible = !!o; if (!o) return; for (const k of d.kinds) k.m.visible = k.id === o.kind;
     const sky = o.sy > 5, k = Math.min(1, o.t / (sky ? 0.9 : 0.6)), y = sky ? 14 * (1 - k * k) : Math.sin(k * Math.PI) * 2.2 + o.sy * (1 - k); d.g.position.set(o.sx + (o.x - o.sx) * k, 0, o.sz + (o.z - o.sz) * k);
-    d.top.position.y = 0.75 + y + (k === 1 ? Math.sin(app.time * 4 + i) * 0.12 : 0); d.top.rotation.y = app.time * (k < 1 ? 9 : 2); d.halo.scale.setScalar(1 + Math.sin(app.time * 6) * 0.12); d.g.visible = o.t < 12.5 || Math.sin(app.time * 24) > 0;
+    d.top.position.y = 0.75 + y + (k === 1 ? Math.sin(app.time * 4 + i) * 0.12 : 0); d.top.rotation.y = app.time * (k < 1 ? 9 : 2); d.halo.visible = !CRATE[o.kind]; d.halo.scale.setScalar(1 + Math.sin(app.time * 6) * 0.12); d.g.visible = o.t < 12.5 || Math.sin(app.time * 24) > 0;
   });
 }

@@ -121,6 +121,25 @@ const run3 = { z: -0.7 }, swing = i => ({ ...run3, fire: i < 3 });
 { // Knock a luchador over and the ball comes loose
   const { s, me, foe, tick, has } = as('luchador', 3); s.owner = me; me.state = 'act'; me.act = { kind: 'carry', n: 0, t: 3, dur: 3, hits: new Set() }; foe.face = 0; foe.sprint = 1; for (let i = 0; i < 25; i++) tick({}, { z: 1, fire: i < 3 }); assert.equal(me.state, 'down'); assert.notEqual(s.owner, me); assert(!has('goal'));
 }
+{ // Throw someone at their teammate and both go down
+  const { s, me, foe, seen, has } = as('luchador'), pal = s.players[3]; me.body.setTranslation({ x: 0, y: 0.9, z: 4 }, true); pal.body.setTranslation({ x: 0.8, y: 0.9, z: -2 }, true); me.state = 'act'; me.act = { kind: 'carry', n: 0, t: 1.5, dur: 1.8, hits: new Set([foe]) }; foe.state = 'held';
+  for (let i = 0; i < 50; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.fire = i > 2 && i < 6; s.step(); seen.push(...s.events.splice(0)); }
+  assert.deepEqual(seen.filter(e => e.type === 'hit').map(e => [e.kind, e.victim, e.by]), [['throw', 2, 0], ['bowled', 3, 0]]); assert.equal(pal.state, 'down'); assert(pal.hp < HP); assert(!has('escape'));
+}
+const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.go = (n, theirs = () => ({})) => { for (let i = 0; i < n; i++) d.tick({ z: -1, fire: i < 3 }, theirs(i)); }; return d; };
+{ // The same dive for everyone, with a different ending. Bare-handed it's still the tackle
+  const a = dash(null); a.go(40); assert(a.has('dive')); assert.equal(a.seen.find(e => e.type === 'hit')?.kind, 'tackle');
+  const b = dash('luchador', 5.6), pal = b.s.players[3]; pal.body.setTranslation({ x: 2, y: 0.9, z: -2 }, true); b.foe.body.setTranslation({ x: -2, y: 0.9, z: -2.4 }, true); b.go(36); assert(b.has('quake')); assert(b.seen.filter(e => e.type === 'stun').length === 2, 'an elbow drop should shake everyone nearby'); assert.equal(b.me.ammo, 4); assert(!b.me.missT, 'and not count as a miss');
+  const c = dash('magician'); c.s.ball.setTranslation({ x: 0, y: 0.42, z: 1.7 }, true); c.s.owner = c.foe; c.foe.face = 0; const z = c.foe.body.translation().z; for (let i = 0; i < 40 && !c.has('blink'); i++) c.go(1); if (!c.has('blink')) c.go(40); assert(c.has('blink')); assert(c.me.body.translation().z < z - 0.8, 'should come out behind them'); assert.equal(c.s.owner, c.me, 'with the ball'); assert(!c.seen.some(e => e.type === 'hit'));
+  const d = dash('gun'); d.go(20); assert(d.has('lasso')); assert.equal(d.foe.state, 'held'); d.go(20); assert(d.foe.body.translation().z > d.me.body.translation().z + 1, 'should be dragged behind'); d.go(45); assert.equal(d.seen.find(e => e.type === 'hit')?.kind, 'dragged'); assert.equal(d.me.ammo, 4);
+  const e = dash('gun'); e.go(20); e.go(50, i => ({ kick: i % 8 < 4 })); assert(e.has('escape') && !e.seen.some(x => x.type === 'hit'), 'mashing should break the rope'); assert.equal(e.foe.hp, HP);
+}
+{ // All of them can be dodged and parried
+  for (const item of ['gun', 'magician']) {
+    const a = dash(item); a.go(25, i => ({ dodge: i > 4 && i < 8, way: Math.PI / 2 })); assert(!a.has('lasso') && !a.has('blink'), `a dodge should beat the ${item}`);
+    const b = dash(item); b.foe.item = 'luchador'; b.foe.ammo = 5; b.foe.face = 0; b.go(60, i => ({ fire: i < 3 })); assert(!b.has('lasso') && !b.has('blink') && (b.has('reverse') || b.has('block')), `a parry should beat the ${item}`);
+  }
+}
 { // Magician: swap places, and take the ball with you. Dodging it at the right moment works
   for (const dodge of [false, true]) {
     const { s, me, foe, tick, has } = as('magician', 9), a = { ...me.body.translation() }, b = { ...foe.body.translation() }; s.ball.setTranslation({ x: b.x, y: 0.42, z: b.z + 0.9 }, true); s.owner = foe; foe.face = 0;
