@@ -13,7 +13,7 @@ import { buzz, hiss, tone } from './sound.js';
 
 const shake = k => { fx.shake = Math.max(fx.shake, k); };
 const thump = k => { tone(150, 30, 0.35, 0.8 * k); tone(75, 28, 0.45, 0.6 * k); hiss(1500, 0.07, 0.7 * k); hiss(420, 0.28, 0.45 * k); };
-const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, haymaker: 0.8, throw: 1, reversal: 1, bowled: 0.9, dragged: 0.6, dodgeball: 0.85, leg: 0.6, goal: 0.4, slap: 0.4, trip: 0.2, slip: 0.45, wet: 0.4 };      // how hard each kind of hit lands
+const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, barge: 0.85, haymaker: 0.8, throw: 1, reversal: 1, bowled: 0.9, dragged: 0.6, dodgeball: 0.85, leg: 0.6, goal: 0.4, slap: 0.4, trip: 0.2, slip: 0.45, wet: 0.4 };      // how hard each kind of hit lands
 const bark = v => [0, 0.16].forEach(t => { tone(420, 180, 0.09, v, 'sawtooth', t); });
 let wordNo = 0;
 const TUNES = { fish: [330, 311, 294, 277], slide: [523, 659, 784, 1047], spin: [440, 554, 440, 659], robot: [262, 262, 392, 262], bump: [392, 523, 392, 659], row: [294, 392, 294, 392], five: [392, 494, 587, 784] };
@@ -73,7 +73,7 @@ const ON = {
   ole(e, me, near) { say(special.ole, e.x, e.z); fx.hype = Math.max(fx.hype, 0.5); if (near) [587, 880].forEach((f, k) => tone(f, f, 0.1, me ? 0.2 : 0.07, 'square', k * 0.09)); },
   dropball(e, me, near) { wave(e.x, e.z, 3); if (near) tone(2100, 2100, 0.15, 0.05, 'square'); },
   puffed(e, me, near) { burst(e.x, 1.9, e.z, 7, [0xffffff, 0xc9f1ff], 2, 0.13, 0.5); if (near) { hiss(500, 0.4, me ? 0.3 : 0.08, 0.12); if (me) { tone(260, 130, 0.25, 0.15, 'triangle'); buzz([15, 40, 15]); } } },
-  nope(e, me) { if (me) refuse(); },                    // not enough breath to dodge. Quiet, because people mash
+  nope(e, me) { if (me) refuse(e.n); },                    // not enough breath to dodge. Quiet, because people mash
   skid(e, me, near) { burst(e.x, 0.1, e.z, 9, [0xfff4dc], 3, 0.15, 0.45); if (near) hiss(2600, 0.16, me ? 0.18 : 0.05); },
 
   // Characters
@@ -92,7 +92,11 @@ const ON = {
   cast(e, me, near) { if (near) tone(400, 1500, 0.4, me ? 0.16 : 0.09, 'triangle'); },
   swap(e, me, near) { for (const [x, z] of [[e.x, e.z], [e.tx, e.tz]]) { burst(x, 1, z, 16, [0xb06bff, 0xffe36b, 0xffffff], 5, 0.2, 0.5); wave(x, z, 3); } say(special.swap, e.x, e.z); if (near) { tone(1500, 500, 0.16, me ? 0.3 : 0.1, 'square'); hiss(3000, 0.15, me ? 0.3 : 0.1); } if (me) { shake(0.35); buzz(30); } },
   levitate(e, me, near) { burst(e.x, e.y, e.z, 12, [0xb06bff, 0xffe36b], 3, 0.17, 0.5); if (near) tone(220, 660, 0.5, me ? 0.25 : 0.1, 'triangle'); if (me) buzz(20); },
-  fling(e, me, near) { burst(e.x, e.y, e.z, 18, [0xb06bff, 0xffe36b, 0xffffff], 6, 0.2, 0.45); wave(e.x, e.z, 3); say(special.fling, e.x, e.z); if (near) { tone(700, 120, 0.25, me ? 0.4 : 0.12, 'square'); hiss(2000, 0.2, me ? 0.4 : 0.12); } if (me) { shake(0.5); punch(e.dx, e.dz, 0.6); buzz(40); } },
+  barge(e, me, near) { burst(e.x, 0.1, e.z, 8, [0xfff4dc], 4, 0.16, 0.4); if (near) hiss(600, 0.25, me ? 0.4 : 0.12); if (me) buzz(20); },
+  fumble(e, me, near) { say(special.fumble, e.x, e.z); if (near) tone(400, 120, 0.35, me ? 0.3 : 0.1, 'triangle'); if (me) { shake(0.3); buzz(50); } },
+  rodeo(e, me, near) { burst(e.x, 0.3, e.z, 8, [0xd9a860, 0xfff4dc], 3, 0.16, 0.4); if (near) [0, 0.57, 1.14].forEach(t => hiss(900, 0.3, me ? 0.25 : 0.08, t)); if (me) buzz(25); },      // once round, whoosh
+  hat(e, me, near) { burst(e.x, 1.8, e.z, 12, [0xb06bff, 0xffe36b], 3, 0.17, 0.5); if (near) tone(500, 160, 0.25, me ? 0.3 : 0.1, 'triangle'); if (me) buzz(20); },
+  fling(e, me, near) { const west = chars[e.by].p.item === 'gun'; burst(e.x, e.y, e.z, 18, west ? [0xd9a860, 0xffce1f, 0xffffff] : [0xb06bff, 0xffe36b, 0xffffff], 6, 0.2, 0.45); wave(e.x, e.z, 3); say(west ? special.yeehaw : special.fling, e.x, e.z); if (near) { tone(700, 120, 0.25, me ? 0.4 : 0.12, 'square'); hiss(2000, 0.2, me ? 0.4 : 0.12); } if (me) { shake(0.5); punch(e.dx, e.dz, 0.6); buzz(40); } },
   fizzle(e, me, near) { burst(e.x, 1.6, e.z, 6, [0xffffff], 2, 0.12, 0.4); if (me) say(special.fizzle, e.x, e.z); if (near) tone(400, 120, 0.25, 0.1, 'triangle'); },
   // Pickups and shooting
   item(e, me, near) { if (near) tone(1400, 500, 0.6, 0.12, 'triangle'); },

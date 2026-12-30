@@ -28,12 +28,16 @@ export const partyOf = n => (n < 20 ? SOLO[n] : DUO[n % 10]);       // 0 up: alo
 // find your teammate, if they're between near and far. firm: from this strength up, the goal wins when both are in line.
 export const KICK = { soft: 11, hard: 27, held: 30, cannon: 36, tap: 0.6, wait: 0.15, full: 0.75, pace: 0.45, snap: 0.3, near: 2, far: 18, firm: 0.5 };
 export const STUCK = 4;                                             // seconds the ball can sit still before it's dropped back in
-export const DAMAGE = { punch: [12, 14, 30], shot: 15, leg: 30, tackle: 45, body: 60, cannon: 60, head: HP, reversal: 45, dodgeball: 35, throw: 40, swap: 5, quake: 10, dragged: 35, bowled: 30 };
+export const DAMAGE = { punch: [12, 14, 30], shot: 15, leg: 30, tackle: 45, barge: 35, body: 60, cannon: 60, head: HP, reversal: 45, dodgeball: 35, throw: 40, swap: 5, quake: 10, dragged: 35, bowled: 30 };
 export const CARRY = 1.8, WRIGGLE = 0.2;                              // seconds you can hold someone overhead, and what each of their presses takes off it
 export const HEFT = 3, PARRY = { dur: 0.6, safe: 0.42 };             // seconds you can hold the ball overhead; how long a parry takes, and how much of it works
 export const DRAG_TIME = 0.95, BREAK = 4, QUAKE = 3.4;               // seconds a lasso drags you, presses to break it, and how far an elbow drop shakes
 export const TOSS = 0.7;                                             // seconds to hold its icon to throw your character away
 export const LEVITATE = { reach: 11, hold: 2.4, height: 1.9 };         // how far away a magician can lift the ball, for how many seconds, and how high
+// With the ball, Fire is one move at any speed. barge: a crouch (ready), then a charge. Dodge it from
+// as far off as close, and they fumble the ball. rodeo: the ball swings round you, width out, and knocks over
+// anyone within reach of it. hat: how long it stays under there. A flick lets the last two go, once they're ready.
+export const BARGE = { ready: 0.28, dur: 0.32, speed: 13, wide: 1.3, close: 2.1, cost: 0.6 }, RODEO = { ready: 0.35, hold: 2.1, width: 2.2, reach: 1.1, spin: 11, pace: 0.6 }, HAT = { ready: 0.2, hold: 2.4, pace: 0.9 };
 export const STATS = ['hits', 'kos', 'floored', 'missed', 'tripped', 'goals'];      // counted all night, for the awards
 export const STAND_Y = 0.9, G = 22, DRAG = 0.45;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -42,7 +46,7 @@ export const turn = (a, b, k) => a + clamp(wrap(b - a), -k, k);
 export const mix = (a, b, k) => a + (b - a) * k;
 
 // What Fire is called at each speed. An item renames the moves it changes.
-const FIRE = { still: 'Punch', jog: 'Punch', sprint: 'Flying tackle' };
+const FIRE = { still: 'Punch', jog: 'Punch', sprint: 'Flying tackle', ball: 'Barge' };
 export const moveName = (gait, item) => ITEMS[item]?.moves[gait] || FIRE[gait];
 // Where the crosshair is on the body. u is sideways from the middle, v is height off the ground, in metres
 export const zoneAt = (u, v) => { const a = Math.abs(u); return v > 1.32 && v < 2 && a < 0.33 ? 'head' : v > 0.6 && v <= 1.32 && a < 0.5 ? 'body' : v > 0 && v <= 0.6 && a < 0.38 ? 'leg' : 'miss'; };

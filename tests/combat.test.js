@@ -229,6 +229,26 @@ const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.
 { // Characters keep their own move up close: no hidden combo. The one exception is a banana peel, which anyone can punch
   for (const item of ['gun', 'luchador', 'magician']) { const d = as(item, 1.4); d.me.face = Math.PI; d.me.input = { x: 0, z: -0.6 }; assert.equal(d.s.label(d.me, 'fire'), ITEMS[item].moves.jog); d.s.prank = { kind: 0, x: 0, z: 2.6, vx: 0, vz: 0, sx: 14, sz: 0, t: 3, by: -1, has: 0 }; assert.equal(d.s.label(d.me, 'fire'), 'Punch'); }
 }
+{ // With the ball, Fire is one move at any speed, and never throws the ball away
+  const on = (item, gap = 3) => { const d = as(item, gap), q = d.me.body.translation(); d.me.ammo = 3; d.me.face = Math.PI; d.s.ball.setTranslation({ x: q.x, y: 0.42, z: q.z - 1 }, true); d.s.owner = d.me; d.go = (n, mine = () => ({}), theirs = () => ({})) => { for (let i = 0; i < n; i++) d.tick(mine(i), theirs(i)); }; d.hit = () => d.seen.find(e => e.type === 'hit'); return d; }, tap = z => i => ({ z, fire: i < 3 });
+  for (const [item, name] of [[null, 'Barge'], ['gun', 'Rodeo'], ['luchador', 'Overhead'], ['magician', 'Under the hat']]) for (const z of [0, -0.7, -1]) { const d = on(item, 9); d.me.input = { x: 0, z }; if (z === -1) d.me.sprint = 1; assert.equal(d.s.label(d.me, 'fire'), name); d.go(20, tap(z)); assert(!d.has('dive') && d.s.owner === d.me, `${name} at ${z} should keep the ball`); }
+  // Barge: through them with the ball. A dodge makes you lose it, and it takes breath
+  const a = on(null); a.go(40, tap(-0.7)); assert.equal(a.hit()?.kind, 'barge'); assert.equal(a.s.owner, a.me); assert(a.me.wind < 0.55, 'one, then a wait');
+  const b = on(null); b.go(40, tap(-0.7), i => ({ dodge: i === 10, way: 0 })); assert(b.has('ole') && b.has('fumble') && !b.hit()); assert.notEqual(b.s.owner, b.me);
+  for (const way of [Math.PI / 2, -Math.PI / 2]) { const side = on(null); side.go(40, tap(-0.7), i => ({ dodge: i === 10, way })); assert(side.has('fumble') && !side.hit(), 'sideways works too'); }
+  const c = on(null); c.me.wind = 0.2; c.go(10, tap(-0.7)); assert(c.has('nope') && !c.has('crouch') && c.s.owner === c.me);
+  // Rodeo: floors anyone who comes close, then goes where you flick. The ball button works as well
+  const d = on('gun', 2.2); d.go(70, tap(0)); assert.equal(d.hit()?.kind, 'dodgeball'); assert.equal(d.s.owner, d.me); assert.equal(d.me.ammo, 2); assert.equal(d.s.label(d.me, 'fire'), 'Flick it!'); assert(d.s.wantsFlick(d.me));
+  d.go(3, i => ({ dodge: i === 0, way: Math.PI / 2 })); assert(d.has('fling') && !d.has('hop')); assert(d.s.ball.linvel().x > 20 && !d.s.owner);
+  const e = on('gun', 9); e.go(50, i => ({ fire: i < 3, kick: i > 40 && i < 45, to: -Math.PI / 2 })); assert(e.has('fling') && e.s.ball.linvel().x < -20, 'letting go of the ball button sends it too');
+  const early = on('gun', 9); early.go(40, i => ({ fire: i < 3, dodge: i === 6, way: Math.PI / 2 })); assert(early.has('fling'), 'an early flick waits');
+  // Under the hat: nobody can nick it, a hit knocks it out, and otherwise it comes back to your feet
+  const f = on('magician', 3); f.go(60, tap(0)); assert.equal(f.s.owner, f.me); assert(f.s.ball.translation().y > 1.8); f.go(140); assert(!f.me.act && f.s.ball.translation().y < 0.9 && f.s.owner === f.me);
+  const g = on('magician', 2); g.foe.face = 0; g.go(60, tap(0), i => ({ fire: i > 25 && i < 28 })); assert.notEqual(g.s.owner, g.me, 'punch him and it falls out');
+  const h = on('magician', 9); h.go(60, i => ({ fire: i < 3, dodge: i === 40, way: Math.PI / 2 })); assert(h.has('fling') && h.s.ball.linvel().x > 15);
+  // Thrown from overhead, it hits someone close instead of going over them
+  for (const gap of [2, 3, 5]) { const k = on('luchador', gap); k.go(60, i => ({ fire: i < 3 || (i > 25 && i < 28) })); assert.equal(k.hit()?.kind, 'dodgeball', `from ${gap} m`); }
+}
 { // The crowd. A peel floors whoever runs over it, but not in the air, and not if you hop it or stand still
   const out = (kind, x, z, t = 2) => { const d = duel(9); d.s.prank = { kind, x, z, vx: 0, vz: 0, sx: 14, sz: 0, t, by: -1, has: 0 }; d.go = (n, inp) => { for (let i = 0; i < n; i++) { for (const p of d.s.players) p.input = { x: 0, z: 0 }; Object.assign(d.me.input, typeof inp === 'function' ? inp(i) : inp); d.s.step(); d.seen.push(...d.s.events.splice(0)); } }; return d; };
   const fell = (d, kind) => d.seen.some(e => e.type === 'hit' && e.kind === kind && e.victim === 0);

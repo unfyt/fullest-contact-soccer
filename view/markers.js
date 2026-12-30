@@ -17,12 +17,12 @@ const track = mesh(new T.RingGeometry(0.62, 0.8, 24), new T.MeshBasicMaterial({ 
 const lack = mesh(new T.RingGeometry(0.58, 0.86, SEGS), new T.MeshBasicMaterial({ color: 0xff2e4d, transparent: true, depthWrite: false }), 0, 0.04, 0, scene, false); lack.rotation.x = -Math.PI / 2; lack.visible = false; lack.name = 'lack';
 const edge = mesh(new T.RingGeometry(0.5, 0.94, SEGS), new T.MeshBasicMaterial({ color: 0xfff4dc, transparent: true, depthWrite: false }), 0, 0.035, 0, scene, false); edge.rotation.x = -Math.PI / 2; edge.visible = false;      // red alone gets lost on the clay
 const START = 2.8;      // where the ring starts to fill, so the part you run short of is in front of your feet, not behind you
-let no = 0, forDodge = 0;
-export function refuse() { forDodge = 0.5; no = no > 0.15 ? Math.max(no, 0.35) : 0.5; }
+let no = 0, forDodge = 0, need = 0;      // need: the breath it would have taken. A dodge, unless it says otherwise
+export function refuse(n) { need = n; forDodge = 0.5; no = no > 0.15 ? Math.max(no, 0.35) : 0.5; }
 function updateLack(p, dt) {
   const tired = p.spent && fx.push; no = Math.max(0, no - dt); forDodge = Math.max(0, forDodge - dt);
   if (tired) no = no > 0 ? Math.max(no, 0.2) : 0.5;      // still pushing for a sprint
-  const from = Math.ceil(p.wind * SEGS), to = Math.ceil(Math.max(forDodge ? sim.needs(p) : 0, p.spent ? SECOND_WIND : 0) * SEGS);
+  const from = Math.ceil(p.wind * SEGS), to = Math.ceil(Math.max(forDodge ? need || sim.needs(p) : 0, p.spent ? SECOND_WIND : 0) * SEGS);
   edge.visible = lack.visible = ring.visible && no > 0 && to > from; if (!lack.visible) return;
   for (const m of [lack, edge]) { m.geometry.setDrawRange(from * 6, (to - from) * 6); m.material.opacity = Math.min(1, no * 6); m.rotation.z = ring.rotation.z; }
   const x = calm ? 0 : Math.sin(no * 42) * 0.43 * Math.max(0, no - 0.2); for (const m of [ring, track, pointer]) m.position.x += x; for (const m of [lack, edge]) { m.position.x = ring.position.x; m.position.z = ring.position.z; m.scale.copy(ring.scale); }
@@ -71,7 +71,7 @@ function updateReels() {
 }
 const ropes = chars.map(() => { const m = mesh(new T.BoxGeometry(0.07, 0.07, 1), 0xd9a860, 0, 0, 0, scene, false); m.visible = false; return m; });
 function updateRopes() {
-  chars.forEach((c, i) => { const A = c.p.act, v = A?.kind === 'drag' && [...A.hits][0]; ropes[i].visible = !!v; if (v) { const a = c.root.position, b = chars[v.id].root.position; line(ropes[i], tv.set(a.x, a.y + 0.35, a.z), aimPt.set(b.x, b.y - 0.1, b.z)); } });
+  chars.forEach((c, i) => { const A = c.p.act, v = A?.kind === 'drag' && [...A.hits][0], spin = A?.kind === 'rodeo'; ropes[i].visible = !!v || spin; if (spin) { const a = c.root.position; line(ropes[i], tv.set(a.x, a.y + 1.35, a.z), aimPt.copy(ballMesh.position)); } if (v) { const a = c.root.position, b = chars[v.id].root.position; line(ropes[i], tv.set(a.x, a.y + 0.35, a.z), aimPt.set(b.x, b.y - 0.1, b.z)); } });
 }
 const RED = new T.MeshBasicMaterial({ color: 0xff2e4d, transparent: true, opacity: 0.75, depthWrite: false });
 export const lasers = chars.map(() => { const m = mesh(new T.BoxGeometry(0.05, 0.05, 1), RED, 0, 0, 0, scene, false); m.visible = false; return m; });

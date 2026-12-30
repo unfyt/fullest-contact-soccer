@@ -27,7 +27,7 @@ export const KIT = {
       mesh(cloth(N, 5, (i, j) => { const top = 0.8, y = top + (low(i) - top) * ys[j], p = onShirt(i / N * PI * 2, Math.min(y, 0.74), 0.05 + ys[j] * 0.06); p[1] = y; return p; }, (i, j) => [team, team, 0x8a5a34, CREAM, i % 2 ? 0xf0653f : 0x8a5a34][j], { closed: true, both: true }), 0xffffff, 0, 0, 0, g);
     }),
     icon(g) { poly(g, '#5a3622', 31, 60, 34, 26, 48, 34, 48, 60); poly(g, '#3a2418', 48, 34, 62, 26, 65, 60, 48, 60); poly(g, '#f0653f', 31, 50, 48, 50, 48, 61, 30, 61); poly(g, '#c94a2a', 48, 50, 64, 50, 66, 61, 48, 61); poly(g, '#5a3622', 6, 50, 30, 60, 48, 60, 48, 74, 28, 73); poly(g, '#3a2418', 90, 50, 66, 60, 48, 60, 48, 74, 68, 73); },
-    help: ['The cowboy', 'Three shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose. Dive into someone and you lasso them, then drag them along the floor behind you. Drag them the whole way and you get a shot back.'],
+    help: ['The cowboy', 'Three shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose. Dive into someone and you lasso them, then drag them along the floor behind you. Drag them the whole way and you get a shot back. With the ball, you swing it round on a rope and it floors anyone it touches. Flick to let it fly. That uses a shot too.'],
   },
   luchador: {
     name: 'Luchador', word: 'LUCHA', jingle: [392, 392, 587],
@@ -43,7 +43,7 @@ export const KIT = {
       const f = flap(g, 0.76, -0.42); mesh(cloth(8, 5, (i, j) => { const x = (i / 4 - 1) * (0.4 + j * 0.05); return [x, -j * 0.155, -0.08 - j * 0.045 + x * x * 0.35 + (i % 2) * 0.035 * j / 5]; }, (i, j) => (i < 1 || i > 6 || j > 3 ? 0xffce1f : team), { both: true }).rotateY(0), 0xffffff, 0, 0, 0, f);
     }),
     icon(g) { poly(g, '#ffce1f', 40, 22, 48, 5, 56, 22); poly(g, '#ff2e4d', 48, 16, 24, 28, 21, 58, 36, 82, 48, 86); poly(g, '#c81d3a', 48, 16, 72, 28, 75, 58, 60, 82, 48, 86); for (const s of [-1, 1]) { const x = v => 48 + s * v; poly(g, '#fff4dc', x(3), 47, x(22), 36, x(24), 56, x(7), 60); poly(g, '#16204f', x(8), 47, x(17), 43, x(17), 57, x(8), 58); } },
-    help: ['The luchador', 'Standing, Fire is a parry: get hit during it and they go over your shoulder instead. Bullets bounce off, and you catch a cannon. Jogging, it\'s a lariat that scoops up whoever it hits, or a loose ball. Point the stick and tap Fire again to throw. People fit in the goal, and anyone hit by a thrown person or ball goes down too. Your dive ends in an elbow drop that shakes everyone nearby. If you get grabbed, mash the buttons to wriggle out. A bit slower than everyone else. Three grabs, whether you throw or not. Land a parry and you get one back.'],
+    help: ['The luchador', 'Standing, Fire is a parry: get hit during it and they go over your shoulder instead. Bullets bounce off, and you catch a cannon. Jogging, it\'s a lariat that scoops up whoever it hits, or a loose ball. With the ball, you lift it overhead. Point the stick and tap Fire again to throw. People fit in the goal, and anyone hit by a thrown person or ball goes down too. Your dive ends in an elbow drop that shakes everyone nearby. If you get grabbed, mash the buttons to wriggle out. A bit slower than everyone else. Three grabs, whether you throw or not. Land a parry and you get one back.'],
   },
   magician: {
     name: 'Magician', word: 'TA-DA', jingle: [659, 880, 1175],
@@ -58,7 +58,7 @@ export const KIT = {
     }),
     held: build(g => { mesh(box(0.07, 0.62, 0.07), 0x16204f, 0, -0.24, 0.05, g); mesh(box(0.09, 0.14, 0.09), 0xfff4dc, 0, -0.58, 0.05, g); }),
     icon(g) { poly(g, '#33407e', 27, 66, 24, 18, 46, 12, 46, 66); poly(g, '#16204f', 46, 12, 72, 22, 67, 66, 46, 66); poly(g, '#b06bff', 26, 53, 46, 53, 46, 66, 27, 66); poly(g, '#8a45dc', 46, 53, 68, 53, 67, 66, 46, 66); poly(g, '#33407e', 8, 66, 46, 64, 46, 80, 22, 77); poly(g, '#16204f', 46, 64, 88, 66, 74, 77, 46, 80); },
-    help: ['The magician', 'Rare: only gold bubbles can hold one. Standing, Fire lifts the ball into the air from a distance, even off someone\'s feet. Then flick any way you like and it flies there, flattening whoever it meets. On a keyboard, tap a direction twice. Jogging, you swap places with the nearest opponent in front of you. If they had the ball, you have it now. Dive into someone and you come out behind them, with the ball if they had it. Three tricks, and lifting or swapping uses one up. Steal the ball with a dive and you get one back. No punches, so barely any damage.'],
+    help: ['The magician', 'Rare: only gold bubbles can hold one. Standing, Fire lifts the ball into the air from a distance, even off someone\'s feet. Then flick any way you like and it flies there, flattening whoever it meets. On a keyboard, tap a direction twice. Jogging, you swap places with the nearest opponent in front of you. If they had the ball, you have it now. Dive into someone and you come out behind them, with the ball if they had it. With the ball, it goes under your hat, where nobody can nick it. Flick to fire it out, but get hit and it falls out. Three tricks, and lifting, swapping or the hat uses one up. Steal the ball with a dive and you get one back. No punches, so barely any damage.'],
   },
 };
 // Cards for the reel over your head. Rare ones are gold.
