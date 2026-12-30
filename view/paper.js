@@ -48,7 +48,7 @@ const KINDS = {
   page(w, h, el) {
     const full = el.offsetTop <= 0, tear = off => { let d = `M0 ${h}L0 ${12 + off}`; for (let x = 0; x <= w; x += 7) d += `L${x} ${n1(9 + off + near(3) + Math.sin(x / 41) * 3)}`; return d + `L${w} ${10 + off}L${w} ${h}Z`; };
     let out = full ? `<path d="M0 0H${w}V${h}H0Z" fill="${PAGE}"/>` : `<path d="${tear(0)}" fill="#e2d2ab"/><path d="${tear(5)}" fill="${PAGE}"/>`;
-    if (el.id === 'menu' && !document.body.classList.contains('picking')) { const u = w - 22, t = 31, ring = Array.from({ length: 11 }, (_, i) => [u - 72 + Math.sin(i * 0.66) * 7, t + 2 - Math.cos(i * 0.66) * 7]); out += `<g opacity=".3">${line(rough([[u - 6, t - 6], [u + 6, t + 6]], 0.8) + rough([[u + 6, t - 6], [u - 6, t + 6]], 0.8), 2.6, RED)}${line(rough(ring, 0.6), 2.6, BLUE)}${line(rough([[u - 58, t], [u - 40, t - 5], [u - 18, t - 2]], 0.8) + rough([[u - 26, t - 8], [u - 16, t - 2], [u - 25, t + 5]], 0.8), 2, PEN)}</g>`; }
+    if (el.id === 'menu' && w >= 350 && !document.body.classList.contains('picking')) { const u = w - 22, t = 31, ring = Array.from({ length: 11 }, (_, i) => [u - 72 + Math.sin(i * 0.66) * 7, t + 2 - Math.cos(i * 0.66) * 7]); out += `<g opacity=".3">${line(rough([[u - 6, t - 6], [u + 6, t + 6]], 0.8) + rough([[u + 6, t - 6], [u - 6, t + 6]], 0.8), 2.6, RED)}${line(rough(ring, 0.6), 2.6, BLUE)}${line(rough([[u - 58, t], [u - 40, t - 5], [u - 18, t - 2]], 0.8) + rough([[u - 26, t - 8], [u - 16, t - 2], [u - 25, t + 5]], 0.8), 2, PEN)}</g>`; }
     return out;
   },
 };
