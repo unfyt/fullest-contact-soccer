@@ -40,13 +40,13 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
       if (p.tell <= 0) { p.face = angTo(p, v, g === 'sprint' ? 0.05 : 0); inp.fire = true; p.force = g; p.aimFor = 0.7 + Math.random() * 1.1; }
       return;
     }
-    if (p.comboT > 0 && !p.item && f && !f.inv && distTo(f) < 3.2) {      // landed one: keep swinging, if they're quick enough
+    if (p.comboT > 0 && f && !f.inv && distTo(f) < 3.2) {      // landed one: keep swinging, if they're quick enough
       const q = at(f); to(q.x, q.z, false, 0.2); p.force = 'jog'; inp.fire = p.cdFire <= 0 && Math.random() < 0.16 * skill; return;
     }
     const wind = (v, g) => { p.tell = 0.3 / (0.6 + 0.4 * skill); p.plan = { v, g }; emit('tell', me, { by: p.id }); };
     const tryHit = (v, wait) => {
       const d = distTo(v), dive = p.sprint > 0.6 && d < 4 && d > 2 && Math.abs(wrap(angTo(p, v) - p.face)) < 0.5;
-      if (v.inv > 0 || p.cdFire > 0 || p.slow > 0 || (!dive && d > 2.6)) { p.think = Math.min(p.think, wait * (0.5 + Math.random()) / skill); return; }
+      if (v.inv > 0 || p.cdFire > 0 || p.slow > 0 || (!dive && d > 2.6)) {  p.think = Math.min(p.think, wait * (0.5 + Math.random()) / skill); return; }
       if ((p.think -= STEP) <= 0) { p.think = wait; wind(v, dive ? 'sprint' : 'jog'); }
     };
 

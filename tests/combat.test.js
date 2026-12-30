@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createSim } from '../sim.js';
-import { BALL_DODGE, DAMAGE, DODGE, HP, PICK_TIME, ROUND } from '../sim/rules.js';
-import { ITEMS, draw } from '../sim/items.js';
+import { BALL_DODGE, DODGE, HP, PICK_TIME, ROUND } from '../sim/rules.js';
+import { ITEMS, comboOf, draw } from '../sim/items.js';
 import { TWISTS, TWIST_IDS } from '../sim/twists.js';
 await RAPIER.init();
 
@@ -17,13 +17,13 @@ function duel(gap = 1.6) {
   const run = (ticks, fire = () => false) => { for (let i = 0; i < ticks; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.fire = fire(i); s.step(); seen.push(...s.events.splice(0)); } };
   return { s, me, foe, seen, run };
 }
-const mash = i => i % 8 < 3;
+const mash = i => i % 8 < 3, worth = item => { const C = comboOf(item); return C.hits[0] + C.hits[1] + C.dmg; };      // worth: the health a full combo takes
 
 { // Punch, punch, haymaker
   const { foe, me, seen, run } = duel(); run(60, mash);
   assert.deepEqual(seen.filter(e => e.type === 'stun').map(e => e.n), [0, 1], 'two punches should stagger');
   assert.equal(seen.find(e => e.type === 'hit')?.kind, 'haymaker', 'the third should floor them'); assert.equal(foe.state, 'down');
-  assert(Math.abs(foe.hp - (HP - DAMAGE.punch.reduce((a, b) => a + b))) < 0.01, `a full combo left ${foe.hp}`); assert.equal(me.stats.hits, 3);
+  assert(Math.abs(foe.hp - (HP - worth(null))) < 0.01, `a full combo left ${foe.hp}`); assert.equal(me.stats.hits, 3);
 }
 { // One punch alone doesn't floor anyone, and health comes back
   const { foe, seen, run } = duel(); run(30, i => i < 3); assert(!seen.some(e => e.type === 'hit'), 'one punch should only stagger'); const hurt = foe.hp; assert(hurt < HP);
@@ -89,12 +89,12 @@ const mash = i => i % 8 < 3;
 const as = (item, gap) => { const d = duel(gap); d.me.item = item; d.me.ammo = 5; d.tick = (mine = {}, theirs = {}) => { for (const p of d.s.players) p.input = { x: 0, z: 0 }; d.me.input = { x: 0, z: 0, ...mine }; d.foe.input = { x: 0, z: 0, ...theirs }; d.s.step(); d.seen.push(...d.s.events.splice(0)); }; d.has = type => d.seen.some(e => e.type === type); return d; };
 const run3 = { z: -0.7 }, swing = i => ({ ...run3, fire: i < 3 });
 { // Luchador: lariat, carry, throw. Aimed at a goal, they go in it
-  const { s, me, foe, tick, has, seen } = as('luchador'); me.body.setTranslation({ x: 0, y: 0.9, z: -11 }, true); foe.body.setTranslation({ x: 0, y: 0.9, z: -12.6 }, true); s.owner = foe;
+  const { s, me, foe, tick, has, seen } = as('luchador'); me.body.setTranslation({ x: 0, y: 0.9, z: -11 }, true); foe.body.setTranslation({ x: 0, y: 0.9, z: -14.4 }, true); s.owner = foe;
   for (let i = 0; i < 25 && !has('lift'); i++) tick(swing(i)); assert(has('lift'), 'should pick them up'); assert.equal(foe.state, 'held'); assert.notEqual(s.owner, foe, 'they should lose the ball'); for (let i = 0; i < 15; i++) tick(); assert(foe.body.translation().y > 2, 'overhead');
   for (let i = 0; i < 90; i++) tick({ fire: i < 3 }); assert.equal(seen.find(e => e.type === 'hit')?.kind, 'throw'); assert(has('delivered'), 'thrown at the goal, they should go in'); assert.equal(me.ammo, 4); assert(foe.hp < HP);
 }
 { // Mashing gets you out, and leaves the luchador dizzy
-  const { me, foe, tick, has } = as('luchador'); for (let i = 0; i < 25 && !has('lift'); i++) tick(swing(i)); let n = 0; while (!has('escape') && n < 200) tick({}, { kick: n++ % 6 < 3 }); assert(n < 70, `mashing took ${n} ticks`); assert.equal(me.state, 'stun'); assert.equal(foe.state, 'up'); assert.equal(foe.hp, HP);
+  const { me, foe, tick, has } = as('luchador', 3.4); for (let i = 0; i < 25 && !has('lift'); i++) tick(swing(i)); let n = 0; while (!has('escape') && n < 200) tick({}, { kick: n++ % 6 < 3 }); assert(n < 70, `mashing took ${n} ticks`); assert.equal(me.state, 'stun'); assert.equal(foe.state, 'up'); assert.equal(foe.hp, HP);
 }
 { // Running at nobody costs you
   const { me, tick } = as('luchador', 9); for (let i = 0; i < 30; i++) tick(swing(i)); assert(me.slow > 0.2 && me.wind < 1, 'a missed lariat should cost you'); assert.equal(me.ammo, 5);
@@ -218,13 +218,26 @@ const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.
   const rope = dash('gun'); rope.me.ammo = 1; rope.go(85); assert(rope.has('lasso')); assert.equal(rope.me.ammo, 2, 'a full drag gives a bullet back'); const snap = dash('gun'); snap.me.ammo = 1; snap.go(20); snap.go(50, i => ({ kick: i % 8 < 4 })); assert(snap.has('escape')); assert.equal(snap.me.ammo, 1, 'not if they break free');
   for (const had of [true, false]) { const c = dash('magician'); c.me.ammo = 1; if (had) { c.s.ball.setTranslation({ x: 0, y: 0.42, z: 1.7 }, true); c.s.owner = c.foe; c.foe.face = 0; } c.go(40); assert(c.has('blink')); assert.equal(c.me.ammo, had ? 2 : 1, 'only a blink that steals the ball gives one back'); }
   // A grab costs one even if you never throw, or they get out
-  const free = as('luchador'); for (let i = 0; i < 25 && !free.has('lift'); i++) free.tick(swing(i)); assert.equal(free.me.ammo, 4); for (let n = 0; !free.has('escape') && n < 200; n++) free.tick({}, { kick: n % 6 < 3 }); assert.equal(free.me.ammo, 4);
+  const free = as('luchador', 3.4); for (let i = 0; i < 25 && !free.has('lift'); i++) free.tick(swing(i)); assert.equal(free.me.ammo, 4); for (let n = 0; !free.has('escape') && n < 200; n++) free.tick({}, { kick: n % 6 < 3 }); assert.equal(free.me.ammo, 4);
   const hog = as('luchador', 9); hog.s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); hog.s.owner = hog.me; for (let i = 0; i < 200; i++) hog.tick(i < 3 ? swing(i) : {}); assert(hog.has('heft') && !hog.me.act); assert.equal(hog.me.ammo, 4, 'so does carrying the ball about');
   // The last one lets you finish the move first
-  const last = as('luchador'); last.me.ammo = 1; for (let i = 0; i < 25 && !last.has('lift'); i++) last.tick(swing(i)); for (let i = 0; i < 15; i++) last.tick(); assert(last.me.item === 'luchador' && !last.has('empty'), 'still a luchador while they are overhead'); for (let i = 0; i < 12; i++) last.tick({ fire: i < 3 }); assert(last.seen.some(e => e.kind === 'throw') && last.has('empty') && !last.me.item, 'and nobody after the throw');
+  const last = as('luchador', 3.4); last.me.ammo = 1; for (let i = 0; i < 25 && !last.has('lift'); i++) last.tick(swing(i)); for (let i = 0; i < 15; i++) last.tick(); assert(last.me.item === 'luchador' && !last.has('empty'), 'still a luchador while they are overhead'); for (let i = 0; i < 12; i++) last.tick({ fire: i < 3 }); assert(last.seen.some(e => e.kind === 'throw') && last.has('empty') && !last.me.item, 'and nobody after the throw');
   const hit = as('luchador', 3); hit.me.ammo = 0; hit.s.owner = hit.me; hit.me.state = 'act'; hit.me.act = { kind: 'carry', n: 0, t: 3, dur: 3, hits: new Set() }; hit.foe.face = 0; hit.foe.sprint = 1; for (let i = 0; i < 25; i++) hit.tick({}, { z: 1, fire: i < 3 }); assert(hit.me.state === 'down' && !hit.me.item && !hit.s.items.length, 'floored on the last one, there is nothing left to drop');
   // Every kickoff takes one
   const k = as('magician').s, m = k.players[0]; m.ammo = 2; k.kickoff(); assert.equal(m.ammo, 1); k.kickoff(); assert(!m.item && !m.ammo);
+}
+{ // Everyone's combo is three taps. Jogging within arm's reach starts one, further out it's their usual move, and standing always is
+  const combo = (item, hp = HP) => { const d = as(item, 1.4); d.foe.hp = hp; d.s.ball.setTranslation({ x: 1.5, y: 0.5, z: 1 }, true); for (let i = 0; i < 80; i++) d.tick(i < 40 ? { z: -0.6, fire: i % 9 < 3 && !d.seen.some(e => e.type === 'hit' || e.n === 2) && d.foe.state !== 'held' } : {}); return d; };
+  for (const item of ['gun', 'luchador', 'magician']) {
+    const d = combo(item); assert.deepEqual(d.seen.filter(e => e.type === 'stun').map(e => e.n), item === 'gun' ? [0, 1, 2] : [0, 1], item); assert(Math.abs(d.foe.hp - (HP - worth(item))) < 0.01, `${item} left ${d.foe.hp}`); assert.equal(d.me.ammo, 5, 'a combo is free');
+    if (item !== 'gun') assert.equal(d.seen.find(e => e.type === 'hit')?.kind, comboOf(item).end);
+    const far = as(item, 4.5); far.me.face = Math.PI; assert.notEqual(far.s.label(far.me, 'fire'), comboOf(item).names[0]); const near = as(item, 1.4); near.me.input = { x: 0, z: -0.6 }; assert.equal(near.s.label(near.me, 'fire'), comboOf(item).names[0]); near.me.input = { x: 0, z: 0 }; assert.equal(near.s.label(near.me, 'fire'), ITEMS[item].moves.still);
+  }
+  assert.equal(combo('magician').s.owner?.id, 0, 'ta-da: the ball is at his feet'); assert.equal(combo('gun', 80).seen.find(e => e.type === 'hit')?.kind, 'boot', 'badly hurt, the boot floors them, so it always ends');
+  const near = combo('luchador'), a = near.me.body.translation(), b = near.foe.body.translation(); assert(b.z > a.z && Math.hypot(a.x - b.x, a.z - b.z) < 7, 'a suplex drops them close behind him');
+  // A move that staggers someone close is the first hit of a combo. Across the court it isn't
+  for (const [gap, opens] of [[3.4, true], [9, false]]) { const d = as('gun', gap); for (let i = 0; i < 25; i++) d.tick({ z: -0.5, fire: i < 3 }); assert(d.has('stun')); assert.equal(d.has('opener'), opens); if (opens) { for (let i = 0; i < 20; i++) d.tick({ z: -0.5, fire: i < 3 }); assert(d.seen.some(e => e.type === 'stun' && e.n === 1), 'so the next tap is the second'); } }
+  const c = dash('magician'); c.go(22); assert(c.has('blink') && c.has('opener')); for (let i = 0; i < 20; i++) c.tick({ fire: i < 3 }); assert(c.seen.some(e => e.type === 'stun' && e.n === 1), 'after a blink he turns round for it');
 }
 { // With the ball a dodge takes most of your breath, and without enough you don't get one
   const go = (wind, ball) => { const d = as(null, 9); d.me.wind = wind; if (ball) { d.s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); d.s.owner = d.me; } for (let i = 0; i < 6; i++) d.tick({ z: -0.7, dodge: i > 1 && i < 4, way: 0 }); return d; };
@@ -261,7 +274,7 @@ const curse = (s, id, team) => { s.twists = [{ id, team }]; s.load(JSON.parse(JS
   const a = duel(); curse(a.s, 'goals', 1); assert(a.s.goals[1].w > a.s.goals[0].w, 'only the goal they defend grows'); const x = a.s.goals[0].w / 2 + 1;
   const shot = z => { const { s } = duel(); curse(s, 'goals', 1); for (const p of s.players) p.body.setTranslation({ x: -9, y: 0.9, z: p.id * 2 - 3 }, true); s.ball.setTranslation({ x, y: 1, z: z * 12 }, true); s.ball.setLinvel({ x: 0, y: 1, z: z * 25 }, true); let hit = false; for (let i = 0; i < 40; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; s.step(); hit ||= s.events.splice(0).some(e => e.type === 'goal'); } return hit; };
   assert(shot(-1), 'a wide shot goes in the big one'); assert(!shot(1), 'and not in the normal one');
-  const hurt = team => { const d = duel(); curse(d.s, 'fists', team); d.run(20, i => i < 3); return HP - d.foe.hp; }; assert(hurt(1) > hurt(0) * 1.15); assert.equal(hurt(0), DAMAGE.punch[0]);
+  const hurt = team => { const d = duel(); curse(d.s, 'fists', team); d.run(20, i => i < 3); return HP - d.foe.hp; }; assert(hurt(1) > hurt(0) * 1.15); assert.equal(hurt(0), comboOf(null).hits[0]);
   const slide = team => { const { s, me } = duel(9); curse(s, 'ice', team); const go = z => { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.z = z; s.step(); }; for (let i = 0; i < 60; i++) go(-0.7); const from = me.body.translation().z; for (let i = 0; i < 60; i++) go(0); return from - me.body.translation().z; }; assert(slide(0) > slide(1) * 1.5, 'only the cursed team should slide');
   const air = team => { const { s, foe } = duel(9); curse(s, 'moon', team); foe.body.setLinvel({ x: 0, y: 6, z: 0 }, true); let top = 0; for (let i = 0; i < 50; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; s.step(); top = Math.max(top, foe.body.translation().y); } return top; }; assert(air(1) > air(0) + 0.5, 'only the cursed team should float');
   const g = duel().s; curse(g, 'armed', 0); g.kickoff(); assert.deepEqual(g.players.map(p => p.item), ['gun', 'gun', null, null]);

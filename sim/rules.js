@@ -24,7 +24,8 @@ export const partyOf = n => (n < 20 ? SOLO[n] : DUO[n % 10]);       // 0 up: alo
 // find your teammate, if they're between near and far. firm: from this strength up, the goal wins when both are in line.
 export const KICK = { soft: 11, hard: 27, held: 30, cannon: 36, tap: 0.6, wait: 0.15, full: 0.75, pace: 0.45, snap: 0.3, near: 2, far: 18, firm: 0.5 };
 export const STUCK = 4;                                             // seconds the ball can sit still before it's dropped back in
-export const DAMAGE = { punch: [12, 14, 30], shot: 15, leg: 30, tackle: 45, body: 60, cannon: 60, head: HP, reversal: 45, dodgeball: 35, throw: 40, swap: 5, quake: 10, dragged: 35, bowled: 30 };
+// Combos have their own numbers, in sim/items.js
+export const DAMAGE = { shot: 15, leg: 30, tackle: 45, body: 60, cannon: 60, head: HP, reversal: 45, dodgeball: 35, throw: 40, swap: 5, quake: 10, dragged: 35, bowled: 30 };
 export const CARRY = 1.8, WRIGGLE = 0.2;                              // seconds you can hold someone overhead, and what each of their presses takes off it
 export const HEFT = 3, PARRY = { dur: 0.6, safe: 0.42 };             // seconds you can hold the ball overhead; how long a parry takes, and how much of it works
 export const DRAG_TIME = 0.95, BREAK = 4, QUAKE = 3.4;               // seconds a lasso drags you, presses to break it, and how far an elbow drop shakes
