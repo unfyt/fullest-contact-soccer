@@ -7,15 +7,21 @@ import { SHIRT, canvasTex, cloth, decal, folded, fuse, jointed, mesh, scene, tin
 import { KIT } from './items.js';
 import { burst } from './particles.js';
 
+// Twelve navy panels and twenty cream ones, each a single flat piece of card
 export const ballMesh = (() => {
-  const g = new T.IcosahedronGeometry(BALL_R, 2), p = g.attributes.position, col = [], v = new T.Vector3();
-  const corners = []; { const q = new T.IcosahedronGeometry(1, 0).attributes.position; for (let i = 0; i < q.count; i++) corners.push(new T.Vector3().fromBufferAttribute(q, i)); }
-  for (let i = 0; i < p.count; i += 3) {
-    let dark = false;
-    for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, i + k).normalize(); if (corners.some(c => c.distanceTo(v) < 0.02)) dark = true; }
-    tint.set(dark ? 0x16204f : 0xffffff); for (let k = 0; k < 3; k++) col.push(tint.r, tint.g, tint.b);
-  }
-  g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  const ico = new T.IcosahedronGeometry(1, 0).attributes.position, V = [], F = [], pos = [], col = [], v = new T.Vector3();
+  for (let i = 0; i < ico.count; i++) { v.fromBufferAttribute(ico, i); let k = V.findIndex(q => q.distanceTo(v) < 0.01); if (k < 0) k = V.push(v.clone()) - 1; F.push(k); }
+  const near = (a, b) => V[a].clone().lerp(V[b], 1 / 3), size = BALL_R / near(F[0], F[1]).length();
+  const panel = (ring, tone) => {
+    const mid = ring.reduce((m, q) => m.add(q), new T.Vector3()).divideScalar(ring.length); if (mid.dot(new T.Vector3().crossVectors(ring[1].clone().sub(ring[0]), ring[2].clone().sub(ring[0]))) < 0) ring.reverse();
+    tint.set(tone); ring.forEach((q, i) => { for (const o of [mid, q, ring[(i + 1) % ring.length]]) { pos.push(o.x * size, o.y * size, o.z * size); col.push(tint.r, tint.g, tint.b); } });
+  };
+  for (let i = 0; i < F.length; i += 3) { const [a, b, c] = F.slice(i, i + 3); panel([near(a, b), near(b, a), near(b, c), near(c, b), near(c, a), near(a, c)], 0xfff8e8); }
+  V.forEach((at, a) => {
+    const side = new T.Vector3(at.y, at.z, at.x).cross(at).normalize(), up = at.clone().cross(side), turn = q => Math.atan2(q.dot(side), q.dot(up));
+    panel(V.map((q, b) => b).filter(b => b !== a && V[b].distanceTo(at) < 1.1).map(b => near(a, b)).sort((p, q) => turn(p) - turn(q)), 0x16204f);
+  });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   return mesh(g, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 })();
 

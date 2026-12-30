@@ -203,6 +203,8 @@ export function cloth(cols, rows, at, paint, { closed = false, both = false } = 
   }
   g.dispose(); const f = new T.BufferGeometry(); for (const [k, v] of Object.entries(out)) f.setAttribute(k, new T.Float32BufferAttribute(v, 3)); return f;
 }
+// Hats: a strip of card folded into a tube. rings go from the top down and outwards: [height, radius, sideways, forwards], with a colour for each strip
+export const folds = (rings, tones, { n = 6, both = false, at = p => p } = {}) => cloth(n, rings.length - 1, (i, j) => { const [y, r, x = 0, z = 0] = rings[j], t = (i + 0.5) / n * Math.PI * 2; return at([Math.sin(t) * r + x, y, Math.cos(t) * r + z], i, j); }, (i, j) => tones[j], { closed: true, both });
 // A flat shape laid on a ball-shaped head, so faces sit in the skin instead of standing off it. lift is how far above the
 // skin, for one shape over another. tilt turns it first. The points are measured from `from`, a group's own place on the head.
 export function decal(tone, w, h, x, y, lift, { tilt = 0, r = 0.36, from = [0, 0, 0] } = {}) {
