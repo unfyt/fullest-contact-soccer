@@ -22,7 +22,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `game.js`: starts everything and runs the loop.
 - `view/setup.js`: loads the libraries. Holds shared state: `app` (what's on screen), `fx` (fading effects), `tune` (settings).
 - `view/events.js`: how each sim event looks, sounds and feels. One function per event name.
-- `view/scene.js` court and crowd, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `menus.js` every screen and the lobby, `looks.js` awards and the hats they unlock, `sound.js`, `update.js` getting new versions onto phones.
+- `view/scene.js` court and crowd, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `menus.js` every screen and the lobby, `looks.js` awards and the hats they unlock, `sound.js`, `ease.js` what slow phones give up, `update.js` getting new versions onto phones.
 
 **The rest**
 
@@ -35,7 +35,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 ## Commands
 
 - `npm start`: serve on port 8000
-- `npm test`: bot matches and every move, saving and loading, combat and house rules, then a laggy online match with the host dropping out. About 25 seconds. Run it after any change to the sim or `net.js`.
+- `npm test`: slow phones, bot matches and every move, saving and loading, combat and house rules, then a laggy online match with the host dropping out. About 25 seconds. Run it after any change to the sim or `net.js`.
 - `npm run test:browser`: opens the real page in headless Chrome or Edge and goes through every menu, effect and camera. About 90 seconds, in two halves (`PART=menus` or `PART=play` runs one), and needs the internet. Run it after any change to `game.js`, `view/` or `index.html`. Add a folder name to get screenshots: `npm run test:browser -- <folder>`.
 - `npm run test:stress`: hats, guns, hits, words and every twist at once. Fails if too much is drawn, or if anything is prepared for the first time mid-match. Run it after adding anything you can see.
 - `npm run lint`: missing imports, leftovers, and browser code in the rules.
@@ -92,11 +92,14 @@ The same files, minus `p2p.js` and `config.js`, also run as a Claude artifact. I
 
 ## Keeping it fast on phones
 
-The target is 60 frames a second on an iPhone 11. Tune has a "Show frame rate" switch for checking on a real phone.
+The target is 60 frames a second on an iPhone 11. Tune has a "Show frame rate" switch for checking on a real phone. It keeps the best and the slowest half second, with how long our own code took, so one screenshot tells you whether to look at the code or the drawing.
+
+Reported on an iPhone 14 Pro: 15 to 19 frames a second after goals and in busy moments. Our own code isn't the cause as far as we can measure (no slower at a goal than in calm play, even slowed down six times). Cause not confirmed yet.
 
 - **Few things drawn.** Each mesh is a separate instruction to the graphics chip. Call `fuse(group)` in `view/scene.js` once a group is built, and its meshes become one or two. A normal frame draws about 76 things; it was 179.
 - **Nothing for the first time mid-match.** `warmUp()` in `view/camera.js` draws everything once behind the loading screen. Make models and textures at the start and hide them, or the first use will hitch.
-- **Slow devices** lose extras first (`app.lite`: fewer bits, shadows every other frame, a calmer crowd), then sharpness. See `easeOff` in `view/scene.js`.
+- **Repaint page elements rarely.** The button rings move in 12 steps, because a gradient repainted every frame is slow on phones.
+- **Slow devices** lose extras first (`app.lite`: fewer bits, shadows every other frame, a calmer crowd), then sharpness. See `view/ease.js`, which has no browser code so `tests/ease.test.js` can play any phone at it. Very slow frames count for more, because a goal is over in two seconds. It used to need nearly three seconds of them, and gave up for good on phones capped at 30 frames a second (Low Power Mode).
 - **New versions arrive by themselves.** GitHub Pages lets browsers keep files for ten minutes, so `view/update.js` checks the deploy time when the page opens and when you come back to the front page, and reloads if there's something newer. It re-downloads the files on the preload list. Tune has "Get latest" to force it.
 - **Every file is on the preload list** in `index.html`. The browser test fails if one is missing.
 - The three.js address in the import map appears twice, because the compressed build asks for the uncompressed core.

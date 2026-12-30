@@ -12,7 +12,7 @@ import { readInput, release } from './view/input.js';
 import { updating } from './view/update.js';
 import { checkRematch, onEvent, openMenu } from './view/menus.js';
 
-let last = performance.now(), acc = 0, drawn = 0, bgLast = 0, dressedFor = '';
+let last = performance.now(), acc = 0, codeMs = 0, drawn = 0, bgLast = 0, dressedFor = '';
 
 // Run the sim in fixed steps, however long the frame took
 function advance(dt) {
@@ -29,7 +29,7 @@ function advance(dt) {
 
 function frame(now) {
   requestAnimationFrame(frame);
-  countFrame(now - last); const raw = Math.min(0.1, (now - last) / 1000); last = now;      // real seconds. dt is game seconds: slower in slow motion, 0 when paused
+  countFrame(now - last, codeMs); const raw = Math.min(0.1, (now - last) / 1000); last = now;      // real seconds. dt is game seconds: slower in slow motion, 0 when paused
   if (document.hidden) return;
   if (now - drawn > 250) acc = 0;
   drawn = performance.now(); easeOff(raw);
@@ -43,7 +43,7 @@ function frame(now) {
   updateMarkers(dt); updateParticles(dt, raw);
   fx.hype = Math.max(0, fx.hype - dt * 0.3); if (!calm) cheer(app.time);
   const look = moveCamera(raw); if (app.playing) updateHud(look);
-  draw(raw);
+  draw(raw); codeMs = performance.now() - drawn;
 }
 
 // A host whose tab is covered or in the background still has to run everyone's match, and page timers stop there. Worker timers don't.

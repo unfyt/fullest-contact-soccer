@@ -37,7 +37,7 @@ const compare = (a, b, skip, where) => {
 for (let i = 0; i < 60 * 60 * 5; i++) {
   if (i % 1200 === 600) { const p = live.players[i / 600 % 4 | 0]; p.item = ['gun', 'luchador', 'magician'][i / 1200 % 3 | 0]; p.ammo = 6; live.players[3].limp = 3; }      // make sure the rarer things happen
   if (i % 700 === 0) live.shots.push({ x: 0, y: 1.05, z: 0, dx: 1, dz: 0, life: 0.55, by: live.players[0] });
-  if (i % 1200 > 620 && i % 1200 < 640) for (const p of live.players) p.hold = 0.3;
+  if (i % 1200 > 620 && i % 1200 < 640) for (const p of live.players) { p.hold = 0.3; p.gold = 1; }
   live.step(); live.events.length = 0; if (live.phase === 'over') live.newMatch();
   if (i % 7) continue;
   copy.load(JSON.parse(JSON.stringify(live.save())));

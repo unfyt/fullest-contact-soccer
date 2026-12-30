@@ -1,6 +1,7 @@
 // The renderer, the court and the crowd, plus helpers for building low-poly things.
 import { PITCH } from '../sim.js';
 import { $, T, app, fail, fx, rand } from './setup.js';
+import { createEaser } from './ease.js';
 
 export let renderer;
 try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
@@ -22,7 +23,7 @@ const mats = {}, mat = c => mats[c] ??= new T.MeshLambertMaterial({ color: c, fl
 export const mesh = (geo, c, x = 0, y = 0, z = 0, parent = scene, shadow = true) => {
   const m = new T.Mesh(geo, typeof c === 'number' ? mat(c) : c); m.position.set(x, y, z); m.castShadow = shadow; parent.add(m); return m;
 };
-export // Turn a group's meshes into as few as possible: plain colours become one mesh with the colours painted on, and anything
+// Turn a group's meshes into as few as possible: plain colours become one mesh with the colours painted on, and anything
 // else is joined with whatever shares its material. Each mesh is a separate instruction to the graphics chip, and those are
 // what slow phones down. Call it once the group is built. Child groups are left alone, so joints still move.
 const painted = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
@@ -155,14 +156,9 @@ export function resize() {
 }
 new ResizeObserver(resize).observe(stage); resize();
 
-// A device that can't keep up loses the extras first, then sharpness in steps. If less sharpness didn't help, pixels weren't
-// the problem (or the phone is saving power and only allows 30 frames a second), so it gets that back.
-const SHARP = ratio; let slowFrames = 0, frames = 0, settled = false;
+// A device that can't keep up loses the extras first, then sharpness
+const ease = createEaser(ratio);
 export function easeOff(raw) {
-  if (++frames <= 60 || settled) return;
-  slowFrames = raw > 0.024 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5); if (slowFrames <= 45) return;
-  slowFrames = 0; frames = 0;
-  if (!app.lite) { app.lite = true; return; }
-  if (ratio > 1) ratio = Math.max(1, ratio - 0.35); else { ratio = SHARP; settled = true; }
-  renderer.setPixelRatio(ratio); resize();
+  const r = ease(raw); if (!r) return; app.lite = r.lite;
+  if (r.ratio !== ratio) { ratio = r.ratio; renderer.setPixelRatio(ratio); resize(); }
 }
