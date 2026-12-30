@@ -24,7 +24,7 @@ export const KIT = {
     }),
     belt: build(g => { mesh(cyl(0.33, 0.33, 0.13, 6), 0x3a2418, 0, 0.05, 0, g); mesh(box(0.3, 0.22, 0.08), 0xffce1f, 0, 0.05, 0.3, g); }),
     icon(g) { g.fillStyle = '#ff2e4d'; g.beginPath(); g.ellipse(48, 50, 29, 34, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff4dc'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(48 + s * 13, 44, 11, 9, s * 0.5, 0, 7); g.fill(); } g.fillRect(38, 64, 20, 8); g.fillStyle = INK; for (const s of [-1, 1]) { g.beginPath(); g.arc(48 + s * 12, 45, 4.5, 0, 7); g.fill(); } },
-    help: ['The luchador', 'Standing, Fire grabs whoever is in front of you. Carry them, point the stick, and tap Fire again to throw. They fit in the goal. If you get grabbed, mash the buttons to wriggle out. Jogging, it\'s a clothesline that flattens everyone it touches. A bit slower than everyone else.'],
+    help: ['The luchador', 'Standing, Fire is a parry: get hit during it and they go over your shoulder instead. Bullets bounce off, and you catch a cannon. Jogging, it\'s a lariat that scoops up whoever it hits, or a loose ball. Point the stick and tap Fire again to throw. People fit in the goal, and a thrown ball flattens whoever it meets. If you get grabbed, mash the buttons to wriggle out. A bit slower than everyone else.'],
   },
   magician: {
     name: 'Magician', word: 'TA-DA', jingle: [659, 880, 1175],

@@ -15,7 +15,7 @@ Question mark crates drop onto the court and turn you into a character, which ch
 
 | | Standing | Jogging |
 |---|---|---|
-| **Luchador** | Grab someone, then throw them | Clothesline |
+| **Luchador** | Parry: slam whoever hits you | Lariat: scoop up a person or the ball, then throw |
 | **Magician** | Swap places, and take the ball | Vanish, leaving a double |
 | **Cowboy** (rare) | Hold to aim | Hip shot |
 

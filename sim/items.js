@@ -6,7 +6,7 @@
 //   3. Its look, sound, icon and help text in view/items.js.
 export const ITEMS = {
   gun: { ammo: 6, rare: true, ranged: true, far: true, moves: { still: 'Hold to aim', jog: 'Hip shot' } },
-  luchador: { ammo: 6, pace: 0.9, moves: { still: 'Grab', jog: 'Clothesline' } },
+  luchador: { ammo: 6, pace: 0.9, moves: { still: 'Parry', jog: 'Lariat' } },
   magician: { ammo: 5, far: true, moves: { still: 'Swap', jog: 'Vanish' } },
 };
 export const ITEM_IDS = Object.keys(ITEMS);

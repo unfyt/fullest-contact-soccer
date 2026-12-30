@@ -87,17 +87,39 @@ const mash = i => i % 8 < 3;
 }
 // ---------- Characters ----------
 const as = (item, gap) => { const d = duel(gap); d.me.item = item; d.me.ammo = 5; d.tick = (mine = {}, theirs = {}) => { for (const p of d.s.players) p.input = { x: 0, z: 0 }; d.me.input = { x: 0, z: 0, ...mine }; d.foe.input = { x: 0, z: 0, ...theirs }; d.s.step(); d.seen.push(...d.s.events.splice(0)); }; d.has = type => d.seen.some(e => e.type === type); return d; };
-{ // Luchador: grab, carry, throw. Aimed at a goal, they go in it
+const run3 = { z: -0.7 }, swing = i => ({ ...run3, fire: i < 3 });
+{ // Luchador: lariat, carry, throw. Aimed at a goal, they go in it
   const { s, me, foe, tick, has, seen } = as('luchador'); me.body.setTranslation({ x: 0, y: 0.9, z: -11 }, true); foe.body.setTranslation({ x: 0, y: 0.9, z: -12.6 }, true); s.owner = foe;
-  for (let i = 0; i < 20 && !has('lift'); i++) tick({ fire: i < 3 }); assert(has('lift'), 'should pick them up'); assert.equal(foe.state, 'held'); assert.notEqual(s.owner, foe, 'they should lose the ball'); for (let i = 0; i < 15; i++) tick(); assert(foe.body.translation().y > 2, 'overhead');
+  for (let i = 0; i < 25 && !has('lift'); i++) tick(swing(i)); assert(has('lift'), 'should pick them up'); assert.equal(foe.state, 'held'); assert.notEqual(s.owner, foe, 'they should lose the ball'); for (let i = 0; i < 15; i++) tick(); assert(foe.body.translation().y > 2, 'overhead');
   for (let i = 0; i < 90; i++) tick({ fire: i < 3 }); assert.equal(seen.find(e => e.type === 'hit')?.kind, 'throw'); assert(has('delivered'), 'thrown at the goal, they should go in'); assert.equal(me.ammo, 4); assert(foe.hp < HP);
 }
 { // Mashing gets you out, and leaves the luchador dizzy
-  const { me, foe, tick, has } = as('luchador'); for (let i = 0; i < 20 && !has('lift'); i++) tick({ fire: i < 3 }); let n = 0; while (!has('escape') && n < 200) tick({}, { kick: n++ % 6 < 3 }); assert(n < 70, `mashing took ${n} ticks`); assert.equal(me.state, 'stun'); assert.equal(foe.state, 'up'); assert.equal(foe.hp, HP);
+  const { me, foe, tick, has } = as('luchador'); for (let i = 0; i < 25 && !has('lift'); i++) tick(swing(i)); let n = 0; while (!has('escape') && n < 200) tick({}, { kick: n++ % 6 < 3 }); assert(n < 70, `mashing took ${n} ticks`); assert.equal(me.state, 'stun'); assert.equal(foe.state, 'up'); assert.equal(foe.hp, HP);
 }
-{ // Reaching for nobody leaves you open. A clothesline floors them.
-  const a = as('luchador', 6); for (let i = 0; i < 25; i++) a.tick({ fire: i < 3 }); assert(a.me.slow > 0.4 && a.me.wind < 1, 'a missed grab should cost you'); assert.equal(a.me.ammo, 5);
-  const b = as('luchador', 3); for (let i = 0; i < 40; i++) b.tick({ z: -0.7, fire: i < 3 }); assert.equal(b.seen.find(e => e.type === 'hit')?.kind, 'clothesline'); assert.equal(b.foe.state, 'down');
+{ // Running at nobody costs you
+  const { me, tick } = as('luchador', 9); for (let i = 0; i < 30; i++) tick(swing(i)); assert(me.slow > 0.2 && me.wind < 1, 'a missed lariat should cost you'); assert.equal(me.ammo, 5);
+}
+{ // Parry: a punch, a tackle and another lariat all end with the attacker on the floor and the luchador untouched
+  for (const [name, gap, item, theirs] of [['punch', 1.6, null, i => ({ fire: i >= 4 && i < 7 })], ['tackle', 3.5, null, i => ({ z: 1, fire: i >= 2 && i < 5 })], ['lariat', 3, 'luchador', i => ({ z: 0.7, fire: i >= 2 && i < 5 })]]) {
+    const { me, foe, tick, has, seen } = as('luchador', gap); foe.face = 0; foe.item = item; foe.ammo = 5; if (name === 'tackle') foe.sprint = 1;
+    for (let i = 0; i < 70; i++) tick({ fire: i < 3 }, theirs(i)); assert(has('reverse'), `should reverse a ${name}`); const hit = seen.find(e => e.type === 'hit'); assert.equal(hit?.kind, 'reversal'); assert.equal(hit.victim, 2); assert.equal(foe.state, 'down', name); assert.equal(me.hp, HP, name); assert.equal(me.state, 'up'); assert(foe.hp < HP); assert(foe.body.translation().z > me.body.translation().z, 'they should land behind');
+  }
+  const late = as('luchador'); late.foe.face = 0; for (let i = 0; i < 60; i++) late.tick({ fire: i < 3 }, { fire: i > 32 && i < 36 }); assert(!late.has('reverse') && late.has('stun'), 'too early, and you should still get hit'); const idle = as('luchador', 9); for (let i = 0; i < 45; i++) idle.tick({ fire: i < 3 }); assert(idle.me.wind < 1 && idle.me.slow > 0 && idle.me.ammo === 5, 'a parry nobody swings at is a miss');
+}
+{ // Bullets bounce off a parry, even at the head, and a cannonball gets caught
+  const a = as('luchador', 6); a.foe.item = 'gun'; a.foe.ammo = 6; a.foe.face = 0; for (let i = 0; i < 40; i++) a.tick({ fire: i >= 5 && i < 8 }, { z: 0.4, fire: i < 3 }); assert(a.has('shot') && a.has('block') && !a.has('stun'), 'a bullet should bounce off'); assert.equal(a.me.hp, HP);
+  const b = as('luchador', 9); b.s.ball.setTranslation({ x: 0, y: 1, z: 0 }, true); b.s.ball.setLinvel({ x: 0, y: 2, z: 30 }, true); b.s.hot = { by: b.foe, t: 1.6, age: 1, hit: new Set(), toss: false }; for (let i = 0; i < 20; i++) b.tick({ fire: i < 3 }); assert(b.has('heft'), 'should catch it'); assert.equal(b.s.owner, b.me); assert(b.s.ball.translation().y > 2); assert.equal(b.me.hp, HP);
+}
+{ // The ball: hoist your own or scoop up a loose one, then throw it at a goal or at someone's head
+  for (const own of [true, false]) {
+    const { s, me, foe, tick, has } = as('luchador'); foe.body.setTranslation({ x: 9, y: 0.9, z: 10 }, true); me.body.setTranslation({ x: 0, y: 0.9, z: -8 }, true); s.ball.setTranslation({ x: 0, y: 0.42, z: own ? -8.9 : -11 }, true); if (own) s.owner = me; else me.noGrab = 0;
+    for (let i = 0; i < 25 && !has('heft'); i++) tick(swing(i)); assert(has('heft'), 'should pick up the ball'); for (let i = 0; i < 12; i++) tick(); assert(s.ball.translation().y > 2 && s.owner === me, 'overhead'); for (let i = 0; i < 60 && !has('goal'); i++) tick({ fire: i < 3 }); assert(has('goal'), 'thrown at the goal, it should go in');
+  }
+  const { s, me, foe, tick, has, seen } = as('luchador', 7); s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); s.owner = me; me.face = Math.PI; me.body.setTranslation({ x: 0, y: 0.9, z: 4 }, true);
+  for (let i = 0; i < 60; i++) tick({ z: i < 3 ? -0.7 : 0, fire: i < 3 || (i > 20 && i < 24) }); assert(has('heft')); assert.equal(seen.find(e => e.type === 'hit')?.kind, 'dodgeball'); assert.equal(foe.state, 'down');
+}
+{ // Knock a luchador over and the ball comes loose
+  const { s, me, foe, tick, has } = as('luchador', 3); s.owner = me; me.state = 'act'; me.act = { kind: 'carry', n: 0, t: 3, dur: 3, hits: new Set() }; foe.face = 0; foe.sprint = 1; for (let i = 0; i < 25; i++) tick({}, { z: 1, fire: i < 3 }); assert.equal(me.state, 'down'); assert.notEqual(s.owner, me); assert(!has('goal'));
 }
 { // Magician: swap places, and take the ball with you. Dodging it at the right moment works
   for (const dodge of [false, true]) {

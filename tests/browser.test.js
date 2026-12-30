@@ -1,10 +1,20 @@
 // Goes through the real page: every menu, every effect, aiming, both cameras, touch controls and an online lobby.
 // Fails on any page error. Usage: node tests/browser.test.js [folder for screenshots]
+// It runs in two halves, one after the other: two at once starve each other, because they draw in software.
+// To run just one: PART=menus or PART=play.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { openPage, wait } from './page.js';
 
+const PART = process.env.PART;
+if (!PART) {
+  for (const part of ['menus', 'play']) if (spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, PART: part } }).status) process.exit(1);
+  process.exit(0);
+}
 const { url, cdp, run, until, click, shot, key, phone, ready, problems, close } = await openPage(process.argv[2]);
 try {
+  if (PART === 'menus') {
   // Every file the page loads should be fetched up front
   const missing = await (async () => { await cdp('Page.navigate', { url }); await ready(); return run(`const pre = new Set([...document.querySelectorAll('link[rel=modulepreload], link[rel=preload]')].map(l => l.href)); return performance.getEntriesByType('resource').map(r => r.name).filter(n => /\\.(js|wasm)$/.test(n) && !pre.has(n))`); })();
   assert.deepEqual(missing, [], 'add these to the preload list in index.html');
@@ -22,9 +32,9 @@ try {
   await key('keyup', 'KeyK'); await until(`__game.sim.players[0].state !== 'aim'`, 'the shot');
 
   // Every effect the sim can ask for, from both cameras
-  const EVENTS = [...['haymaker', 'ko', 'trip', 'tackle', 'cannon', 'head', 'body', 'leg', 'throw', 'clothesline', 'goal'].map(kind => ({ type: 'hit', kind, victim: 2, by: 0, dx: 0, dz: -1, power: 9 })), ...['pass', 'shot', 'strike', 'cannon', 'header'].map(kind => ({ type: 'kick', kind, by: 0, c: 0.6, dx: 0, dz: -1 })),
+  const EVENTS = [...['haymaker', 'ko', 'trip', 'tackle', 'cannon', 'head', 'body', 'leg', 'throw', 'reversal', 'dodgeball', 'goal'].map(kind => ({ type: 'hit', kind, victim: 2, by: 0, dx: 0, dz: -1, power: 9 })), ...['pass', 'shot', 'strike', 'cannon', 'header', 'throw'].map(kind => ({ type: 'kick', kind, by: 0, c: 0.6, dx: 0, dz: -1 })),
     ...['call', 'item', 'empty', 'windup', 'lunge', 'dive', 'flop', 'sprint', 'skid', 'step', 'roll', 'ole', 'puffed', 'dropball', 'aim', 'ping', 'spark', 'whistle', 'up', 'tell', 'touch', 'drop'].map(type => ({ type, by: 0 })),
-    ...['gun', 'luchador', 'magician'].map(item => ({ type: 'pickup', by: 0, item })), ...['grab', 'lift', 'escape', 'clothesline', 'delivered', 'cast', 'fizzle', 'vanish', 'fooled'].map(type => ({ type, by: 0, victim: 2 })), { type: 'swap', by: 0, victim: 2, tx: 3, tz: 3 }, ...[true, false].map(gold => ({ type: 'crate', by: 0, gold })), { type: 'shot', by: 0, dx: 0, dz: -1 }, ...['miss', 'head'].map(zone => ({ type: 'aimshot', by: 0, zone, dx: 0, dz: -1, tx: 1, ty: 1, tz: 2 })), ...[-1, 0, 1].map(n => ({ type: 'stun', victim: 0, by: 2, dx: 0, dz: 1, n })), { type: 'round', team: 1 }, { type: 'twist', id: 'ice' }, { type: 'goal', team: 0, by: 0 }, { type: 'goal', team: 1, by: 0, own: true }];
+    ...['gun', 'luchador', 'magician'].map(item => ({ type: 'pickup', by: 0, item })), ...['parry', 'reverse', 'block', 'heft', 'lift', 'escape', 'lariat', 'delivered', 'cast', 'fizzle', 'vanish', 'fooled'].map(type => ({ type, by: 0, victim: 2 })), { type: 'swap', by: 0, victim: 2, tx: 3, tz: 3 }, ...[true, false].map(gold => ({ type: 'crate', by: 0, gold })), { type: 'shot', by: 0, dx: 0, dz: -1 }, ...['miss', 'head'].map(zone => ({ type: 'aimshot', by: 0, zone, dx: 0, dz: -1, tx: 1, ty: 1, tz: 2 })), ...[-1, 0, 1].map(n => ({ type: 'stun', victim: 0, by: 2, dx: 0, dz: 1, n })), { type: 'round', team: 1 }, { type: 'twist', id: 'ice' }, { type: 'goal', team: 0, by: 0 }, { type: 'goal', team: 1, by: 0, own: true }];
   for (const view of ['top', 'side']) {
     for (const e of EVENTS) await run(`__game.sim.events.push(${JSON.stringify({ x: 1, y: 1, z: 2, ...e })}); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
     await wait(250); await shot(view); await run(`document.querySelector('#view').click()`);
@@ -33,6 +43,12 @@ try {
   assert(await run(`return document.querySelector('#home .awards .new')?.textContent.includes('Bandages')`), 'an award should unlock a look'); await shot('awards'); await phone(true); await wait(300); await shot('awards-phone'); await phone(false);
   await click('#looksBtn'); await run(`[...document.querySelectorAll('#lookList button')].find(b => b.textContent.includes('Crown')).click()`); await shot('looks'); await click('#looks .shut');
 
+  // Editing your saved looks gets you caught
+  await run(`const k = 'fcs-looks', s = JSON.parse(localStorage.getItem(k)); s.won.push('halo'); localStorage.setItem(k, JSON.stringify(s))`);
+  await cdp('Page.navigate', { url: url + '?edited' }); await until(`location.search === '?edited' && window.__game`, 'the page to reload'); await ready(); assert(await run(`return document.querySelector('#toast').textContent.includes('hackerman')`), 'editing should be noticed'); await wait(400); await shot('hackerman');
+  await cdp('Page.navigate', { url: url + '?again' }); await until(`location.search === '?again' && window.__game`, 'the page to reload'); await ready(); assert(!(await run(`return document.querySelector('#toast').textContent.includes('hackerman')`)), 'but only once');
+  } else {
+  await cdp('Page.navigate', { url }); await ready(); await wait(300);
   // Every character from the Tune sheet, then the crates and the reel
   await click('#practice'); await until(`__game.sim.phase === 'play'`, 'practice');
   for (const [i, name] of ['Cowboy', 'Luchador', 'Magician'].entries()) { await run(`document.querySelector('#cast').click()`); assert.equal(await run(`return document.querySelector('#cast').textContent`), name); await until(`__game.sim.players[0].item === ${JSON.stringify(['gun', 'luchador', 'magician'][i])}`, name); await wait(150); await shot('as-' + name.toLowerCase()); }
@@ -41,6 +57,7 @@ try {
   await run(`${still} s.items = ['box', 'gold', 'luchador'].map((kind, i) => ({ id: 90 + i, kind, x: i * 2.5 - 2.5, z: 2.5, ammo: 5, t: 1, sx: 0, sy: 1, sz: 0 }));`); await wait(200); await shot('crates');
   await run(`const s = __game.sim; s.items = []; s.players.forEach((p, i) => { p.item = null; p.gold = 1; p.prize = i % 3; p.roll = 1.5 - i * 0.35; })`); await wait(250); await shot('reel'); await until(`__game.sim.players.every(p => p.item)`, 'the reels to land');
   await run(`${still} const [a, , b] = s.players; a.item = 'luchador'; a.ammo = 5; a.state = 'act'; a.act = { kind: 'carry', n: 0, t: 2.8, dur: 2.8, hits: new Set([b]) }; b.state = 'held'; b.item = null; s.players[1].item = 'magician'; s.decoys = [{ x: 3, z: 2, dx: 0.7, dz: -0.7, t: 3, by: s.players[1] }]`); await wait(1000); await shot('carry');
+  await run(`${still} const [a, , b] = s.players; a.item = 'luchador'; a.state = 'act'; a.act = { kind: 'carry', n: 0, t: 2.8, dur: 3, hits: new Set() }; s.owner = a; s.decoys = []; b.item = 'luchador'; b.state = 'act'; b.act = { kind: 'parry', n: 0, t: 0.6, dur: 0.6, hits: new Set() }`); await wait(300); await shot('heft');
   await run(`__game.sim.tune.freeze = 0`); await click('#tuneBtn'); await click('#quit');
 
   // A real match against bots, drawn for a few seconds
@@ -83,17 +100,13 @@ try {
   await click('#choices button:nth-child(2)'); await until(`__game.sim.twists.length === 1 && document.querySelector('#rules').children.length === 1`, 'the twist to stick');
   await run(`const s = __game.sim; s.twists = ['ice', 'ball', 'moon', 'fists', 'armed', 'goals']; s.load(s.save()); s.players[2].hp = 40; s.players[0].hp = 70`); await wait(2200); await shot('twists'); await run(`const { dress } = await import('/view/looks.js'), { chars } = await import('/view/characters.js'); ['bandage', 'cone', 'hackerman', 'halo'].forEach((id, i) => { dress(chars[i], id); }); const s = __game.sim; s.twists = []; s.load(s.save()); s.newMatch(); s.players.forEach((p, i) => { p.human = true; p.item = null; p.face = 0; p.body.setTranslation({ x: i * 1.7 - 2.5, y: 0.9, z: 5 }, true); }); s.remote = true; s.phase = 'goal'`); await wait(300); await shot('hats'); await click('#quit');
 
-  // Editing your saved looks gets you caught
-  await run(`const k = 'fcs-looks', s = JSON.parse(localStorage.getItem(k)); s.won.push('halo'); localStorage.setItem(k, JSON.stringify(s))`);
-  await cdp('Page.navigate', { url: url + '?edited' }); await until(`location.search === '?edited' && window.__game`, 'the page to reload'); await ready(); assert(await run(`return document.querySelector('#toast').textContent.includes('hackerman')`), 'editing should be noticed'); await wait(400); await shot('hackerman');
-  await cdp('Page.navigate', { url: url + '?again' }); await until(`location.search === '?again' && window.__game`, 'the page to reload'); await ready(); assert(!(await run(`return document.querySelector('#toast').textContent.includes('hackerman')`)), 'but only once');
-
   // Hosting an online match, over a pretend room with nobody else in it
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.claude={use:async()=>({join:async()=>({peers:()=>[{peer:'a',sameTab:true,presence:{}}],onPeers(){},presence:async()=>{},connected:()=>true,leave:async()=>{}})})}` });
   await cdp('Page.navigate', { url: url + '?online' }); await until(`location.search === '?online' && window.__game`, 'the page to reload'); await ready(); await click('#friends'); await click('#make'); await until(`!document.querySelector('#lobby').hidden`, 'the lobby');
   assert(await run(`return document.querySelector('#seats').textContent.includes('(you)')`), 'you should have a seat'); await shot('lobby');
   await click('#startNet'); await until(`__game.net.st === 'play' && __game.sim.phase === 'play'`, 'the online kickoff'); await wait(500); await shot('online');
   await click('#quit'); assert(await run(`return !__game.net && !document.querySelector('#home').hidden`), 'leaving should go home');
+  }
   assert.deepEqual(problems, [], 'the page should not report any errors');
-  console.log('browser ok: menus, effects, aiming, both cameras, a match and an online lobby');
+  console.log('browser ok: ' + (PART === 'menus' ? 'menus, effects, aiming, both cameras and looks' : 'characters, crates, a match, touch controls, twists and an online lobby'));
 } finally { await close(); }

@@ -39,7 +39,7 @@ for (let i = 0; i < 60 * 60 * MINUTES; i++) {
 }
 assert(goals[0] + goals[1] > MINUTES, 'bots should score more than once a minute');
 assert(longestIdle < 60 * 10, 'the ball should not get stuck');
-for (const k of ['crate', 'pickup', 'lift', 'clothesline', 'swap', 'vanish', 'escape']) assert(counts[k] > 0, `bots never did this: ${k}`);
+for (const k of ['crate', 'pickup', 'lift', 'lariat', 'heft', 'parry', 'reverse', 'swap', 'vanish', 'escape']) assert(counts[k] > 0, `bots never did this: ${k}`);
 assert(mostLoot <= MAX_LOOT, `${mostLoot} crates and characters in play at once`);
 assert(biggestSave < 2000, 'a save has to stay small, because it is sent about 28 times a second');
 console.log(`sim ok: ${MINUTES} min, goals ${goals.join('-')}, longest still ball ${(longestIdle / 60).toFixed(1)}s, biggest save ${biggestSave} bytes`);

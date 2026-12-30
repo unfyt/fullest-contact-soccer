@@ -14,6 +14,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
     if (p.recv && (p.recv.t -= STEP) <= 0) p.recv = null;
     if (p.state === 'aim') { inp.fire = p.aim.t < p.aimFor; return; }
     if (p.state === 'held') { inp.kick = Math.random() < 0.12 * skill; return; }      // wriggle
+    if (p.act?.kind === 'carry' && !p.act.hits.size) { const gz = a * l / 2, d = Math.hypot(me.x, gz - me.z); inp.x = -me.x / d * JOG; inp.z = (gz - me.z) / d * JOG; inp.fire = d < 15 && Math.abs(wrap(p.face - Math.atan2(inp.x, inp.z))) < 0.2 && Math.random() < 0.04; return; }      // the ball: at the goal
     if (p.act?.kind === 'carry') {                     // into the nearest goal if it's close, otherwise anywhere but here
       const gz = Math.sign(me.z || 1) * l / 2, d = Math.hypot(me.x, gz - me.z); inp.x = -me.x / d * JOG; inp.z = (gz - me.z) / d * JOG; inp.fire = p.act.t < 1.4 && Math.abs(wrap(p.face - Math.atan2(inp.x, inp.z))) < 0.2 && Math.random() < 0.03; return;      // not on a timer, so mashing really can beat them to it
     }
@@ -24,7 +25,8 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
     const foes = players.filter(v => v.team !== p.team && v.state !== 'down' && !(v.hide > 0)).sort((u, v) => distTo(u) - distTo(v)), f = foes[0];
 
     // See it coming, sometimes: slip sideways out of a tackle or a punch
-    const trouble = foes.find(v => v.act && ['dive', 'clothesline', 'punch', 'grab'].includes(v.act.kind) && distTo(v) < (v.act.kind === 'dive' || v.act.kind === 'clothesline' ? 5 : 2.5) && Math.abs(wrap(angTo(v, p) - v.face)) < 0.5);
+    const trouble = foes.find(v => v.act && ['dive', 'lariat', 'punch'].includes(v.act.kind) && distTo(v) < (v.act.kind === 'dive' || v.act.kind === 'lariat' ? 5 : 2.5) && Math.abs(wrap(angTo(v, p) - v.face)) < 0.5);
+    if (trouble && p.item === 'luchador' && p.cdFire <= 0 && Math.random() < 0.06 * skill) { p.force = 'still'; inp.fire = true; return; }
     if (trouble && p.cdDodge <= 0 && !p.spent && Math.random() < 0.035 * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); inp.way = wrap(a2); inp.dodge = true; return; }
 
     // A magician's double looks like the real thing
@@ -46,13 +48,14 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
       if (sim.practice || v.hide > 0) return;           // leave the targets standing, and don't swing at what you can't see
       const d = distTo(v), dive = p.sprint > 0.6 && d < 4 && d > 2 && Math.abs(wrap(angTo(p, v) - p.face)) < 0.5;
       if (v.inv > 0 || p.cdFire > 0 || p.slow > 0 || (!dive && d > 2.6)) { p.think = Math.min(p.think, wait * (0.5 + Math.random()) / skill); return; }
-      if ((p.think -= STEP) <= 0) { p.think = wait; wind(v, dive ? 'sprint' : p.item === 'magician' || (p.item === 'luchador' && Math.random() < 0.5) ? 'still' : 'jog'); }
+      if ((p.think -= STEP) <= 0) { p.think = wait; wind(v, dive ? 'sprint' : p.item === 'magician' ? 'still' : 'jog'); }
     };
 
     if (own === p) {
       const gz = a * l / 2, d = Math.hypot(me.x, gz - me.z), ahead = (at(mate).z - me.z) * a, near = f ? distTo(f) : 99, open = !f || near > 3.5 || (at(f).z - me.z) * a < 0;
       if (p.call > 0 && mate.state !== 'down') { p.call = 0; pass(p); return; }
       if (p.item === 'magician' && near < 4 && p.cdFire <= 0 && Math.random() < 0.03) { inp.fire = true; p.force = 'jog'; }
+      if (p.item === 'luchador' && d < 16 && p.cdFire <= 0 && Math.random() < 0.015) { inp.fire = true; p.force = 'jog'; }
       to(clamp(me.x, -2, 2), gz, open);
       if (!open) {
         if (mate.state === 'up' && distTo(mate) > 4 && distTo(mate) < 17 && ahead > -6 && Math.random() < 0.03) { pass(p); return; }
