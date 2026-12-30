@@ -2,8 +2,9 @@
 // Only the host runs this, so Math.random() is fine here. Anything a bot remembers between ticks is lost if the host changes.
 import { JOG, KICK, LEVITATE, PITCH, STEP, clamp, wrap } from './rules.js';
 import { ITEMS } from './items.js';
+import { PRANK } from './crowd.js';
 
-export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh }) {
+export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh, peelNear }) {
   const { players, ball, tune } = sim, { w, l } = PITCH;
 
   function think(p) {
@@ -90,5 +91,12 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
     if (f && dMe < 3) tryHit(f, 1.2);
   }
 
-  return think;
+  // One of the two bots on a team watches where it's going: round the banana peel, or through it with a fist. The other one doesn't
+  function watchStep(p) {
+    const P = sim.prank, inp = p.input, m = Math.hypot(inp.x, inp.z); if (!P || P.kind > 1 || P.t < PRANK.fly || p.state !== 'up' || m < 0.3 || (P.sz * 10 + p.id & 1)) return;
+    if (P.kind === 0 && sim.owner !== p && p.cdFire <= 0 && peelNear(p) && Math.random() < 0.1) { inp.fire = true; p.force = 'jog'; return; }
+    const me = at(p), dx = P.x - me.x, dz = P.z - me.z, ux = inp.x / m, uz = inp.z / m, ahead = dx * ux + dz * uz, off = dx * uz - dz * ux, wide = PRANK.reach[P.kind] + 0.6; if (ahead < 0 || ahead > 4 || Math.abs(off) > wide) return;
+    const s = off > 0 ? -1 : 1, x = ux + uz * s, z = uz - ux * s, k = m / Math.hypot(x, z); inp.x = x * k; inp.z = z * k;
+  }
+  return p => { think(p); if (!tune.freeze && !sim.practice) watchStep(p); };
 }

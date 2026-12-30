@@ -46,7 +46,7 @@ export function createLesson(sim) {
     reached() { const q = me.body.translation(); return Math.hypot(q.x - run.spot.x, q.z - run.spot.z) < 1.4; },
   };
   function begin() {                                   // everyone out of the way, then this step's setup
-    sim.kickoff(); sim.phase = 'play'; sim.items = []; sim.itemT = 1e6; run.spot = null; for (const p of sim.players) { p.hp = HP; p.tell = 0; }
+    sim.kickoff(); sim.phase = 'play'; sim.items = []; sim.itemT = sim.prankT = 1e6; sim.prank = null; run.spot = null; for (const p of sim.players) { p.hp = HP; p.tell = 0; }
     s.put(mate, -9, 14, UP); s.put(foe, 9, 14, UP); s.put(other, 9, -14, 0); s.ball(9, 11); run.eye = '';
     const step = steps[run.step], act = step.foe?.(); step.set(s); sim.script = act ? (p, inp) => { if (p === foe) act(s, p, inp); } : null;
   }

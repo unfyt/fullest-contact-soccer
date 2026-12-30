@@ -13,7 +13,8 @@ import { buzz, hiss, tone } from './sound.js';
 
 const shake = k => { fx.shake = Math.max(fx.shake, k); };
 const thump = k => { tone(150, 30, 0.35, 0.8 * k); tone(75, 28, 0.45, 0.6 * k); hiss(1500, 0.07, 0.7 * k); hiss(420, 0.28, 0.45 * k); };
-const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, haymaker: 0.8, boot: 0.85, suplex: 0.9, tada: 0.55, throw: 1, reversal: 1, bowled: 0.9, dragged: 0.6, dodgeball: 0.85, leg: 0.6, goal: 0.4, slap: 0.4, trip: 0.2 };      // how hard each kind of hit lands
+const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, haymaker: 0.8, boot: 0.85, suplex: 0.9, tada: 0.55, throw: 1, reversal: 1, bowled: 0.9, dragged: 0.6, dodgeball: 0.85, leg: 0.6, goal: 0.4, slap: 0.4, trip: 0.2, slip: 0.45, wet: 0.4 };      // how hard each kind of hit lands
+const bark = v => [0, 0.16].forEach(t => { tone(420, 180, 0.09, v, 'sawtooth', t); });
 let wordNo = 0;
 const TUNES = { fish: [330, 311, 294, 277], slide: [523, 659, 784, 1047], spin: [440, 554, 440, 659], robot: [262, 262, 392, 262], bump: [392, 523, 392, 659], row: [294, 392, 294, 392], five: [392, 494, 587, 784] };
 
@@ -24,6 +25,7 @@ const ON = {
     burst(e.x, 0.9, e.z, 8 + h * 18 | 0, [0xfff4dc, 0xffce1f, 0xf7a184], 4 + h * 6, 0.16 + h * 0.12); wave(e.x, e.z, 2 + h * 3.5);
     say(special[e.kind] || words[wordNo++ % words.length], e.x, e.z);
     if (me && e.by === app.meId && (['haymaker', 'boot', 'suplex', 'tada'].includes(e.kind) || (e.kind === 'ko' && counting()))) tally(3, e.x, e.z);
+    if (near && ['slip', 'wet'].includes(e.kind)) tone(320, 1500, 0.28, me ? 0.25 : 0.1, 'triangle');      // up goes the whistle
     if (near) thump((me ? 1 : 0.35) * (0.5 + h * 0.5));
     if (near && h > 0.5) judge(); if (e.kind === 'head' || e.kind === 'ko') knockHat(chars[e.victim], e.dx, e.dz);
     if (!me) return;
@@ -39,6 +41,11 @@ const ON = {
     if (me && punch1 && e.by === app.meId) tally(e.n + 1, e.x, e.z);
     if (me) { shake(punch1 ? 0.3 + e.n * 0.1 : 0.45); punch(e.dx, e.dz, 0.45); buzz(e.victim === app.meId ? 40 : 15); }
   },
+
+  // The crowd
+  prank(e, me, near) { if (e.kind === 2) { say(special.woof, e.x * 0.8, e.z); if (near) bark(0.3); } else if (near) hiss(700, 0.5, 0.12, 0.2); },
+  swat(e, me, near) { burst(e.x, 0.4, e.z, 10, [0xffce1f, 0xfff0b0], 5, 0.16, 0.4); if (near) { hiss(1500, 0.08, me ? 0.6 : 0.2); tone(260, 90, 0.12, me ? 0.5 : 0.15); } if (me) { shake(0.3); punch(e.dx, e.dz, 0.35); buzz(25); } },
+  fetch(e, me, near) { say(special.fetch, e.x, e.z); if (near) bark(me ? 0.35 : 0.2); if (me) buzz([30, 30, 30]); },
 
   opener(e, me) { if (me) tally(1, e.x, e.z); },
   tada(e, me, near) { for (const [x, z] of [[e.x, e.z], [e.tx, e.tz]]) burst(x, 0.5, z, 12, [0xb06bff, 0xffe36b, 0xffffff], 4, 0.18, 0.45); if (near) [659, 880, 1175].forEach((f, k) => tone(f, f, 0.08, me ? 0.18 : 0.06, 'square', k * 0.06)); },

@@ -12,7 +12,7 @@ function duel(gap = 1.6) {
   const s = createSim(RAPIER); s.newMatch(); for (const p of s.players) p.human = true;
   while (s.phase !== 'play') s.step();
   const put = (i, x, z) => s.players[i].body.setTranslation({ x, y: 0.9, z }, true);
-  put(0, 0, 4); put(2, 0, 4 - gap); put(1, -9, 14); put(3, 9, -14); s.ball.setTranslation({ x: 9, y: 1, z: 13 }, true); s.itemT = 999;
+  put(0, 0, 4); put(2, 0, 4 - gap); put(1, -9, 14); put(3, 9, -14); s.ball.setTranslation({ x: 9, y: 1, z: 13 }, true); s.itemT = s.prankT = 999;
   const [me, , foe] = s.players; me.face = Math.PI; const seen = [];
   const run = (ticks, fire = () => false) => { for (let i = 0; i < ticks; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.fire = fire(i); s.step(); seen.push(...s.events.splice(0)); } };
   return { s, me, foe, seen, run };
@@ -238,6 +238,29 @@ const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.
   // A move that staggers someone close is the first hit of a combo. Across the court it isn't
   for (const [gap, opens] of [[3.4, true], [9, false]]) { const d = as('gun', gap); for (let i = 0; i < 25; i++) d.tick({ z: -0.5, fire: i < 3 }); assert(d.has('stun')); assert.equal(d.has('opener'), opens); if (opens) { for (let i = 0; i < 20; i++) d.tick({ z: -0.5, fire: i < 3 }); assert(d.seen.some(e => e.type === 'stun' && e.n === 1), 'so the next tap is the second'); } }
   const c = dash('magician'); c.go(22); assert(c.has('blink') && c.has('opener')); for (let i = 0; i < 20; i++) c.tick({ fire: i < 3 }); assert(c.seen.some(e => e.type === 'stun' && e.n === 1), 'after a blink he turns round for it');
+}
+{ // The crowd. A peel floors whoever runs over it, but not in the air, and not if you hop it or stand still
+  const out = (kind, x, z, t = 2) => { const d = duel(9); d.s.prank = { kind, x, z, vx: 0, vz: 0, sx: 14, sz: 0, t, by: -1, has: 0 }; d.go = (n, inp) => { for (let i = 0; i < n; i++) { for (const p of d.s.players) p.input = { x: 0, z: 0 }; Object.assign(d.me.input, typeof inp === 'function' ? inp(i) : inp); d.s.step(); d.seen.push(...d.s.events.splice(0)); } }; return d; };
+  const fell = (d, kind) => d.seen.some(e => e.type === 'hit' && e.kind === kind && e.victim === 0);
+  const a = out(0, 0, 2); a.go(40, { z: -0.7 }); assert(fell(a, 'slip')); assert.equal(a.s.prank, null, 'one slip each'); assert.equal(a.me.stats.floored, 0); assert.equal(a.me.stats.tripped, 1);
+  const b = out(0, 0, 2, 0); b.go(40, { z: -0.7 }); assert(!fell(b, 'slip'), 'still in the air'); const c = out(0, 0, 4); c.go(40, {}); assert(!fell(c, 'slip'), 'standing on it');
+  const h = out(0, 0, 2); h.go(40, i => ({ z: -0.7, dodge: i > 6 && i < 9, way: Math.PI })); assert(!fell(h, 'slip') && h.s.prank, 'a dodge clears it');
+  // Punch it, and it goes and gets someone else
+  const d = out(0, 0, 2.6); d.foe.body.setTranslation({ x: 0, y: 0.9, z: -3 }, true); d.go(60, i => ({ fire: i < 3 })); assert(d.seen.some(e => e.type === 'swat')); assert(d.seen.some(e => e.type === 'hit' && e.kind === 'slip' && e.victim === 2 && e.by === 0), 'it should trip them'); assert.equal(d.me.missT, 0, 'and it is not a miss');
+  const old = out(0, 5, 0, 16); old.go(5, {}); assert.equal(old.s.prank, null, 'it goes away');
+  // A drink: jog and you skid, sprint and you fall. Either way it stays
+  const e = out(1, 0, 1.5); e.go(40, { z: -0.7 }); assert(e.seen.some(v => v.type === 'skid') && !fell(e, 'wet')); assert(e.s.prank); const f = out(1, 0, -3); f.go(70, { z: -1 }); assert(fell(f, 'wet')); assert(f.s.prank);
+  // A dog: takes the ball, and gives it up to whoever touches it, or after a while
+  const g = out(2, 6, 4); g.s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); g.s.owner = g.me; g.go(90, {}); assert(g.seen.some(v => v.type === 'fetch' && v.victim === 0)); assert.equal(g.s.owner, null); const P = g.s.prank; assert.equal(P.has, 1); const q = g.s.ball.translation(); assert(Math.hypot(q.x - P.x, q.z - P.z) < 2, 'it has the ball');
+  g.me.body.setTranslation({ x: q.x, y: 0.9, z: q.z }, true); g.go(10, {}); assert.equal(g.s.owner, g.me, 'and you can take it back'); g.go(200, {}); assert.equal(g.s.prank, null, 'then it goes home');
+  const k = out(2, 6, 4); k.s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); k.go(900, {}); assert.equal(k.s.prank, null); assert.deepEqual(k.s.score, [0, 0], 'a dog never scores');
+  // Whatever the crowd sends lands on the court and clear of people
+  for (let i = 0; i < 60; i++) { const r = duel(); r.s.send(i % 3); const u = r.s.prank; if (u.kind < 2) assert(Math.abs(u.x) <= 9 && Math.abs(u.z) <= 13 && r.s.players.every(p => Math.hypot(p.body.translation().x - u.x, p.body.translation().z - u.z) > 2.5)); }
+}
+{ // Chasing whoever has the ball: faster from behind, until you're close. Never in front of them, and running with the ball is a little slower
+  // They run at +z with the ball, and you're gap metres behind them, or in front if it's negative
+  const pace = (gap, ball = true) => { const { s, me, foe } = duel(); me.body.setTranslation({ x: 0, y: 0.9, z: -8 }, true); foe.body.setTranslation({ x: 0, y: 0.9, z: -8 + gap }, true); if (ball) { s.ball.setTranslation({ x: 0, y: 0.42, z: -7 + gap }, true); s.owner = foe; } for (let i = 0; i < 25; i++) { for (const p of s.players) p.input = { x: 0, z: 0 }; me.input.z = foe.input.z = 0.7; s.step(); } return [me, foe].map(p => p.body.linvel().z); };
+  const [even, free] = pace(6, false); assert(pace(6)[0] > even * 1.2, 'behind the ball you catch up'); assert(pace(1.6)[0] < even * 1.02, 'but not once you are close'); assert(pace(-4)[0] < even * 1.02, 'nor from in front'); const slow = pace(6)[1] / free; assert(slow > 0.92 && slow < 0.98, `with the ball: ${slow}`);
 }
 { // With the ball a dodge takes most of your breath, and without enough you don't get one
   const go = (wind, ball) => { const d = as(null, 9); d.me.wind = wind; if (ball) { d.s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); d.s.owner = d.me; } for (let i = 0; i < 6; i++) d.tick({ z: -0.7, dodge: i > 1 && i < 4, way: 0 }); return d; };

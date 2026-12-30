@@ -9,6 +9,9 @@ export const HP = 100, HEAL_WAIT = 3, HEAL = 12;                    // health, s
 export const REST = 0.6, CATCH = 3, TACKLE_COST = 0.25, MISS_COST = 0.2;      // seconds before breath comes back, seconds to refill, and what a tackle and a missed swing take
 // Dodges, by speed: a short hop from standing, a quick step from a jog, a roll out of a sprint. Hits pass through you for the first part (safe) of either.
 export const DODGE = { hop: { dur: 0.2, speed: 8, cost: 0.25, safe: 0.9 }, step: { dur: 0.18, speed: 13, cost: 0.35, safe: 0.8 }, roll: { dur: 0.42, speed: 12.5, cost: 0.45, safe: 0.65 } };
+// Nobody used to catch a breakaway. Behind the ball when the other team has it, you're up to this much faster, fading to nothing between far and near
+// metres from them: it gets you close, not the tackle. And running with the ball is a little slower than without.
+export const CHASE = { boost: 0.3, near: 2, far: 4 }, WITH_BALL = 0.95;
 export const SECOND_WIND = 0.35;      // once you've run out, how much breath you need back before you can sprint or dodge
 export const BALL_DODGE = 0.75;                                      // what any dodge costs with the ball. You need the breath before you go, so it's one, then a wait
 // The dive: a crouch everyone can see (ready), then the leap (dur). Miss, and you're on your face for a while (whiff).

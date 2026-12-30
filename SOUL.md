@@ -55,6 +55,7 @@ Taste, learned by making things and throwing most of them away. When two options
 - **Find out by playing.** Teach running, kicking, fighting and dodging, and nothing else. Working out what the luchador does, halfway through being flattened by one, is the fun part. So is not knowing which celebration you'll get.
 - **Thumbs stay put.** Nobody should lift a thumb off the stick to do anything. Flicks happen with the other one, and go the way you flicked.
 - **Unfair is fine if it's rare, seen coming, or handed to whoever is losing.** Never all the time, and never to the team that's already winning.
+- **Bad luck needs a warning and an answer.** The crowd throws a banana peel near you, never at you. There's a shadow first, and you can punch it at somebody else.
 - **Everything can be fought.** Dodge it, mash out of it, get up faster, tackle them while they celebrate. Waiting helplessly is the only real punishment, so keep it short.
 - **Variety is free when it's only for looks.** Hats, places and celebrations can keep growing. Moves can't.
 - **If five minutes in it feels the same, it isn't done.** That's why there are rounds, twists, characters and somewhere different to play.

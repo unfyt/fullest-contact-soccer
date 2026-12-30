@@ -9,10 +9,10 @@ export function createSnapshot(sim, { at, applyTwists }) {
   const STATES = ['up', 'down', 'stun', 'aim', 'act', 'held'], ACTS = ['dive', 'punch', 'step', 'roll', 'hop', 'parry', 'carry', 'lariat', 'cast', 'slam', 'drag', 'levitate', 'party'], PHASES = ['ready', 'play', 'goal', 'over', 'pick'], GAITS = [null, 'still', 'jog', 'sprint'], BTN = ['kick', 'fire', 'dodge', 'boot'];
   const n2 = v => Math.round(v * 100) / 100, n3 = v => Math.round(v * 1000) / 1000, v3 = v => [n3(v.x), n3(v.y), n3(v.z)], xyz = a => ({ x: a[0], y: a[1], z: a[2] });
   const mask = set => { let m = 0; if (set) for (const p of set) m |= 1 << p.id; return m; }, unmask = m => new Set(players.filter(p => m >> p.id & 1));
-  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran', 'way', 'roll', 'prize', 'gold', 'flung', 'thrower', 'hold', 'slip', 'charge', 'to', 'pow'];
+  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran', 'way', 'roll', 'prize', 'gold', 'flung', 'thrower', 'hold', 'slip', 'wet', 'charge', 'to', 'pow'];
 
   function save() {
-    const H = sim.hot;
+    const H = sim.hot, Q = sim.prank;
     return [sim.tick, PHASES.indexOf(sim.phase), n2(sim.timer), sim.score[0], sim.score[1], sim.owner ? sim.owner.id : -1, sim.lastTouch ? sim.lastTouch.id : -1, sim.rng, sim.first, n2(sim.itemT), sim.itemId,
       H ? [H.by.id, n2(H.t), n2(H.age), mask(H.hit), H.toss * 1] : 0,
       sim.shots.map(s => [n2(s.x), n2(s.z), n3(s.dx), n3(s.dz), n3(s.life), s.by.id]),
@@ -27,12 +27,14 @@ export function createSnapshot(sim, { at, applyTwists }) {
           M ? [M.v ? M.v.id : -1, n3(M.t), n3(M.a), n3(M.b), n3(M.u), n3(M.h)] : 0,
           L ? [...v3(L.lin), ...v3(L.ang)] : 0, STATS.map(k => p.stats[k]),
           inp.to === undefined && inp.pow === undefined ? 0 : [n3(inp.to || 0), n3(inp.pow || 0)]];      // where they're pointing now. p.to lags behind it while they're frozen by a hit
-      }), sim.rounds, sim.twists.map(t => [TWIST_IDS.indexOf(t.id), t.team]), sim.choices.map(id => TWIST_IDS.indexOf(id)), n2(sim.idle)];
+      }), sim.rounds, sim.twists.map(t => [TWIST_IDS.indexOf(t.id), t.team]), sim.choices.map(id => TWIST_IDS.indexOf(id)), n2(sim.idle),
+      n2(sim.prankT), Q ? [Q.kind, n3(Q.x), n3(Q.z), n3(Q.vx), n3(Q.vz), n2(Q.sx), n2(Q.sz), n3(Q.t), Q.by, Q.has] : 0];
   }
   function load(a) {
     const by = i => players[i] || null;
     sim.tick = a[0]; sim.phase = PHASES[a[1]]; sim.timer = a[2]; sim.score = [a[3], a[4]]; sim.owner = by(a[5]); sim.lastTouch = by(a[6]); sim.rng = a[7]; sim.first = a[8]; sim.itemT = a[9]; sim.itemId = a[10];
     sim.rounds = [...a[16]]; sim.twists = a[17].map(([i, team]) => ({ id: TWIST_IDS[i], team })); sim.choices = a[18].map(i => TWIST_IDS[i]); sim.idle = a[19]; applyTwists();
+    const Q = a[21]; sim.prankT = a[20]; sim.prank = Q ? { kind: Q[0], x: Q[1], z: Q[2], vx: Q[3], vz: Q[4], sx: Q[5], sz: Q[6], t: Q[7], by: Q[8], has: Q[9] } : null;
     sim.hot = a[11] ? { by: by(a[11][0]), t: a[11][1], age: a[11][2], hit: unmask(a[11][3]), toss: !!a[11][4] } : null;
     sim.shots = a[12].map(s => ({ x: s[0], y: 1.05, z: s[1], dx: s[2], dz: s[3], life: s[4], by: by(s[5]) }));
     sim.items = a[13].map(i => ({ id: i[0], x: i[1], z: i[2], ammo: i[3], t: i[4], sx: i[5], sy: i[6], sz: i[7], kind: ON_COURT[i[8]] }));
