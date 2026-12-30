@@ -3,7 +3,7 @@
 import { JOG, KICK, LEVITATE, PITCH, STEP, clamp, wrap } from './rules.js';
 import { ITEMS } from './items.js';
 
-export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty }) {
+export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh }) {
   const { players, ball, tune } = sim, { w, l } = PITCH;
 
   function think(p) {
@@ -29,7 +29,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
     // See it coming, sometimes: slip sideways out of a tackle or a punch
     const trouble = foes.find(v => v.act && ['dive', 'lariat', 'punch'].includes(v.act.kind) && distTo(v) < (v.act.kind === 'dive' || v.act.kind === 'lariat' ? 5 : 2.5) && Math.abs(wrap(angTo(v, p) - v.face)) < 0.5);
     if (trouble && p.item === 'luchador' && p.cdFire <= 0 && Math.random() < 0.06 * skill) { p.force = 'still'; inp.fire = true; return; }
-    if (trouble && p.cdDodge <= 0 && !p.spent && Math.random() < (trouble.act.kind === 'dive' ? 0.013 : 0.035) * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); inp.way = wrap(a2); inp.dodge = true; return; }
+    if (trouble && p.cdDodge <= 0 && Math.random() < (trouble.act.kind === 'dive' ? 0.013 : 0.035) * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); if (fresh(p)) { inp.way = wrap(a2); inp.dodge = true; } return; }
 
     // Bots show their hand before they swing
     if (p.tell > 0 && !p.plan) p.tell = 0;

@@ -1,13 +1,15 @@
 // Every character that can drop onto the court. One changes what Fire does; Kick belongs to
-// everyone. Sprinting, Fire is always the same dive, and only how it ends is different (see ENDING in sim.js). To add one:
+// everyone. Sprinting, Fire is always the same dive, and only how it ends is different (see ENDING in sim.js).
+// Uses (ammo): the strong moves cost one, and one risky move gives one back, never past the starting number (spend and regain in
+// sim.js). Every kickoff takes one too, so nobody keeps a character all night. To add one:
 //   1. An entry here. Order matters: saves store the position in this list, so add to the end.
 //      rare: only comes out of gold crates. far: bots use it from a distance. pace: how fast they run, if not 1.
 //   2. Its Fire moves in FIRE_WITH in sim.js.
 //   3. Its look, sound, icon and help text in view/items.js.
 export const ITEMS = {
   gun: { ammo: 3, ranged: true, far: true, moves: { still: 'Hold to aim', jog: 'Hip shot', sprint: 'Lasso' } },
-  luchador: { ammo: 6, pace: 0.9, moves: { still: 'Parry', jog: 'Lariat', sprint: 'Elbow drop' } },
-  magician: { ammo: 5, rare: true, far: true, moves: { still: 'Levitate', jog: 'Swap', sprint: 'Blink' } },
+  luchador: { ammo: 3, pace: 0.9, moves: { still: 'Parry', jog: 'Lariat', sprint: 'Elbow drop' } },
+  magician: { ammo: 3, rare: true, far: true, moves: { still: 'Levitate', jog: 'Swap', sprint: 'Blink' } },
 };
 export const ITEM_IDS = Object.keys(ITEMS);
 const COMMON = ITEM_IDS.filter(id => !ITEMS[id].rare), RARE = ITEM_IDS.filter(id => ITEMS[id].rare);

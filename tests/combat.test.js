@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createSim } from '../sim.js';
-import { DAMAGE, HP, PICK_TIME, ROUND } from '../sim/rules.js';
+import { BALL_DODGE, DAMAGE, DODGE, HP, PICK_TIME, ROUND } from '../sim/rules.js';
 import { ITEMS, draw } from '../sim/items.js';
 import { TWISTS, TWIST_IDS } from '../sim/twists.js';
 await RAPIER.init();
@@ -129,9 +129,9 @@ const run3 = { z: -0.7 }, swing = i => ({ ...run3, fire: i < 3 });
 const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.go = (n, theirs = () => ({})) => { for (let i = 0; i < n; i++) d.tick({ z: -1, fire: i < 3 }, theirs(i)); }; return d; };
 { // The same dive for everyone, with a different ending. Bare-handed it's still the tackle
   const a = dash(null); a.go(40); assert(a.has('dive')); assert.equal(a.seen.find(e => e.type === 'hit')?.kind, 'tackle');
-  const b = dash('luchador', 5.6), pal = b.s.players[3]; pal.body.setTranslation({ x: 2, y: 0.9, z: -4.5 }, true); b.foe.body.setTranslation({ x: -2, y: 0.9, z: -4.7 }, true); b.go(44); assert(b.has('quake')); assert(b.seen.filter(e => e.type === 'stun').length === 2, 'an elbow drop should shake everyone nearby'); assert.equal(b.me.ammo, 4); assert(!b.me.missT, 'and not count as a miss');
+  const b = dash('luchador', 5.6), pal = b.s.players[3]; pal.body.setTranslation({ x: 2, y: 0.9, z: -4.5 }, true); b.foe.body.setTranslation({ x: -2, y: 0.9, z: -4.7 }, true); b.go(44); assert(b.has('quake')); assert(b.seen.filter(e => e.type === 'stun').length === 2, 'an elbow drop should shake everyone nearby'); assert.equal(b.me.ammo, 5, 'the dive is free'); assert(!b.me.missT, 'and not count as a miss');
   const c = dash('magician'); c.s.ball.setTranslation({ x: 0, y: 0.42, z: 1.7 }, true); c.s.owner = c.foe; c.foe.face = 0; const z = c.foe.body.translation().z; for (let i = 0; i < 40 && !c.has('blink'); i++) c.go(1); if (!c.has('blink')) c.go(40); assert(c.has('blink')); assert(c.me.body.translation().z < z - 0.8, 'should come out behind them'); assert.equal(c.s.owner, c.me, 'with the ball'); assert(!c.seen.some(e => e.type === 'hit'));
-  const d = dash('gun'); d.go(20); assert(d.has('lasso')); assert.equal(d.foe.state, 'held'); d.go(20); assert(d.foe.body.translation().z > d.me.body.translation().z + 1, 'should be dragged behind'); d.go(45); assert.equal(d.seen.find(e => e.type === 'hit')?.kind, 'dragged'); assert.equal(d.me.ammo, 4);
+  const d = dash('gun'); d.go(20); assert(d.has('lasso')); assert.equal(d.foe.state, 'held'); d.go(20); assert(d.foe.body.translation().z > d.me.body.translation().z + 1, 'should be dragged behind'); d.go(45); assert.equal(d.seen.find(e => e.type === 'hit')?.kind, 'dragged'); assert.equal(d.me.ammo, 5, 'the dive is free');
   const e = dash('gun'); e.go(20); e.go(50, i => ({ kick: i % 8 < 4 })); assert(e.has('escape') && !e.seen.some(x => x.type === 'hit'), 'mashing should break the rope'); assert.equal(e.foe.hp, HP);
 }
 { // A dive at nothing ends on your face. Any dodge started before it arrives beats it, straight at it included
@@ -202,14 +202,34 @@ const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.
 { // Magician, standing: lift the ball from a distance, then a flick sends it instead of dodging
   const lift = (setup = () => { }) => { const d = as('magician', 9); d.s.ball.setTranslation({ x: 5, y: 0.42, z: 2 }, true); d.s.ball.setLinvel({ x: 0, y: 0, z: 0 }, true); setup(d); return d; }, DODGES = ['hop', 'step', 'roll'];
   const a = lift(); for (let i = 0; i < 50; i++) a.tick({ fire: i < 3 }); assert(a.has('levitate')); assert.equal(a.s.owner, a.me); const b = a.s.ball.translation(); assert(b.y > 1.5 && Math.abs(b.x - 5) < 0.6, 'it should float where it was'); assert.equal(a.s.label(a.me, 'fire'), 'Flick it!'); assert(a.s.wantsFlick(a.me));
-  a.tick({ dodge: true, way: -Math.PI / 2 }); a.tick(); assert(a.has('fling') && !DODGES.some(a.has), 'the flick belongs to the ball'); assert(a.s.ball.linvel().x < -20, 'and picks the way'); assert.equal(a.me.ammo, ITEMS.magician.ammo - 1);
+  a.tick({ dodge: true, way: -Math.PI / 2 }); a.tick(); assert(a.has('fling') && !DODGES.some(a.has), 'the flick belongs to the ball'); assert(a.s.ball.linvel().x < -20, 'and picks the way'); assert.equal(a.me.ammo, 4);
   for (let i = 0; i < 60; i++) a.tick(); a.tick({ dodge: true, way: 0 }); a.tick(); assert(a.has('hop'), 'with nothing floating, a flick is a dodge again');
   const early = lift(); for (let i = 0; i < 24; i++) early.tick({ fire: i < 3, dodge: i > 5 && i < 8, way: Math.PI }); assert(early.has('fling') && !DODGES.some(early.has), 'a flick a little early should wait for the ball');
   const goal = lift(d => { d.s.ball.setTranslation({ x: 0, y: 0.42, z: -4 }, true); d.foe.body.setTranslation({ x: -8, y: 0.9, z: 0 }, true); }); for (let i = 0; i < 120; i++) goal.tick({ fire: i < 3 || (i > 60 && i < 63) }); assert(goal.has('goal'), 'Fire again should send it too, and it can score');
   const steal = d => { d.s.ball.setTranslation({ x: 0, y: 0.42, z: -4 }, true); d.s.owner = d.foe; d.foe.face = 0; }, c = lift(steal); for (let i = 0; i < 40; i++) c.tick({ fire: i < 3 }); assert.equal(c.s.owner, c.me, 'it should come off their feet');
   c.tick({ dodge: true, way: Math.PI }); for (let i = 0; i < 40; i++) c.tick(); assert.equal(c.seen.find(e => e.type === 'hit')?.kind, 'dodgeball', 'and flatten whoever it meets');
   const e = lift(steal); for (let i = 0; i < 40; i++) e.tick({ fire: i < 3 }, { dodge: i > 12, way: Math.PI / 2 }); assert(e.has('ole') && e.has('fizzle') && !e.has('levitate'), 'a dodge should beat it');
-  const f = lift(); for (let i = 0; i < 190; i++) f.tick({ fire: i < 3 }); assert(!f.has('fling') && !f.s.owner && f.me.state === 'up' && f.me.ammo === ITEMS.magician.ammo - 1, 'wait too long and it drops');
+  const f = lift(); for (let i = 0; i < 190; i++) f.tick({ fire: i < 3 }); assert(!f.has('fling') && !f.s.owner && f.me.state === 'up' && f.me.ammo === 4, 'wait too long and it drops');
+}
+{ // Uses: the strong moves cost one, one risky move gives one back, and never past the starting number
+  const full = ITEMS.luchador.ammo, parry = ammo => { const d = as('luchador'); d.me.ammo = ammo; d.foe.face = 0; for (let i = 0; i < 70; i++) d.tick({ fire: i < 3 }, { fire: i >= 4 && i < 7 }); assert(d.has('reverse')); return d.me.ammo; };
+  assert.equal(parry(1), 2, 'a parry should give one back'); assert.equal(parry(full), full, 'but not a spare');
+  const clang = as('luchador', 6); clang.me.ammo = 1; clang.foe.item = 'gun'; clang.foe.ammo = 3; clang.foe.face = 0; for (let i = 0; i < 60; i++) clang.tick({ fire: i >= 5 && i < 8 }, { z: 0.4, fire: i < 3 }); assert(clang.has('block')); assert.equal(clang.me.ammo, 2, 'bullets count too');
+  const rope = dash('gun'); rope.me.ammo = 1; rope.go(85); assert(rope.has('lasso')); assert.equal(rope.me.ammo, 2, 'a full drag gives a bullet back'); const snap = dash('gun'); snap.me.ammo = 1; snap.go(20); snap.go(50, i => ({ kick: i % 8 < 4 })); assert(snap.has('escape')); assert.equal(snap.me.ammo, 1, 'not if they break free');
+  for (const had of [true, false]) { const c = dash('magician'); c.me.ammo = 1; if (had) { c.s.ball.setTranslation({ x: 0, y: 0.42, z: 1.7 }, true); c.s.owner = c.foe; c.foe.face = 0; } c.go(40); assert(c.has('blink')); assert.equal(c.me.ammo, had ? 2 : 1, 'only a blink that steals the ball gives one back'); }
+  // A grab costs one even if you never throw, or they get out
+  const free = as('luchador'); for (let i = 0; i < 25 && !free.has('lift'); i++) free.tick(swing(i)); assert.equal(free.me.ammo, 4); for (let n = 0; !free.has('escape') && n < 200; n++) free.tick({}, { kick: n % 6 < 3 }); assert.equal(free.me.ammo, 4);
+  const hog = as('luchador', 9); hog.s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); hog.s.owner = hog.me; for (let i = 0; i < 200; i++) hog.tick(i < 3 ? swing(i) : {}); assert(hog.has('heft') && !hog.me.act); assert.equal(hog.me.ammo, 4, 'so does carrying the ball about');
+  // The last one lets you finish the move first
+  const last = as('luchador'); last.me.ammo = 1; for (let i = 0; i < 25 && !last.has('lift'); i++) last.tick(swing(i)); for (let i = 0; i < 15; i++) last.tick(); assert(last.me.item === 'luchador' && !last.has('empty'), 'still a luchador while they are overhead'); for (let i = 0; i < 12; i++) last.tick({ fire: i < 3 }); assert(last.seen.some(e => e.kind === 'throw') && last.has('empty') && !last.me.item, 'and nobody after the throw');
+  const hit = as('luchador', 3); hit.me.ammo = 0; hit.s.owner = hit.me; hit.me.state = 'act'; hit.me.act = { kind: 'carry', n: 0, t: 3, dur: 3, hits: new Set() }; hit.foe.face = 0; hit.foe.sprint = 1; for (let i = 0; i < 25; i++) hit.tick({}, { z: 1, fire: i < 3 }); assert(hit.me.state === 'down' && !hit.me.item && !hit.s.items.length, 'floored on the last one, there is nothing left to drop');
+  // Every kickoff takes one
+  const k = as('magician').s, m = k.players[0]; m.ammo = 2; k.kickoff(); assert.equal(m.ammo, 1); k.kickoff(); assert(!m.item && !m.ammo);
+}
+{ // With the ball a dodge takes most of your breath, and without enough you don't get one
+  const go = (wind, ball) => { const d = as(null, 9); d.me.wind = wind; if (ball) { d.s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); d.s.owner = d.me; } for (let i = 0; i < 6; i++) d.tick({ z: -0.7, dodge: i > 1 && i < 4, way: 0 }); return d; };
+  const a = go(1, true); assert(a.has('step')); assert(Math.abs(a.me.wind - (1 - BALL_DODGE)) < 0.01); assert.equal(a.s.owner, a.me, 'you keep the ball');
+  const b = go(BALL_DODGE - 0.1, true); assert(!b.has('step') && b.has('puffed'), 'not enough breath, and it should say so'); const c = go(BALL_DODGE - 0.1, false); assert(c.has('step'), 'plenty without the ball'); assert(Math.abs(c.me.wind - (BALL_DODGE - 0.1 - DODGE.step.cost)) < 0.02); assert(!go(DODGE.step.cost - 0.1, false).has('step'));
 }
 { // Crates: blue ones never hold anyone rare, gold ones sometimes do
   const seen = { box: {}, gold: {} }; let id = 0; for (const kind of ['box', 'gold']) for (let i = 0; i < 150; i++) seen[kind][draw(kind === 'gold', () => { id = (id * 9301 + 49297) % 233280; return id / 233280; })] = 1;

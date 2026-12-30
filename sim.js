@@ -2,7 +2,7 @@
 // Every player, human or bot, is driven by the same input: {x, z, kick, to, pow, fire, dodge, way}. Stick length sets the gait. way is the direction of a dodge.
 // Kick goes off when it's let go: to is where it's aimed (without it, the way the stick points) and pow how hard, 0 to 1.
 // Around it: sim/rules.js (numbers), sim/items.js (characters and crates), sim/twists.js (house rules), sim/bots.js (bot decisions), sim/snapshot.js (save and load).
-import { BALL_R, BREAK, CARRY, CATCH, DAMAGE, DEFAULTS, DIVE, DODGE, DUO, DRAG, DRAG_TIME, G, GET_UP, GOAL_TIME, HEAL, HEAL_WAIT, HEFT, HP, JOG, KICK, LEVITATE, MISS_COST, NIGHT, OPENING, PARRY, PARTY, PICK_TIME, PITCH, QUAKE, REST, ROUND, SOLO, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, TOSS, WRIGGLE, clamp, mix, moveName, partyOf, turn, wrap, zoneAt } from './sim/rules.js';
+import { BALL_DODGE, BALL_R, BREAK, CARRY, CATCH, DAMAGE, DEFAULTS, DIVE, DODGE, DUO, DRAG, DRAG_TIME, G, GET_UP, GOAL_TIME, HEAL, HEAL_WAIT, HEFT, HP, JOG, KICK, LEVITATE, MISS_COST, NIGHT, OPENING, PARRY, PARTY, PICK_TIME, PITCH, QUAKE, REST, ROUND, SOLO, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, TOSS, WRIGGLE, clamp, mix, moveName, partyOf, turn, wrap, zoneAt } from './sim/rules.js';
 import { GOLD, ITEMS, ITEM_IDS, MAX_LOOT, SPIN, draw } from './sim/items.js';
 import { TWISTS, TWIST_IDS, landsOn } from './sim/twists.js';
 import { createBots } from './sim/bots.js';
@@ -112,6 +112,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
         face: attack(p.team) > 0 ? 0 : Math.PI, think: 0, tell: 0, plan: null, force: null, recv: null, side: i % 3 ? 1 : -1, aimFor: 1,
         home: { x: front ? 0 : (p.team ? -5 : 5), z: back * (front ? (p.team === sim.first ? 4 : 7) : 11) },
       });
+      if (p.item && !cast(p) && !sim.practice) { spend(p); if (!p.ammo) runOut(p); }      // nobody stays the same person all night
       if (on('armed', p.team) && !p.item && !p.roll && !sim.practice) { p.item = 'gun'; p.ammo = ITEMS.gun.ammo; }
       p.body.setTranslation({ x: p.home.x, y: STAND_Y, z: p.home.z }, true);
       p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -163,10 +164,14 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     sim.items.push({ id: ++sim.itemId, kind, x: c(x), z: clamp(z, -l / 2 + 2, l / 2 - 2), ammo, t: 0, sx, sy, sz });
   }
   function dropItem(v, dx, dz) {
+    if (v.ammo <= 0) { runOut(v); return; }            // knocked over during their last use: nothing left to pick up
     const q = at(v), item = v.item; addItem(item, q.x + dx * 3 + dz * 1.5, q.z + dz * 3 - dx * 1.5, v.ammo, q.x, 1.8, q.z);
     v.item = null; v.ammo = 0; emit('drop', q, { by: v.id, item });
   }
-  function spend(p) { if (cast(p)) return; if (--p.ammo <= 0) { p.item = null; p.ammo = 0; emit('empty', at(p), { by: p.id }); } }
+  // The last use doesn't take the costume off halfway through a move: updatePlayer calls runOut once you're back on your feet
+  function spend(p) { if (p.item && !cast(p)) p.ammo = Math.max(0, p.ammo - 1); }
+  function regain(p) { if (p.item && !cast(p)) p.ammo = Math.max(p.ammo, Math.min(ITEMS[p.item].ammo, p.ammo + 1)); }
+  function runOut(p) { p.item = null; p.ammo = 0; emit('empty', at(p), { by: p.id }); }
   function wearIt(p, item, ammo) { p.item = item; p.ammo = ammo; p.cdFire = Math.max(p.cdFire, 0.25); emit('pickup', at(p), { by: p.id, item }); }
   function updateItems() {
     for (const i of sim.items) {
@@ -225,11 +230,13 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   // Where the stick would have you jogging
   const cruise = p => { const { x, z } = p.input, m = Math.hypot(x, z), k = m > 0.25 ? tune.speed * 0.85 * Math.min(1, m / JOG) / m : 0; return { x: x * k, z: z * k, on: k > 0 }; };
   // Your speed picks the dodge, and p.way is its direction, which needn't be the way you're running
+  const dodgeKind = p => (p.ran > 0 ? 'roll' : cruise(p).on ? 'step' : 'hop'), dodgeCost = p => (sim.owner === p ? BALL_DODGE : DODGE[dodgeKind(p)].cost);
+  const fresh = p => !p.spent && p.wind >= dodgeCost(p) - 0.001;      // enough breath for the dodge you'd do now
   function dodge(p) {
-    const moving = cruise(p).on, kind = p.ran > 0 ? 'roll' : moving ? 'step' : 'hop', D = DODGE[kind], d = p.way;
+    const moving = cruise(p).on, kind = dodgeKind(p), D = DODGE[kind], d = p.way;
     if (kind === 'roll' && !moving) p.face = d;
     p.state = 'act'; p.act = { kind, n: d, t: D.dur, dur: D.dur, hits: new Set() }; p.cdDodge = D.dur + 0.45; p.slip = DIVE.slip; p.comboT = 0; p.combo = 0;
-    tire(p, D.cost); emit(kind, at(p), { by: p.id });
+    tire(p, dodgeCost(p)); emit(kind, at(p), { by: p.id });
   }
   // Aim assist: pull near misses inside the posts. Null if it's nowhere near the goal
   function onTarget(p, from, dx, dz) {
@@ -350,8 +357,8 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (!by || by === v) return false;
     if (v.act?.kind === 'slam') return true;           // busy slamming someone
     if (!braced(v)) return false;
-    if (ranged || by.state === 'down' || by.state === 'held' || flat(at(by), at(v)) > 4) { v.act.landed = true; emit('block', at(v), { by: v.id }); return true; }
-    seize(by); v.face = angTo(v, by); v.miss = 0; act(v, 'slam', 0.42, [by]); spend(v); emit('reverse', at(v), { by: v.id, victim: by.id });
+    if (ranged || by.state === 'down' || by.state === 'held' || flat(at(by), at(v)) > 4) { if (!v.act.landed) regain(v); v.act.landed = true; emit('block', at(v), { by: v.id }); return true; }
+    seize(by); v.face = angTo(v, by); v.miss = 0; act(v, 'slam', 0.42, [by]); regain(v); emit('reverse', at(v), { by: v.id, victim: by.id });
     return true;
   }
   function slam(p) {                                   // up and over
@@ -371,10 +378,10 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   }
   function lift(p, v) {                                // overhead, until you throw them or they wriggle out
     seize(v); if (sim.owner === p) { sim.owner = null; p.noGrab = 0.4; }
-    p.sprint = 0; p.miss = 0; p.buf = null; act(p, 'carry', CARRY, [v]); emit('lift', at(p), { by: p.id, victim: v.id });
+    p.sprint = 0; p.miss = 0; p.buf = null; act(p, 'carry', CARRY, [v]); spend(p); emit('lift', at(p), { by: p.id, victim: v.id });
   }
   function heft(p) {                                   // the same, with the ball. updateBall keeps it up there
-    sim.owner = sim.lastTouch = p; sim.hot = null; p.recv = null; p.sprint = 0; p.miss = 0; p.buf = null; act(p, 'carry', HEFT); emit('heft', at(p), { by: p.id });
+    sim.owner = sim.lastTouch = p; sim.hot = null; p.recv = null; p.sprint = 0; p.miss = 0; p.buf = null; act(p, 'carry', HEFT); spend(p); emit('heft', at(p), { by: p.id });
   }
   function carry(p) {
     const A = p.act, [v] = A.hits, m = Math.min(1, Math.hypot(p.input.x, p.input.z)), pos = at(p), sp = tune.speed * 0.55 * m, hasBall = !v && sim.owner === p;
@@ -383,13 +390,13 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     const dx = Math.sin(p.face), dz = Math.cos(p.face), now = p.buf?.b === 'fire' && A.t < A.dur - 0.15; go(p, m > 0.12 ? dx * sp : 0, m > 0.12 ? dz * sp : 0);
     if (hasBall) {
       if (A.t <= 0) { p.state = 'up'; p.act = null; return; }
-      if (now) { p.buf = null; p.state = 'up'; p.act = null; p.cdFire = 0.8; const f = !facingGoal(p) && pick(p, p.face, 0.35, 14); if (f) p.face = angTo(p, f, 1 / 25); shoot(p, 25, 0.5, 'throw'); spend(p); }
+      if (now) { p.buf = null; p.state = 'up'; p.act = null; p.cdFire = 0.8; const f = !facingGoal(p) && pick(p, p.face, 0.35, 14); if (f) p.face = angTo(p, f, 1 / 25); shoot(p, 25, 0.5, 'throw'); }
       return;
     }
     if (A.t <= 0) { p.state = 'stun'; p.act = null; p.t = 0.7; v.state = 'up'; v.inv = 0.7; v.body.setLinvel({ x: dx * 5, y: 3, z: dz * 5 }, true); emit('escape', at(v), { by: v.id, victim: p.id }); return; }
     if (now) {
       p.buf = null; const f = !facingGoal(p) && pick(p, p.face, 0.4, 12); if (f) p.face = angTo(p, f, 1 / 22); const tx = Math.sin(p.face), tz = Math.cos(p.face); p.state = 'up'; p.act = null; p.cdFire = 0.8; v.state = 'up'; v.inv = 0; place(v, pos.x + tx, 1.3, pos.z + tz);      // low enough to go in a goal, or to take out a friend
-      knock(v, tx, tz, tune.shove * 1.6, p, { kind: 'throw', dmg: DAMAGE.throw, up: 3.2, stop: 0.12 }); v.flung = 2.5; v.thrower = p.id; spend(p); return;
+      knock(v, tx, tz, tune.shove * 1.6, p, { kind: 'throw', dmg: DAMAGE.throw, up: 3.2, stop: 0.12 }); v.flung = 2.5; v.thrower = p.id; return;
     }
     v.face = p.face; v.body.setTranslation({ x: pos.x, y: pos.y + 1.85, z: pos.z }, true); v.body.setLinvel({ x: p.body.linvel().x, y: 0, z: p.body.linvel().z }, true);
   }
@@ -412,14 +419,14 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     const o = sim.owner; if (!inReach(p) || (o && o !== p && slipped(o, p))) { p.slow = 0.5; emit('fizzle', at(p), { by: p.id }); return; }
     if (o && o !== p) o.noGrab = 0.6;
     sim.owner = sim.lastTouch = p; sim.hot = null; p.recv = null; p.sprint = 0; p.miss = 0; if (p.buf?.b !== 'dodge') p.buf = null;
-    act(p, 'levitate', LEVITATE.hold); emit('levitate', ball.translation(), { by: p.id });
+    act(p, 'levitate', LEVITATE.hold); spend(p); emit('levitate', ball.translation(), { by: p.id });
   }
   function hover(p) {                                  // updateBall keeps it in the air. Getting hit drops it
     const A = p.act, vel = p.body.linvel(), { x, z } = p.input, aimed = Math.hypot(x, z) > 0.25; go(p, vel.x * 0.7, vel.z * 0.7);
     if (sim.owner !== p) { p.state = 'up'; p.act = null; return; }
     if (aimed) p.face = turn(p.face, Math.atan2(x, z), 0.2);
     if (p.buf?.b === 'fire' && A.t < A.dur - 0.15) { p.buf = null; fling(p, aimed ? Math.atan2(x, z) : p.face); }      // Fire again works too, the way the stick points
-    else if (A.t <= 0) { p.state = 'up'; p.act = null; p.slow = 0.3; p.noGrab = 0.3; sim.owner = null; spend(p); }
+    else if (A.t <= 0) { p.state = 'up'; p.act = null; p.slow = 0.3; p.noGrab = 0.3; sim.owner = null; }
   }
   function fling(p, way) {
     const b = ball.translation(), f = { dx: Math.sin(way), dz: Math.cos(way) }; let to = onTarget(p, b, f.dx, f.dz), near = 14;
@@ -429,7 +436,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     }
     const { dx, dz } = to || f; ball.setLinvel({ x: dx * 27, y: 1, z: dz * 27 }, true); ball.setAngvel({ x: dz * 27 / sim.ballR, y: 0, z: -dx * 27 / sim.ballR }, true);
     sim.owner = null; sim.lastTouch = p; sim.hot = { by: p, t: 1.6, age: 0, hit: new Set(), toss: true };
-    p.state = 'up'; p.act = null; p.noGrab = 0.45; p.cdFire = 0.9; p.aimAnim = 0.35; p.face = Math.atan2(dx, dz); spend(p); emit('fling', b, { by: p.id, dx, dz });
+    p.state = 'up'; p.act = null; p.noGrab = 0.45; p.cdFire = 0.9; p.aimAnim = 0.35; p.face = Math.atan2(dx, dz); emit('fling', b, { by: p.id, dx, dz });
   }
 
   // ---------- What a flick does ----------
@@ -450,19 +457,19 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   function blink(p, v) {                               // straight through them, out the other side with the ball
     const had = sim.owner === v, q = { ...at(v) }, a = { ...at(p) }, fx = Math.sin(p.face), fz = Math.cos(p.face); if (had) sim.owner = null;
     if (!stun(v, 0, 0, p, DAMAGE.swap, { t: 0.55, push: 0 })) { if (had && sim.owner === null && v.state !== 'down') sim.owner = v; return; }
-    place(p, q.x + fx * 1.6, STAND_Y, q.z + fz * 1.6); p.state = 'up'; p.act = null; p.miss = 0; p.sprint = 0; go(p, fx * tune.speed, fz * tune.speed); spend(p); emit('blink', at(p), { by: p.id, victim: v.id, tx: a.x, tz: a.z });
+    place(p, q.x + fx * 1.6, STAND_Y, q.z + fz * 1.6); p.state = 'up'; p.act = null; p.miss = 0; p.sprint = 0; go(p, fx * tune.speed, fz * tune.speed); if (had) regain(p); emit('blink', at(p), { by: p.id, victim: v.id, tx: a.x, tz: a.z });
     if (had) { const b = at(p); ball.setTranslation({ x: clamp(b.x + fx * 0.9, -w / 2 + sim.ballR, w / 2 - sim.ballR), y: sim.ballR, z: clamp(b.z + fz * 0.9, -l / 2 + sim.ballR, l / 2 - sim.ballR) }, true); ball.setLinvel({ x: 0, y: 0, z: 0 }, true); sim.owner = sim.lastTouch = p; p.noGrab = 0; }
   }
   function lasso(p, v) {
     if (v.state === 'held' || v.inv > 0 || slipped(v, p) || parried(v, p)) return;
-    seize(v); p.miss = 0; p.sprint = 0; act(p, 'drag', DRAG_TIME, [v]); spend(p); emit('lasso', at(p), { by: p.id, victim: v.id });
+    seize(v); p.miss = 0; p.sprint = 0; act(p, 'drag', DRAG_TIME, [v]); emit('lasso', at(p), { by: p.id, victim: v.id });
   }
   function drag(p) {                                   // over your head, then along the floor behind you
     const A = p.act, [v] = A.hits; if (v?.state !== 'held') { p.state = 'up'; p.act = null; return; }
     if (Math.hypot(p.input.x, p.input.z) > 0.12) p.face = turn(p.face, Math.atan2(p.input.x, p.input.z), 0.07);
     const pos = at(p), fx = Math.sin(p.face), fz = Math.cos(p.face), k = Math.min(1, (1 - A.t / A.dur) / 0.22), r = mix(1.2, -1.9, k); go(p, fx * 10.5, fz * 10.5);
     if (A.n >= BREAK) { p.state = 'stun'; p.act = null; p.t = 0.6; v.state = 'up'; v.inv = 0.7; emit('escape', at(v), { by: v.id, victim: p.id }); return; }
-    if (A.t <= 0) { p.state = 'up'; p.act = null; p.slow = 0.2; v.state = 'up'; v.inv = 0; knock(v, fz, -fx, tune.shove * 0.6, p, { kind: 'dragged', dmg: DAMAGE.dragged, spin: 12, stop: 0.08 }); return; }
+    if (A.t <= 0) { p.state = 'up'; p.act = null; p.slow = 0.2; regain(p); v.state = 'up'; v.inv = 0; knock(v, fz, -fx, tune.shove * 0.6, p, { kind: 'dragged', dmg: DAMAGE.dragged, spin: 12, stop: 0.08 }); return; }
     v.face = p.face; place(v, pos.x + fx * r, STAND_Y + Math.sin(k * Math.PI) * 1.9, pos.z + fz * r); v.body.setLinvel({ x: p.body.linvel().x, y: 0, z: p.body.linvel().z }, true);
   }
 
@@ -514,7 +521,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (A.kind === 'drag') { drag(p); return; }
     if (A.kind === 'party') { party(p); return; }
     if (A.kind === 'slam') { slam(p); return; }
-    if (A.kind === 'parry') { go(p, vel.x * 0.7, vel.z * 0.7); if (A.t <= 0) { p.state = 'up'; p.act = null; if (A.landed) spend(p); else miss(p, 0.5); } return; }
+    if (A.kind === 'parry') { go(p, vel.x * 0.7, vel.z * 0.7); if (A.t <= 0) { p.state = 'up'; p.act = null; if (!A.landed) miss(p, 0.5); } return; }
     if (A.kind === 'lariat') {
       go(p, fx * 12.5, fz * 12.5); const b = ball.translation(), near = (q, r) => Math.hypot(q.x - pos.x - fx * 0.7, q.z - pos.z - fz * 0.7) < r;
       const v = players.find(v => v.team !== p.team && !['down', 'held'].includes(v.state) && v.inv <= 0 && near(at(v), 1.5) && !slipped(v, p) && !parried(v, p)); if (p.act !== A) return;
@@ -533,7 +540,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     }
     const b = ball.translation();                      // a diving header, if the ball is there
     if (dive && !A.header && !sim.owner && p.noGrab <= 0 && Math.hypot(b.x - pos.x - fx * 0.8, b.z - pos.z - fz * 0.8) < 1.3 && b.y < 2.6) { A.header = true; shoot(p, 24, 2.5, 'header'); }
-    if (A.t <= 0) { p.state = 'up'; p.act = null; p.sprint = 0; if (dive) emit('flop', pos, { by: p.id }); if (end?.land) { if (end.land(p)) A.landed = true; if (A.landed) spend(p); if (p.state !== 'up') return; } if (A.landed || A.header) p.slow = dive ? 0.25 : 0.05; else if (dive) faceplant(p); else miss(p, 0.45); }
+    if (A.t <= 0) { p.state = 'up'; p.act = null; p.sprint = 0; if (dive) emit('flop', pos, { by: p.id }); if (end?.land) { if (end.land(p)) A.landed = true; if (p.state !== 'up') return; } if (A.landed || A.header) p.slow = dive ? 0.25 : 0.05; else if (dive) faceplant(p); else miss(p, 0.45); }
   }
 
   // ---------- Per-player update ----------
@@ -556,6 +563,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (!p.rest) p.wind = Math.min(1, p.wind + STEP / CATCH);
     if (!p.hurt && p.hp > 0) p.hp = Math.min(HP, p.hp + HEAL * STEP);
     if (p.roll > 0 && (p.roll -= STEP) <= 0) { p.roll = 0; if (!p.item) wearIt(p, ITEM_IDS[p.prize], ITEMS[ITEM_IDS[p.prize]].ammo); }
+    if (p.item && p.ammo <= 0 && p.state === 'up' && !cast(p)) runOut(p);
     charge(p); const vel = p.body.linvel(), loading = p.charge > KICK.wait;
 
     if (p.state === 'held') {
@@ -577,7 +585,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (p.state === 'aim') { updateAim(p); return; }
     if (p.state === 'act') { const move = FLICK[p.act.kind]; if (move && p.buf?.b === 'dodge') { p.buf = null; move(p, p.way); } else updateAct(p); return; }
 
-    if (p.buf?.b === 'dodge' && p.cdDodge <= 0 && !p.spent && p.slow <= 0 && p.limp <= 0) { p.buf = null; dodge(p); return; }
+    if (p.buf?.b === 'dodge' && p.cdDodge <= 0 && p.slow <= 0 && p.limp <= 0) { p.buf = null; if (fresh(p)) { dodge(p); return; } emit('puffed', at(p), { by: p.id }); }
     const mag = Math.min(1, Math.hypot(inp.x, inp.z)), dir = Math.atan2(inp.x, inp.z), off = Math.abs(wrap(dir - p.face));
     if (p.sprint > 0.5 && mag > 0.25 && off > 2) { p.sprint = 0; p.slow = 0.22; emit('skid', at(p), { by: p.id }); }
     if (mag <= 0.92 && p.wind > 0.35) p.spent = 0;
@@ -629,7 +637,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       const H = sim.hot, u = ball.linvel(), s = Math.hypot(u.x, u.z); H.t -= STEP; H.age += STEP;
       for (const v of players) {
         if (H.hit.has(v) || (v === H.by && H.age < 0.4) || s < 13) continue;
-        const q = at(v); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 1.25 + fat()) { H.hit.add(v); if (braced(v)) { spend(v); heft(v); break; } if (knock(v, u.x / s, u.z / s, tune.shove * (H.toss ? 1 : 1.4), H.by, { kind: H.toss ? 'dodgeball' : 'cannon', ranged: true, dmg: H.toss ? DAMAGE.dodgeball : DAMAGE.cannon, stop: 0.13 })) ball.setLinvel({ x: u.x * 0.8, y: Math.max(u.y, 2), z: u.z * 0.8 }, true); }
+        const q = at(v); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 1.25 + fat()) { H.hit.add(v); if (braced(v)) { heft(v); regain(v); break; } if (knock(v, u.x / s, u.z / s, tune.shove * (H.toss ? 1 : 1.4), H.by, { kind: H.toss ? 'dodgeball' : 'cannon', ranged: true, dmg: H.toss ? DAMAGE.dodgeball : DAMAGE.cannon, stop: 0.13 })) ball.setLinvel({ x: u.x * 0.8, y: Math.max(u.y, 2), z: u.z * 0.8 }, true); }
       }
       if (H.t <= 0 || s < 13) sim.hot = null;          // caught, or slowed down
     }
@@ -685,7 +693,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   }
 
   // ---------- One tick ----------
-  const think = createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty });
+  const think = createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh });
   Object.assign(sim, createSnapshot(sim, { at, applyTwists }));
   const reversed = players.slice().reverse();
   function step() {

@@ -60,6 +60,7 @@ try {
   await run(`__game.sim.events.push({ type: 'ole', by: 0, x: 0, y: 0, z: 0 })`); await until(`!document.querySelector('#modes').hidden`, 'the end of the tutorial'); await shot('learned'); await click('#modes .home'); await click('#practice'); assert(await run(`return document.querySelector('#learnNote').textContent.startsWith('Done') && document.querySelector('#lesson').hidden`)); await shot('practising');
   await click('#free'); await until(`__game.sim.phase === 'play'`, 'kickoff'); assert(await run(`return !__game.sim.players[0].item`), 'free play starts with nobody special'); await click('#pauseBtn'); await shot('pause'); await click('#as'); await click('#resume'); await until(`__game.sim.players[0].item === 'gun'`, 'the gun'); await click('#quit'); assert.equal(await run(`return __game.sim.tune.cast`), 0, 'and not in the next match'); await click('#practice'); await click('#free'); await click('#as'); await until(`__game.sim.players[0].item === 'gun'`, 'the gun again');
   await wait(300); await shot('practice');
+  await until(`__game.sim.phase === 'play'`, 'the whistle');      // nobody can move before it
   const z = await run(`return __game.sim.players[0].body.translation().z`);
   await key('keydown', 'KeyW'); await wait(700); await key('keyup', 'KeyW');
   assert(await run(`return __game.sim.players[0].body.translation().z`) < z - 0.5, 'W should run up the pitch');
