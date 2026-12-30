@@ -1,11 +1,11 @@
 // What each thing that happens in the sim looks, sounds and feels like. The sim decides, this only reacts.
 // To add an effect: emit the event in the sim, then add a function with the same name here.
 import { TWISTS } from '../sim/twists.js';
-import { CSS, T, TEAM, app, fx } from './setup.js';
+import { CSS, T, TEAM, app, fx, store } from './setup.js';
 import { chars, knockHat } from './characters.js';
 import { burst, pickupWords, say, special, trail, wave, words } from './particles.js';
 import { boom, punch } from './camera.js';
-import { banner, showScore } from './hud.js';
+import { banner, showScore, toast } from './hud.js';
 import { KIT } from './items.js';
 import { buzz, hiss, tone } from './sound.js';
 
@@ -83,8 +83,9 @@ const ON = {
     burst(e.x, 1.4, e.z, 14, [0xffce1f, 0xfff4dc], 4, 0.18, 0.5); wave(e.x, e.z, 2.5);
     if (me || !app.playing) say(pickupWords[e.item], e.x, e.z);
     if (near) KIT[e.item].jingle.forEach((f, k) => tone(f, f, 0.09, me ? 0.2 : 0.07, 'square', k * 0.07));
-    if (me) buzz(30);
+    if (me) { buzz(30); if (!store.get('fcs-toss')) { store.set('fcs-toss', 1); toast('Hold Kick to toss a character away'); } }      // said once, ever
   },
+  drop(e, me, near) { if (near) tone(700, 260, 0.2, me ? 0.2 : 0.06, 'triangle'); if (me) buzz(20); },
   empty(e, me) { if (me) say(special.empty, e.x, e.z); },
   aim(e, me) { if (me) tone(500, 900, 0.09, 0.12, 'triangle'); },
   shot(e, me, near) { gunshot(e, me, near, false); },

@@ -11,7 +11,7 @@ Two buttons, and what they do depends on how fast you're going:
 | **Kick** (J) | Cannon | Pass, or shoot near goal | Strike |
 | **Fire** (K) | Punch | Punch | Flying tackle |
 
-Question mark bubbles drop onto the court and turn you into a character, which changes Fire until you run out or get floored. Blue bubbles hold the common ones, and gold ones might hold a rare one:
+Question mark bubbles drop onto the court and turn you into a character, which changes Fire until you run out or get floored. Hold Kick to toss it away. Blue bubbles hold the common ones, and gold ones might hold a rare one:
 
 | | Standing | Jogging | Sprinting: the dive ends in... |
 |---|---|---|---|

@@ -1,7 +1,7 @@
 // Game rules and physics. No rendering, no DOM: the same file runs in Node for tests.
 // Every player, human or bot, is driven by the same input: {x, z, kick, fire, dodge, way}. Stick length sets the gait, and way is the direction of a dodge.
 // Around it: sim/rules.js (numbers), sim/items.js (characters and crates), sim/twists.js (house rules), sim/bots.js (bot decisions), sim/snapshot.js (save and load).
-import { BALL_R, BREAK, CARRY, CATCH, DAMAGE, DECOY, DEFAULTS, DODGE, DRAG, DRAG_TIME, G, HEAL, HEAL_WAIT, HEFT, HIDE, HP, JOG, MISS_COST, NIGHT, PARRY, PICK_TIME, PITCH, QUAKE, REST, ROUND, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, WRIGGLE, clamp, mix, moveName, turn, wrap, zoneAt } from './sim/rules.js';
+import { BALL_R, BREAK, CARRY, CATCH, DAMAGE, DECOY, DEFAULTS, DODGE, DRAG, DRAG_TIME, G, HEAL, HEAL_WAIT, HEFT, HIDE, HP, JOG, MISS_COST, NIGHT, PARRY, PICK_TIME, PITCH, QUAKE, REST, ROUND, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, TOSS, WRIGGLE, clamp, mix, moveName, turn, wrap, zoneAt } from './sim/rules.js';
 import { GOLD, ITEMS, ITEM_IDS, MAX_LOOT, SPIN, draw } from './sim/items.js';
 import { TWIST_IDS } from './sim/twists.js';
 import { createBots } from './sim/bots.js';
@@ -85,6 +85,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   function label(p, btn) {                             // drives the text on the buttons
     const g = gait(p); if (p.state === 'held') return 'Wriggle!';
     if (btn === 'fire') return p.act?.kind === 'carry' ? 'Throw!' : p.state === 'aim' ? 'Let go!' : p.comboT > 0 && !p.item && g !== 'sprint' ? ['Punch', 'Again!', 'Haymaker!'][p.combo] : moveName('fire', g, p.item);
+    if (p.hold > 0.2) return 'Toss it';
     if (sim.owner === p) return g === 'jog' && facingGoal(p) ? 'Shoot' : moveName('kick', g);
     return sim.owner === mateOf(p) ? 'Call for it' : 'Kick';
   }
@@ -106,7 +107,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       const back = -attack(p.team), front = i % 2 === 0;
       stand(p);
       Object.assign(p, {
-        cdFire: 0, inv: 0, noGrab: 0, kickAnim: 0, aimAnim: 0, slow: 0, call: 0, limp: 0, stop: 0, hurt: 0, combo: 0, comboT: 0, miss: 0, missT: 0, wind: 1, rest: 0, spent: 0, cdDodge: 0, ran: 0, way: 0, hide: 0, flung: 0, thrower: 0, launch: null, buf: null, was: {}, stride: 0, aims: 0,
+        cdFire: 0, inv: 0, noGrab: 0, kickAnim: 0, aimAnim: 0, slow: 0, call: 0, limp: 0, stop: 0, hurt: 0, combo: 0, comboT: 0, miss: 0, missT: 0, wind: 1, rest: 0, spent: 0, cdDodge: 0, ran: 0, way: 0, hide: 0, flung: 0, thrower: 0, hold: 0, launch: null, buf: null, was: {}, stride: 0, aims: 0,
         face: attack(p.team) > 0 ? 0 : Math.PI, think: 0, tell: 0, plan: null, force: null, recv: null, side: i % 3 ? 1 : -1, aimFor: 1,
         home: { x: front ? 0 : (p.team ? -5 : 5), z: back * (front ? (p.team === sim.first ? 4 : 7) : 11) },
       });
@@ -483,6 +484,9 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     for (const b of ['kick', 'fire', 'dodge']) { if (inp[b] && !p.was[b]) p.buf = { b, t: 0.16 }; p.was[b] = !!inp[b]; }
     if (inp.dodge) p.way = inp.way ?? (Math.hypot(inp.x, inp.z) > 0.25 ? Math.atan2(inp.x, inp.z) : wrap(p.face));
     if (p.buf && (p.buf.t -= STEP) <= 0) p.buf = null;
+    // Keep holding Kick to toss your character over your shoulder, for anyone to pick up
+    p.hold = inp.kick && p.item && !cast(p) && ['up', 'act'].includes(p.state) ? Math.min(TOSS, p.hold + STEP) : 0;
+    if (p.hold >= TOSS && p.state === 'up') { p.hold = 0; p.hide = 0; dropItem(p, -Math.sin(p.face), -Math.cos(p.face)); }
     if (!p.rest) p.wind = Math.min(1, p.wind + STEP / CATCH);
     if (!p.hurt && p.hp > 0) p.hp = Math.min(HP, p.hp + HEAL * STEP);
     if (p.roll > 0 && (p.roll -= STEP) <= 0) { p.roll = 0; if (!p.item) wearIt(p, ITEM_IDS[p.prize], ITEMS[ITEM_IDS[p.prize]].ammo); }

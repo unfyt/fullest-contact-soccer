@@ -1,5 +1,5 @@
 // Score, banners, button labels and the arrow to the ball.
-import { NIGHT } from '../sim/rules.js';
+import { NIGHT, TOSS } from '../sim/rules.js';
 import { TWISTS } from '../sim/twists.js';
 import { $, T, app, sim } from './setup.js';
 import { cam, renderer, stage } from './scene.js';
@@ -24,7 +24,7 @@ let bannerT = 0;
 export const banner = (text, color, ms) => { const b = $('banner'); b.classList.remove('on'); b.textContent = text; b.style.color = color; void b.offsetWidth; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms); };
 export const toast = t => { const b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { b.hidden = true; }, 3500); };
 
-const v3 = new T.Vector3(); let lastScore = '', lastReady = '';
+const v3 = new T.Vector3(); let lastScore = '', lastReady = '', lastHold = '';
 export function updateHud({ fx, fz }) {           // fx, fz: where the camera is looking
   const pm = chars[app.meId].p, fl = flip(), side = app.view === 'side';
   const s = [sim.score, sim.rounds, sim.twists].join('|'); if (s !== lastScore) { lastScore = s; showScore(); }
@@ -32,6 +32,7 @@ export function updateHud({ fx, fz }) {           // fx, fz: where the camera is
   for (const n of BUTTONS) { const el = $(n), t = sim.label(pm, n); if (el.dataset.t !== t) { el.dataset.t = t; el.querySelector('span').textContent = t; } }
   const shots = pm.item && !sim.practice ? pm.ammo : ''; if ($('ammo').textContent !== String(shots)) $('ammo').textContent = shots;
   const ready = Math.max(0, 1 - pm.cdFire).toFixed(2); if (ready !== lastReady) { lastReady = ready; $('fire').style.setProperty('--c', ready); }
+  const hold = (pm.hold > 0.2 ? 1 - pm.hold / TOSS : 1).toFixed(2); if (hold !== lastHold) { lastHold = hold; $('kick').style.setProperty('--c', hold); }
   $('fire').classList.toggle('aim', pm.state === 'aim');
   pointTo(findTarget(), fx, fz, fl, side);
 }

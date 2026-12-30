@@ -5,7 +5,7 @@
 // each one carries the full current state, so only the newest matters.
 import { STEP } from './sim.js';
 
-const ROOM = 'match8-';      // change the number when messages or saves change shape, so old and new versions never meet
+const ROOM = 'match9-';      // change the number when messages or saves change shape, so old and new versions never meet
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');

@@ -9,7 +9,7 @@ export function createSnapshot(sim, { at, applyTwists }) {
   const STATES = ['up', 'down', 'stun', 'aim', 'act', 'held'], ACTS = ['windup', 'dive', 'punch', 'step', 'roll', 'hop', 'parry', 'carry', 'lariat', 'cast', 'slam', 'drag'], PHASES = ['ready', 'play', 'goal', 'over', 'pick'], GAITS = [null, 'still', 'jog', 'sprint'], BTN = ['kick', 'fire', 'dodge'];
   const n2 = v => Math.round(v * 100) / 100, n3 = v => Math.round(v * 1000) / 1000, v3 = v => [n3(v.x), n3(v.y), n3(v.z)], xyz = a => ({ x: a[0], y: a[1], z: a[2] });
   const mask = set => { let m = 0; if (set) for (const p of set) m |= 1 << p.id; return m; }, unmask = m => new Set(players.filter(p => m >> p.id & 1));
-  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran', 'way', 'roll', 'prize', 'gold', 'hide', 'flung', 'thrower'];
+  const TIMERS = ['t', 'cdFire', 'inv', 'noGrab', 'slow', 'stop', 'limp', 'kickAnim', 'aimAnim', 'stride', 'call', 'tell', 'hp', 'hurt', 'combo', 'comboT', 'miss', 'missT', 'wind', 'rest', 'spent', 'cdDodge', 'ran', 'way', 'roll', 'prize', 'gold', 'hide', 'flung', 'thrower', 'hold'];
 
   function save() {
     const H = sim.hot;
