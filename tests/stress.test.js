@@ -21,7 +21,8 @@ try {
       return { frames: __frames.length, code: at(0, 0.5), code95: at(0, 0.95), codeWorst: at(0, 1), calls: at(1, 0.5), callsWorst: at(1, 1), triangles: at(2, 0.5), frame: at(3, 0.5), frame95: at(3, 0.95) }`);
     console.log(name.padEnd(10), `code ${r.code} ms (95%: ${r.code95}, worst ${r.codeWorst}), drawn ${r.calls} (worst ${r.callsWorst}), triangles ${r.triangles}, whole frame ${r.frame} ms (95%: ${r.frame95})`); return r;
   };
-  await wait(300); const before = await memory(), quiet = await measure('normal', 4000);
+  await wait(300); const before = await memory(), goTo = n => run(`(await import('/view/arena.js')).goTo(${n})`), places = [];
+  for (const n of [1, 2, 3]) { await goTo(n); await wait(200); places.push(await measure('place ' + n, 1500)); } await goTo(0); await wait(200); const quiet = await measure('normal', 4000);
 
   // Dress everyone, then keep hitting things
   await run(`const { dress } = await import('/view/looks.js'), { chars } = await import('/view/characters.js'), { app } = await import('/view/setup.js'); app.flash = true;
@@ -40,7 +41,7 @@ try {
   const busy = measure('chaos', 9000); await wait(4000); await shot('chaos'); const chaos = await busy, after = await memory();
   console.log(`first-time work: ${after.shaders - before.shaders} shaders and ${after.textures - before.textures} textures (${dressed.shaders - before.shaders} and ${dressed.textures - before.textures} from hats and twists)`);
   assert.deepEqual(problems, []);
-  assert(quiet.calls <= LIMIT.calls, `${quiet.calls} things drawn in a normal frame, the limit is ${LIMIT.calls}`); assert(chaos.callsWorst <= LIMIT.worst, `${chaos.callsWorst} things drawn in the worst frame, the limit is ${LIMIT.worst}`);
+  for (const { calls } of [quiet, ...places]) assert(calls <= LIMIT.calls, `${calls} things drawn in a normal frame, the limit is ${LIMIT.calls}`); assert(chaos.callsWorst <= LIMIT.worst, `${chaos.callsWorst} things drawn in the worst frame, the limit is ${LIMIT.worst}`);
   assert.equal(after.shaders, before.shaders, 'shaders should all be ready before kickoff'); assert.equal(after.textures, before.textures, 'textures should all be uploaded before kickoff');
   console.log('stress ok');
 } finally { await close(); }

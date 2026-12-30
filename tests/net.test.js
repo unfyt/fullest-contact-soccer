@@ -52,7 +52,7 @@ const pct = (list, p) => [...list].sort((a, b) => a - b)[list.length * p | 0];
 
 const host = await player(true), guest = await player(false);
 await wait(1500); assert.equal(guest.net.host, host.net.me, 'the guest should find the host'); assert(guest.net.seat >= 0, 'the guest should get a seat');
-host.net.start(); await wait(SECONDS * 1000);
+host.net.start(2); await wait(SECONDS * 1000); assert.equal(guest.net.place, 2, 'everyone should be in the same stadium');
 const lag = pct(guest.lag.slice(200), 0.5), typical = pct(guest.jumps, 0.5), bad = pct(guest.jumps, 0.95);
 assert(typical < 0.05, `the guest's own player should rarely be corrected, typical was ${typical}`);
 assert(lag < LATENCY * 2 + 250, `the guest is ${lag} ms ahead`);

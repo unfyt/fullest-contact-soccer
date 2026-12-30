@@ -74,6 +74,15 @@ try {
     for (const e of EVENTS) await run(`__game.sim.events.push(${JSON.stringify({ x: 1, y: 1, z: 2, ...e })}); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
     await wait(250); await shot(view); await run(`document.querySelector('#view').click()`);
   }
+  // A match opens on the far goal and the stands, and by the whistle the camera is looking down at you
+  const seen = () => run(`const { cam } = await import('/view/scene.js'), { T } = await import('/view/setup.js'), { chars } = await import('/view/characters.js'), p = chars[0].root.position.clone().project(cam), stand = new T.Vector3(0, 3, -22).project(cam); return { stand: Math.abs(stand.y) < 1 && stand.z < 1, tilt: cam.getWorldDirection(new T.Vector3()).y, me: Math.abs(p.x) < 1 && Math.abs(p.y) < 1 }`);
+  await click('#quit'); await phone(true); await click('#go'); await click('#solo'); await until(`__game.sim.timer < 1.5`, 'the opening'); const wide = await seen(); await shot('opening'); assert(wide.stand && wide.tilt > -0.4, 'a match should open with a look at the stadium'); await until(`__game.sim.phase === 'play'`, 'kickoff'); const close = await seen(); assert(close.me && close.tilt < -0.5, 'then come down to you'); await phone(false);
+  // Every place: everybody who came is somewhere real, and looking at the ball
+  for (const n of [1, 2, 3, 0]) {
+    assert.deepEqual(await run(`const { goTo, placeName } = await import('/view/arena.js'), { T } = await import('/view/setup.js'), { scene } = await import('/view/scene.js'); goTo(${n}); await new Promise(r => setTimeout(r, 900)); const bad = [], m = new T.Matrix4(), at = new T.Vector3(), way = new T.Vector3(), b = __game.sim.ball.translation(), copies = scene.children.filter(o => o.isInstancedMesh && o.visible && o.count);
+      const [bodies, heads] = copies; if (bodies.count < 5) bad.push('nobody came'); for (const o of copies) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); if (!m.elements.every(Number.isFinite)) bad.push('someone is nowhere'); }
+      for (let i = 0; i < heads.count; i++) { heads.getMatrixAt(i, m); at.setFromMatrixPosition(m); way.setFromMatrixColumn(m, 2); if (way.x * (b.x - at.x) + way.z * (b.z - at.z) <= 0) bad.push('someone is looking away'); } return [...new Set(bad)].map(t => placeName() + ': ' + t)`), []); await shot('place-' + n);
+  }
   await run(`__game.sim.rounds = [3, 1]; Object.assign(__game.sim.players[0].stats, { floored: 9, kos: 4 }); __game.sim.events.push({type:'over',x:0,y:0,z:0})`); await until(`document.querySelector('#title').textContent === 'You won'`, 'the result screen');
   assert(await run(`return document.querySelector('#result .awards .new')?.textContent.includes('Bandages')`), 'an award should unlock a look'); await shot('awards');
   await linedUp('at the end of a match'); await phone(true); await wait(300); await shot('awards-phone'); await phone(false);

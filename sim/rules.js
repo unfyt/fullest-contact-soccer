@@ -15,6 +15,7 @@ export const DIVE = { ready: 0.18, dur: 0.44, pace: 1.2, wide: 1.1, whiff: 0.95,
 export const GET_UP = 0.92;                                          // what each press leaves of your time on the floor
 // After a goal: how long it lasts, how long a celebration takes, when the scorer starts one if they haven't, and how close a teammate gets roped in.
 // Their order is saved, so add to the end. Poses are in view/characters.js
+export const OPENING = 1.7;                      // before the first kickoff, while the camera has a look around
 export const GOAL_TIME = 3.4, PARTY = { time: 2.2, after: 0.8, near: 5 }, SOLO = ['fish', 'slide', 'spin', 'robot'], DUO = ['bump', 'row', 'five'];
 export const partyOf = n => (n < 20 ? SOLO[n] : DUO[n % 10]);       // 0 up: alone. 20 up: with a teammate. 30 up: you're the teammate
 // Kicking: letting go of Kick sends the ball where you're aiming. soft to hard is what a flick can do, tap is a plain press (0 to 1 between them).

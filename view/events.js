@@ -1,5 +1,6 @@
 // What each thing that happens in the sim looks, sounds and feels like. The sim decides, this only reacts.
 // To add an effect: emit the event in the sim, then add a function with the same name here.
+import { judge } from './arena.js';
 import { TWISTS } from '../sim/twists.js';
 import { CSS, T, TEAM, app, fx, rand, store } from './setup.js';
 import { chars, knockHat } from './characters.js';
@@ -22,7 +23,7 @@ const ON = {
     burst(e.x, 0.9, e.z, 8 + h * 18 | 0, [0xfff4dc, 0xffce1f, 0xf7a184], 4 + h * 6, 0.16 + h * 0.12); wave(e.x, e.z, 2 + h * 3.5);
     say(special[e.kind] || words[wordNo++ % words.length], e.x, e.z);
     if (near) thump((me ? 1 : 0.35) * (0.5 + h * 0.5));
-    if (e.kind === 'head' || e.kind === 'ko') knockHat(chars[e.victim], e.dx, e.dz);
+    if (near && h > 0.5) judge(); if (e.kind === 'head' || e.kind === 'ko') knockHat(chars[e.victim], e.dx, e.dz);
     if (!me) return;
     shake(0.45 + h * 0.55); punch(e.dx, e.dz, 0.4 + h * 0.8); buzz(onMe ? 80 : 30 + h * 30);
     if (h > 0.5 || onMe) boom(e.x, 1, e.z, 0.06 + h * 0.05);

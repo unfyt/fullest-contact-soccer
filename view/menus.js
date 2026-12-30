@@ -2,12 +2,13 @@
 // matches. Choosing how you look is in player.js, and the tutorial card in lessons.js.
 import { DEFAULTS } from '../sim.js';
 import { cleanCode, createSession, newCode } from '../net.js';
-import { $, RULES, app, go, sim, store, tune } from './setup.js';
+import { $, CSS, RULES, app, go, sim, store, tune } from './setup.js';
 import { ITEM_IDS } from '../sim/items.js';
 import { KIT } from './items.js';
 import { chars, setTag } from './characters.js';
 import { LOOKS, awards, caught, myLook, present, win } from './looks.js';
 import { disperse, lineUp } from './lineup.js';
+import { goTo, placeName, somewhere } from './arena.js';
 import { drawPage } from './paper.js';
 import { beginLesson, endLesson, isLearned, onFinish } from './lessons.js';
 import { closePlayer, nick, onChange, openPlayer } from './player.js';
@@ -62,9 +63,9 @@ function show(id) {
   const booked = ended && (id === 'result' || id === 'lobby'); document.body.classList.toggle('booked', !!booked); if (booked) lineUp(ended); else if (app.lineup) { disperse(); dressAll(); }
   if (id === 'player') openPlayer(); else closePlayer(); if (id === 'practising') $('learnNote').textContent = isLearned() ? 'Done. Do it again if you like' : 'Run, kick, fight, dodge';
 }
-function enter() { wake(); clearAwards(); show(null); document.body.classList.add('playing'); $('hud').hidden = false; app.playing = true; showScore(); banner('', '', 0); document.activeElement?.blur(); }
+function enter() { wake(); clearAwards(); show(null); document.body.classList.add('playing'); $('hud').hidden = false; app.playing = true; showScore(); if (app.net) goTo(app.net.place); banner(mode === 'lesson' && !app.net ? '' : placeName(), CSS[1], 1500, 'place'); document.activeElement?.blur(); }
 function start(what) {
-  mode = what; endLesson(); sheet(null); app.meId = 0; sim.players.forEach((p, i) => { p.human = i === 0; }); sim.practice = what !== 'solo'; sim.newMatch(); if (what === 'lesson') beginLesson(); syncTune(); sim.events.length = 0;
+  mode = what; goTo(what === 'lesson' ? 0 : somewhere()); endLesson(); sheet(null); app.meId = 0; sim.players.forEach((p, i) => { p.human = i === 0; }); sim.practice = what !== 'solo'; sim.newMatch(); if (what === 'lesson') beginLesson(); syncTune(); sim.events.length = 0;
   if (resume) { sim.score = resume.score; sim.rounds = resume.rounds || [0, 0]; sim.twists = (resume.twists || []).filter(t => t.id); sim.load(sim.save()); resume = null; } enter();
 }
 function idle() { app.playing = false; endLesson(); document.body.classList.remove('playing'); $('hud').hidden = true; release(); }
@@ -130,7 +131,7 @@ async function connect(code, hosting) {
     say2(e.message === 'no-room' ? "Can't connect here. You need to be signed in to Claude and invited to this page." : "Couldn't connect. Check your internet and try again.");
   } finally { $('make').disabled = $('join').disabled = false; }
 }
-function attractWatch() { show(null); idle(); toast('This match is full, so you are watching.'); }
+function attractWatch() { goTo(app.net.place); show(null); idle(); toast('This match is full, so you are watching.'); }
 const SPOTS = ['Blue', 'Blue', 'Yellow', 'Yellow'];
 $('seats').innerHTML = [0, 2, 1, 3].map(i => `<button data-i="${i}" class="${i < 2 ? 'b' : 'y'}"><b></b><small>${SPOTS[i]}</small></button>`).join('');
 $('seats').onclick = e => { const b = e.target.closest('button'); if (b && app.net) app.net.pick(+b.dataset.i); };
@@ -153,7 +154,7 @@ $('make').onclick = () => connect(newCode(), true);
 $('join').onclick = () => { const c = cleanCode($('code').value); if (c.length < 4) { say2('Codes are four letters or numbers.'); return; } connect(c, false); };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('partyBack').onclick = () => { joining++; $('make').disabled = $('join').disabled = false; openModes(); }; $('leave').onclick = goHome;
-const kickOff = () => { if (app.net?.role !== 'host') return; syncTune(); overAt = 0; app.net.start(); app.meId = Math.max(0, app.net.seat); enter(); };
+const kickOff = () => { if (app.net?.role !== 'host') return; syncTune(); overAt = 0; app.net.start(somewhere()); app.meId = Math.max(0, app.net.seat); enter(); };
 $('startNet').onclick = kickOff;
 $('copy').onclick = async () => { const link = PAGE + '#play-' + app.net.code; try { await navigator.clipboard.writeText(link); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = link; } setTimeout(() => { $('copy').textContent = 'Copy link'; }, 2500); };
 // Keep the score if the page updates mid-match

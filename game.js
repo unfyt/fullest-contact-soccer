@@ -1,7 +1,8 @@
 // Starts the game and runs the loop. The rules live in sim.js, online play in net.js, and everything you see or hear in view/.
 import { STEP } from './sim.js';
 import { app, calm, fx, sim } from './view/setup.js';
-import { cam, cheer, dressCourt, easeOff, renderer } from './view/scene.js';
+import { cam, easeOff, renderer } from './view/scene.js';
+import { cheer, dressCourt } from './view/arena.js';
 import { animateChar, chars, pose } from './view/characters.js';
 import { updateParticles } from './view/particles.js';
 import { updateMarkers } from './view/markers.js';
@@ -43,7 +44,7 @@ function frame(now) {
   const between = acc / STEP;
   placeBall(between, dt); for (const c of chars) animateChar(c, between, dt); if (app.preview) pose(chars[app.meId]); else if (app.lineup) poseLineup();
   updateMarkers(dt); updateParticles(dt, raw);
-  fx.hype = Math.max(0, fx.hype - dt * 0.3); if (!calm) cheer(app.time);
+  fx.hype = Math.max(0, fx.hype - dt * 0.3); if (!calm) cheer(app.time, dt);
   const look = moveCamera(raw); if (app.playing) updateHud(look);
   draw(raw); codeMs = performance.now() - drawn;
 }

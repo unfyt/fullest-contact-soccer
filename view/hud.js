@@ -24,7 +24,7 @@ function showPick() {
   const left = String(Math.max(0, Math.ceil(sim.timer))); if ($('pickTime').textContent !== left) $('pickTime').textContent = left;
 }
 let bannerT = 0;
-export const banner = (text, color, ms) => { const b = $('banner'); b.classList.remove('on'); b.textContent = text; b.style.color = color; void b.offsetWidth; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms); };
+export const banner = (text, color, ms, where = '') => { const b = $('banner'); b.className = 'big ' + where; b.textContent = text; b.style.color = color; void b.offsetWidth; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms); };
 export const toast = t => { const b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { b.hidden = true; }, 3500); };
 
 const v3 = new T.Vector3(); let lastScore = '', lastReady = '', lastHold = '';

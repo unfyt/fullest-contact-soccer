@@ -1,4 +1,6 @@
-# Fullest contact soccer
+# Walk It Off (fuller contact soccer)
+
+The folder, the repository and the address still say `fullest-contact-soccer`, from before it had a name.
 
 A browser "friend slop" soccer game: low-poly, very simple, and full contact on purpose. Touchstones are Golf With Your Friends, Mario Strikers, and Stick Fight for the pickups. It must play well on a phone.
 
@@ -23,13 +25,14 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `game.js`: starts everything and runs the loop.
 - `view/setup.js`: loads the libraries. Holds shared state: `app` (what's on screen), `fx` (fading effects), `tune` (settings).
 - `view/events.js`: how each sim event looks, sounds and feels. One function per event name.
-- `view/scene.js` court and crowd, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `flick.js` how hard a flick was, `menus.js` every screen and the lobby, `player.js` the screen where you choose your name and looks, `lessons.js` the tutorial card, `looks.js` awards and the hats they unlock, `lineup.js` the end of a match, `paper.js` how the menus are drawn, `sound.js`, `ease.js` what slow phones give up, `update.js` getting new versions onto phones.
+- `view/scene.js` the renderer and helpers for building things, `arena.js` the court, the places and who's watching, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `flick.js` how hard a flick was, `menus.js` every screen and the lobby, `player.js` the screen where you choose your name and looks, `lessons.js` the tutorial card, `looks.js` awards and the hats they unlock, `lineup.js` the end of a match, `paper.js` how the menus are drawn, `sound.js`, `ease.js` what slow phones give up, `update.js` getting new versions onto phones.
 
 **The rest**
 
 - `net.js`: online play.
 - `p2p.js`: Trystero 0.27.0, bundled and minified. Don't edit it. To update: `npx esbuild node_modules/trystero/dist/index.mjs --bundle --minify --format=esm --outfile=p2p.js`
 - `rapier.js`: the physics library without the 4 MB of text baked into it; the binary comes from the CDN. Don't edit it. After changing the Rapier version, run `node tools/slim-rapier.js`.
+- `tools/logo.js`: draws the logo and the tab icon into `index.html`. Run it after changing either: `node tools/logo.js`
 - `tests/page.js`: opens the real page for the browser and stress tests.
 - `config.js`: app ID and optional TURN relay, for the self-hosted version.
 
@@ -52,9 +55,10 @@ The online test runs in real time, so don't run it alongside the browser test. A
 - **A character:** add it to the end of `sim/items.js` (`rare` if it's unfair), give it Fire moves in `FIRE_WITH` in `sim.js`, and its look, sound, reel icon and help text in `view/items.js`. Crates, the reel, dropping, saving, button labels, the help screen and the dev menu's switch then work by themselves. Teach bots to use it in `sim/bots.js`. In code, a character is a player's `item`.
 - **A move that's aimed with a flick:** make it an `act`, and add one line to `FLICK` in `sim.js`.
 - **A move:** write a function in `sim.js` that emits an event, then give that event a function in `view/events.js`, and a pose in `animateChar`. If it's a new `act` kind, add it to the end of `ACTS` in `sim/snapshot.js`. Read "Two buttons, three speeds" below first.
-- **A twist:** add it to the end of `sim/twists.js`, then use `on('id', team)` in `sim.js` where things should differ, or `applyTwists` if the world itself changes. Say how it reads to the other team in `THEIRS` in `view/hud.js`. Shared ones show on the court (`dressCourt` in `view/scene.js`), a curse shows on the players (`cursed` in `view/characters.js`). Then measure it with `tests/curses.js`. `tests/combat.test.js` plays all of them at once.
+- **A twist:** add it to the end of `sim/twists.js`, then use `on('id', team)` in `sim.js` where things should differ, or `applyTwists` if the world itself changes. Say how it reads to the other team in `THEIRS` in `view/hud.js`. Shared ones show on the court (`dressCourt` in `view/arena.js`), a curse shows on the players (`cursed` in `view/characters.js`). Then measure it with `tests/curses.js`. `tests/combat.test.js` plays all of them at once.
 - **A tutorial step:** add it in `sim/lessons.js`, then teach `tests/lessons.test.js` to do it. The test plays every step, so an impossible one can't ship.
 - **A skin tone, hair style or hair colour:** add it to the end of `SKINS`, `STYLES` or `TINTS` in `view/characters.js`. They're saved and sent as positions in the list, one digit each, so ten of each at most.
+- **A place to play:** an entry at the end of `PLACES` in `view/arena.js`: colours, four boards, a floor and what's around it. On a phone held upright you mostly see the floor, so start there, in tones close to the court. The browser test visits the first four, so add yours to its list.
 - **A hat:** an entry in `LOOKS` in `view/looks.js`, and what its card says in `CHARGES` in `view/lineup.js`. A new kind of award may need a new count in `STATS` in `sim/rules.js`.
 - **A player or match field:** save and load it in `sim/snapshot.js`. `tests/save.test.js` fails if you forget.
 - **A celebration:** a name at the end of `SOLO` or `DUO` in `sim/rules.js`, a pose in `PARTIES` in `view/characters.js`, and a tune in `TUNES` in `view/events.js`. If it moves you, add that to `party` in `sim.js`. Then update the count in `tests/combat.test.js`.
@@ -84,7 +88,10 @@ The online test runs in real time, so don't run it alongside the browser test. A
 - **Health makes hits add up.** Two full combos, or a tackle and a combo, is a knockout: the long knockdown, then back at full. It heals after 3 seconds without a hit, and carries over between goals. Numbers are in `DAMAGE` in `sim/rules.js`.
 - **A night is first to 3 rounds, a round is first to 3 goals.** Before this, matches lasted about 84 seconds and nothing carried over, so it got old in five minutes. The losing team picks one of three twists, and twists stay all night.
 - **Twists even things up.** They used to hit everyone, so losing a round got you nothing. Now the pick is a curse on the winners or a perk for the losers, so the further ahead you are, the more you carry. At two rounds each, one shared rule is added for everybody, because all four sliding on ice together is too good to lose, and the ball can't belong to one team. Curses are weaker than the shared versions: on full ice, a cursed bot team let in 87% of the goals, and now it's about 63%. The rest measure between 44% and 55%, too close to call with bots.
-- **The loading screen always moves.** It's plain CSS at the top of the body in `index.html`, animating only position and opacity, so it keeps going while the phone is stuck preparing graphics. It offers another go after 15 seconds, or at once if something fails to load.
+- **The name is Walk It Off**, with (fuller contact soccer) under it so people can tell what it is. No Refs, Got the Ball and Ball Optional were the others; Studs Up is already a football game on Steam. The letters are folded from one strip of card, and the last F has a plaster on it.
+- **Places are only for looks.** One is picked at random each match, never the same twice running, and the tutorial is always on the street. Online the host picks (`place` in `net.js`). A match opens with a 1.7 second look around (`OPENING`), up from a 0.9 second wait, because in play you barely see the stands on a phone. People who prefer reduced motion only get the name.
+- **The crowd watches the ball.** Folded card like the players, every head turning together. Three judges mark the big hits: 9, 9 and 2.
+- **The loading screen always moves.** The logo gets coloured in instead of a bar filling up: a window slides one way and the picture inside it the other. It's plain CSS at the top of the body in `index.html`, animating only position and opacity, so it keeps going while the phone is stuck preparing graphics. It offers another go after 15 seconds, or at once if something fails to load.
 - **Menus go Play, Practice, Your player.** Play splits into single player and multiplayer. In a match there are only two icons: a question mark for help, and pause for resume, restart and quit. The dev menu (sliders, frame rate, frozen bots) is a small link inside pause. In the menus the pause icon turns into settings.
 - **Folded card, in a shirt that's too big.** Rounder, glossier players with outlines, noses and big expressions were mocked up and turned down, because they looked like AI-made cartoon videos. So: flat facets, no outline, no mouth, level brows, and detail only on the shirt. `FOLDS` and `SHIRT` in `view/scene.js` are the shirt's shape, and `shirt` in `view/characters.js` paints it. The head drops into the collar when you're floored or rolling. The team owns the body (blue: sash, cream shorts; yellow: hoop, navy shorts) and the player owns the head. Garments sit on the shirt with `onShirt`.
 - **Hats are folded too, and a bit wrong.** `folds` in `view/scene.js` wraps a strip of card into a tube: the top hat has been sat on, the traffic cone flops, the halo is on a stick. The ball's panels are each one flat piece. A paper fortune teller was mocked up for the crates and turned down.

@@ -1,4 +1,4 @@
-# The soul of the game
+# The soul of Walk It Off
 
 What this game is, and how to tell whether a change belongs in it. If an idea is good but breaks something here, change the idea, or change this page on purpose.
 
@@ -35,7 +35,7 @@ Every feature should make that moment happen more often, land harder, or be funn
 - Folded from stiff card: a few big flat panels, hard edges, flat colour. No outlines, soft shading or gloss.
 - Menus are crayon on sketchbook paper, as if one kid made the whole game.
 - Everyone is lost in a shirt three sizes too big. Their faces are blank: square eyes over a tall collar, and no mouth.
-- A coral street court under a bright sky, with blue against yellow. Ink navy for outlines and cream for paper, like a comic.
+- Blue against yellow, wherever you're playing: a coral street court, a muddy park, a supermarket car park, a huge stadium nobody came to. The joke is always the place, told straight. Ink navy for outlines and cream for paper, like a comic.
 - Cartoon violence only. Hats fly off and people go limp and spin. No blood, no injuries that last, and everyone gets up.
 - Sounds are thumps, whooshes and toy pops.
 - The words are short and deadpan: BONK, OOF, MY LEG. The game never explains its own joke.

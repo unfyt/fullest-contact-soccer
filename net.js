@@ -6,7 +6,7 @@
 import { STEP } from './sim.js';
 import { KICK } from './sim/rules.js';
 
-const ROOM = 'match16-';      // change the number when messages or saves change shape, so old and new versions never meet
+const ROOM = 'match17-';      // change the number when messages or saves change shape, so old and new versions never meet
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');
@@ -43,7 +43,7 @@ const QUIET = new Set(['touch', 'up', 'tell', 'spark']);
 
 export async function createSession({ sim, code, hosting, nick, look = () => '', tune, hooks }) {
   const now = () => performance.now(), peers = new Map();       // peer -> {t, n, w, q, ...input queue}
-  const S = { code, role: hosting ? 'host' : 'guest', epoch: hosting ? 1 : 0, host: '', seats: ['', '', '', ''], names: {}, looks: {}, st: 'lobby', seat: -1, me: '', want: -1, waiting: !hosting };
+  const S = { code, role: hosting ? 'host' : 'guest', epoch: hosting ? 1 : 0, host: '', seats: ['', '', '', ''], names: {}, looks: {}, st: 'lobby', place: 0, seat: -1, me: '', want: -1, waiting: !hosting };
   let ring = [], evId = 0, seenEv = -1, lastSnap = 0, lastTick = -1, seq = 0, pending = [], sentAt = 0, dead = false;
   const recent = [], mine = [];                                 // mine: [who, when] for hits already shown locally, so the host's copy isn't shown twice
 
@@ -62,7 +62,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
     if (!m.e || m.e < S.epoch || (m.e === S.epoch && S.role === 'host' && id > S.me)) return;
     if (S.role === 'host' || m.e > S.epoch) { S.role = 'guest'; lastTick = -1; pending = []; sim.remote = true; }
     const first = S.waiting || S.host !== id;
-    S.host = id; S.epoch = m.e; S.waiting = false; lastSnap = now(); S.names = m.nm || {}; S.looks = m.lk || {};
+    S.host = id; S.epoch = m.e; S.waiting = false; lastSnap = now(); S.names = m.nm || {}; S.looks = m.lk || {}; S.place = m.pl | 0;
     const was = S.st, seat0 = S.seat; S.seats = m.seats; S.seat = S.seats.indexOf(S.me); S.st = m.st;
     if (m.tu) tune.forEach((k, i) => { sim.tune[k] = m.tu[i]; });
     if (S.st === 'play') {
@@ -146,7 +146,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
     const t = now(); if (dead || t - sentAt < (S.st === 'play' ? 35 : 200)) return; sentAt = t;
     const m = { n: nick(), w: S.want, c: look() };
     if (S.role === 'host') {
-      seatPeople(); Object.assign(m, { e: S.epoch, seats: S.seats, st: S.st, nm: S.names, lk: S.looks, tu: tune.map(k => sim.tune[k]) });
+      seatPeople(); Object.assign(m, { e: S.epoch, seats: S.seats, st: S.st, pl: S.place, nm: S.names, lk: S.looks, tu: tune.map(k => sim.tune[k]) });
       if (S.st === 'play') { m.s = sim.save(); m.a = S.seats.map(id => peers.get(id)?.ack || 0); m.ev = ring.map(r => r[1]); while (m.ev.length && JSON.stringify(m).length > 3900) m.ev.shift(); }
     } else {
       if (S.st === 'play' && recent.length) m.i = [seq, recent];
@@ -157,7 +157,8 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
 
   return Object.assign(S, {
     step, pump, waitingFor: () => (now() - joinedAt) / 1000, lag: () => pending.length * STEP * 1000,
-    start() { S.st = 'play'; sim.remote = false; S.seats.forEach((id, i) => { sim.players[i].human = !!id; }); sim.newMatch(); sim.events.length = 0; ring = []; },
+    start(place = 0) { S.st = 'play'; S.place = place;      // place: where it's played, which is only for looks
+      sim.remote = false; S.seats.forEach((id, i) => { sim.players[i].human = !!id; }); sim.newMatch(); sim.events.length = 0; ring = []; },
     pick(i) { if (S.role === 'host') { if (S.st === 'lobby' && !S.seats[i]) { S.seats[S.seat] = ''; S.seats[i] = S.me; seatPeople(); hooks.lobby(); } } else S.want = i; sentAt = 0; },
     leave() { dead = true; sim.remote = false; link.leave(); },
   });

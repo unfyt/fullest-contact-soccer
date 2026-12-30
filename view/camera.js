@@ -8,7 +8,7 @@ import { tone } from './sound.js';
 
 const focus = new T.Vector3(), tv = new T.Vector3(), v3 = new T.Vector3(), aimPt = new T.Vector3(), scopeCam = new T.PerspectiveCamera(34, 1, 0.1, 160), sd = { x: 0, z: 1 };
 let zoom = 0, lastZone = '', scopeV = null, impactCd = 0, shadowBeat = 0;
-const impactAt = new T.Vector3(), pp = new T.Vector3(), pv = new T.Vector3();
+const impactAt = new T.Vector3(), pp = new T.Vector3(), pv = new T.Vector3(), turn = new T.Quaternion();
 export const punch = (dx, dz, k) => { if (calm) return; pv.x += (dx || 0) * k * 22 * tune.shake; pv.z += (dz || 0) * k * 22 * tune.shake; fx.fovKick = Math.max(fx.fovKick, k * 7 * tune.shake); };
 export const boom = (x, y, z, len) => { if (!app.flash || impactCd > 0) return; fx.impact = len; impactCd = 0.5; impactAt.set(x, y, z); };   // never more than two a second
 
@@ -47,6 +47,9 @@ export function moveCamera(raw) {                 // returns the spot it looks a
   else { cam.position.set(x * 0.9, dist * (tall ? 0.74 : 0.62), z + fl * dist * 0.7); cam.lookAt(x, 0.3, z + fl * (app.playing ? (tall ? 1.6 : -0.6) : (tall ? 4.5 : 3))); }
   cam.position.add(pp); cam.position.x += rand(-j, j); cam.position.y += rand(-j, j); cam.rotateZ(rand(-j, j) * 0.07);
   cam.fov = baseFov - fx.fovKick + (app.playing && !calm ? pm.sprint * 5 : 0); cam.updateProjectionMatrix();
+  // A match opens with a look at where you are, then comes down behind you in time for the whistle
+  const opening = app.playing && !calm && !sim.practice && sim.phase === 'ready' && !sim.rounds[0] && !sim.rounds[1] && !sim.score[0] && !sim.score[1] ? T.MathUtils.smoothstep(sim.timer, 0, 0.7) : 0;
+  if (opening) { v3.copy(cam.position); turn.copy(cam.quaternion); cam.position.set(fl * (4 + sim.timer * 2), 7.5, fl * 21); cam.lookAt(fl * -1.5, 3.2, fl * -12); cam.position.lerpVectors(v3, cam.position, opening); cam.quaternion.slerp(turn, 1 - opening); }
   sun.position.set(x - 9, 24, z + 9); sun.target.position.set(x, 0, z);
   return { fx: x, fz: z };
 }
