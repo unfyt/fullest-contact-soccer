@@ -4,9 +4,9 @@ import { judge } from './arena.js';
 import { TWISTS } from '../sim/twists.js';
 import { CSS, T, TEAM, app, fx, rand, store } from './setup.js';
 import { chars, knockHat } from './characters.js';
-import { burst, pickupWords, say, special, trail, wave, words } from './particles.js';
+import { burst, counting, pickupWords, say, special, tally, trail, wave, words } from './particles.js';
 import { boom, punch } from './camera.js';
-import { banner, showScore, toast } from './hud.js';
+import { banner, rewarded, showScore, toast } from './hud.js';
 import { KIT } from './items.js';
 import { buzz, hiss, tone } from './sound.js';
 
@@ -22,6 +22,7 @@ const ON = {
     const h = HEAVY[e.kind], onMe = e.victim === app.meId;
     burst(e.x, 0.9, e.z, 8 + h * 18 | 0, [0xfff4dc, 0xffce1f, 0xf7a184], 4 + h * 6, 0.16 + h * 0.12); wave(e.x, e.z, 2 + h * 3.5);
     say(special[e.kind] || words[wordNo++ % words.length], e.x, e.z);
+    if (me && e.by === app.meId && (e.kind === 'haymaker' || (e.kind === 'ko' && counting()))) tally(3, e.x, e.z);
     if (near) thump((me ? 1 : 0.35) * (0.5 + h * 0.5));
     if (near && h > 0.5) judge(); if (e.kind === 'head' || e.kind === 'ko') knockHat(chars[e.victim], e.dx, e.dz);
     if (!me) return;
@@ -33,6 +34,7 @@ const ON = {
     burst(e.x, 1.2, e.z, punch1 ? 8 + e.n * 5 : 12, [0xffe36b, 0xffffff], 5, 0.17, 0.45);
     if (near && punch1) { const k = me ? 1 : 0.35; tone(190 + e.n * 70, 55, 0.12, 0.7 * k); hiss(1300 + e.n * 500, 0.07, 0.6 * k); }
     else if (near) { tone(320, 90, 0.16, 0.45, 'triangle'); hiss(1200, 0.08, 0.3); }
+    if (me && punch1 && e.by === app.meId) tally(e.n + 1, e.x, e.z);
     if (me) { shake(punch1 ? 0.3 + e.n * 0.1 : 0.45); punch(e.dx, e.dz, 0.45); buzz(e.victim === app.meId ? 40 : 15); }
   },
 
@@ -91,6 +93,7 @@ const ON = {
     if (me) { buzz(30); if (!store.get('fcs-toss')) { store.set('fcs-toss', 1); toast('Hold the icon by the buttons to toss a character away'); } }      // said once, ever
   },
   drop(e, me, near) { if (near) tone(700, 260, 0.2, me ? 0.2 : 0.06, 'triangle'); if (me) buzz(20); },
+  regain(e, me) { if (me) { rewarded(); [784, 1175].forEach((f, k) => tone(f, f, 0.09, 0.16, 'square', k * 0.07)); buzz([10, 30, 20]); } },      // a use back, for a risky move that worked
   empty(e, me) { if (me) say(special.empty, e.x, e.z); },
   aim(e, me) { if (me) tone(500, 900, 0.09, 0.12, 'triangle'); },
   shot(e, me, near) { gunshot(e, me, near, false); },

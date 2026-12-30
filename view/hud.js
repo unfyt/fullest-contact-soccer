@@ -42,6 +42,9 @@ function drawPerk() {
   const el = $('drop'), k = KIT[worn], g = $('dropIcon').getContext('2d'); el.classList.toggle('empty', !k); el.setAttribute('aria-label', k ? `${k.name}. Hold to toss it` : 'No character'); g.clearRect(0, 0, 96, 96);
   if (k) { g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#16204f'; k.icon(g); }
 }
+// A use came back: the icon jumps, with a small +1. It stays in the corner, so nothing covers the game
+export function rewarded() { const el = $('drop'); el.classList.remove('back'); void el.offsetWidth; el.classList.add('back'); }
+$('plus').addEventListener('animationend', () => $('drop').classList.remove('back'));
 let pressedAt = 0;
 $('drop').addEventListener('pointerdown', () => { pressedAt = performance.now(); });
 $('drop').addEventListener('pointerup', () => { if (worn && !sim.tune.cast && performance.now() - pressedAt < TOSS * 700) toast('Hold it to toss it away.'); });

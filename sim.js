@@ -170,7 +170,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   }
   // The last use doesn't take the costume off halfway through a move: updatePlayer calls runOut once you're back on your feet
   function spend(p) { if (p.item && !cast(p)) p.ammo = Math.max(0, p.ammo - 1); }
-  function regain(p) { if (p.item && !cast(p)) p.ammo = Math.max(p.ammo, Math.min(ITEMS[p.item].ammo, p.ammo + 1)); }
+  function regain(p) { if (!p.item || cast(p) || p.ammo >= ITEMS[p.item].ammo) return; p.ammo++; emit('regain', at(p), { by: p.id }); }
   function runOut(p) { p.item = null; p.ammo = 0; emit('empty', at(p), { by: p.id }); }
   function wearIt(p, item, ammo) { p.item = item; p.ammo = ammo; p.cdFire = Math.max(p.cdFire, 0.25); emit('pickup', at(p), { by: p.id, item }); }
   function updateItems() {

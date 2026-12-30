@@ -36,6 +36,7 @@ try {
       const q = me.body.translation(), at = { x: q.x + Math.sin(n) * 3, y: 1, z: q.z + Math.cos(n) * 3 };
       if (n % 9 === 0) s.events.push({ type: 'hit', kind: kinds[n / 9 % 8 | 0], by: 0, victim: 1 + n % 3, dx: 0, dz: 1, power: 20, ...at });
       if (n % 7 === 0) s.events.push({ type: 'shot', by: 1, dx: 0, dz: 1, ...at }, { type: 'pickup', by: 0, item: ['gun', 'luchador', 'magician'][n % 3], ...at }, { type: 'swap', by: 3, victim: 1, tx: 1, tz: 1, ...at }); if (n % 31 === 0) s.events.push({ type: 'aimshot', by: 2, zone: 'miss', dx: 0, dz: 1, tx: 0, ty: 1, tz: 0, ...at }, { type: 'ole', by: 0, ...at });
+      if (n % 40 < 21 && n % 10 === 0) s.events.push(n % 40 === 20 ? { type: 'hit', kind: 'haymaker', by: 0, victim: 2, dx: 0, dz: 1, power: 20, ...at } : { type: 'stun', by: 0, victim: 2, n: n % 40 / 10, dx: 0, dz: 1, ...at }); if (n % 60 === 0) s.events.push({ type: 'regain', by: 0, ...at });
       if (n % 180 === 0) s.events.push({ type: 'goal', team: 0, by: 0, ...at });
     }; document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK', bubbles: true }))`);
   const busy = measure('chaos', 9000); await wait(4000); await shot('chaos'); const chaos = await busy, after = await memory();
