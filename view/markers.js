@@ -57,7 +57,9 @@ const mark = mesh(new T.RingGeometry(0.75, 0.95, 20), new T.MeshBasicMaterial({ 
 const pellets = Array.from({ length: 14 }, () => { const m = mesh(new T.BoxGeometry(0.16, 0.16, 0.8), new T.MeshBasicMaterial({ color: 0xffe36b }), 0, 0, 0, scene, false); m.visible = false; return m; });
 
 const tv = new T.Vector3(), aimPt = new T.Vector3();
+const spot = mesh(new T.RingGeometry(0.95, 1.3, 28), new T.MeshBasicMaterial({ color: 0xffce1f, transparent: true, opacity: 0.9, depthWrite: false }), 0, 0.045, 0, scene, false); spot.rotation.x = -Math.PI / 2; spot.visible = false;      // where a lesson wants you to go
 export function updateMarkers(dt) {
+  const goal = app.lesson?.spot; spot.visible = !!goal; if (goal) { spot.position.set(goal.x, 0.045, goal.z); spot.scale.setScalar(1 + Math.sin(app.time * 6) * 0.1); }
   updateBars(); updateReels(); updateRopes();
   const me = chars[app.meId], pm = me.p;
   pellets.forEach((m, i) => { const s = sim.shots[i]; m.visible = !!s; if (s) { m.position.set(s.x, s.y, s.z); m.rotation.y = Math.atan2(s.dx, s.dz); } });

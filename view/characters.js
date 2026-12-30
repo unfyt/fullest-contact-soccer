@@ -18,7 +18,35 @@ export const ballMesh = (() => {
   return mesh(g, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
 })();
 
-const LOOKS = [{ skin: 0xd99b6c, hair: 0x3a2418, style: 'band' }, { skin: 0x7a4a30, hair: 0xfff4dc, style: 'mohawk' }, { skin: 0xf2c29b, hair: 0xc4482a, style: 'bun' }, { skin: 0xb87a50, hair: 0x16204f, style: 'cap' }];
+// ---------- What a player can look like ----------
+// Saved as a position in each list, so add to the end. A style builds onto the head, centred on it.
+export const SKINS = [0xd99b6c, 0x7a4a30, 0xf2c29b, 0xb87a50, 0x4f3020, 0xffdcc0], TINTS = [0x3a2418, 0xfff4dc, 0xc4482a, 0x16204f, 0xe8b93a, 0xb06bff, 0x3fb6a8, 0xff6fa8];
+const ball = (r, d = 1) => new T.IcosahedronGeometry(r, d), cone = (r, h) => new T.ConeGeometry(r, h, 4);
+export const STYLES = {
+  band: { name: 'Headband', build(g, c) { mesh(ball(0.34), c, 0, 0.1, -0.07, g); mesh(new T.CylinderGeometry(0.375, 0.385, 0.1, 8), 0xf0653f, 0, 0.17, 0, g); } },
+  mohawk: { name: 'Mohawk', build(g, c) { for (let k = 0; k < 4; k++) mesh(cone(0.1, 0.32), c, 0, 0.42 - Math.abs(k - 1) * 0.06, 0.2 - k * 0.14, g); } },
+  bun: { name: 'Bun', build(g, c) { mesh(ball(0.35), c, 0, 0.09, -0.08, g); mesh(ball(0.17, 0), c, 0, 0.45, -0.12, g); } },
+  cap: { name: 'Cap', build(g, c) { mesh(new T.CylinderGeometry(0.28, 0.37, 0.22, 7), c, 0, 0.27, 0, g); mesh(new T.BoxGeometry(0.42, 0.05, 0.28), c, 0, 0.2, 0.42, g); } },
+  afro: { name: 'Afro', build(g, c) { mesh(ball(0.52), c, 0, 0.26, -0.2, g); } },
+  long: { name: 'Long', build(g, c) { mesh(ball(0.37), c, 0, 0.09, -0.08, g); mesh(new T.BoxGeometry(0.62, 0.72, 0.16), c, 0, -0.24, -0.3, g); } },
+  spikes: { name: 'Spikes', build(g, c) { mesh(ball(0.34), c, 0, 0.1, -0.07, g); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, r = k ? 0.22 : 0; const m = mesh(cone(0.11, 0.34), c, Math.sin(a) * r, 0.44, Math.cos(a) * r - 0.05, g); m.rotation.set(Math.cos(a) * r * 2, 0, -Math.sin(a) * r * 2); } } },
+  buzz: { name: 'Buzz cut', build(g, c) { mesh(ball(0.355), c, 0, 0.055, -0.045, g); } },
+  bald: { name: 'Bald', build() { } },
+};
+const STYLE_IDS = Object.keys(STYLES), BASE = [0, 1, 2, 3].map(i => ({ skin: i, hair: i, tint: i }));      // the bots, and anyone who hasn't chosen
+export const faceOk = f => !!f && [[f.skin, SKINS], [f.hair, STYLE_IDS], [f.tint, TINTS]].every(([n, list]) => Number.isInteger(n) && n >= 0 && n < list.length);
+export const baseFace = i => BASE[i];
+const armG = new T.CylinderGeometry(0.1, 0.08, 0.5, 5), legG = new T.CylinderGeometry(0.12, 0.1, 0.52, 5), hand = ball(0.13, 0), boot = new T.BoxGeometry(0.2, 0.16, 0.34);
+// Paint someone, replacing whatever they looked like. Only the plain meshes go: kits and hats are groups, so they stay on
+export function restyle(c, f) {
+  if (!faceOk(f)) f = BASE[c.p.id]; const key = [f.skin, f.hair, f.tint].join(); if (c.painted === key) return; c.painted = key;
+  for (const g of [c.head, c.hair, ...c.arms, ...c.legs]) for (const o of [...g.children]) if (o.isMesh) { o.geometry.dispose(); g.remove(o); }
+  const skin = SKINS[f.skin], tint = TINTS[f.tint], brow = tint === 0xfff4dc || STYLE_IDS[f.hair] === 'bald' ? 0x2a1a12 : tint, limb = (g, geo, end, endC, y) => { mesh(geo, skin, 0, -0.26, 0, g); mesh(end, endC, 0, -0.52, y, g); fuse(g); };
+  mesh(ball(0.36), skin, 0, 0, 0, c.head);
+  for (const s of [-1, 1]) { mesh(new T.BoxGeometry(0.09, 0.14, 0.06), 0x16204f, s * 0.13, 0.02, 0.32, c.head, false); mesh(new T.BoxGeometry(0.15, 0.045, 0.06), brow, s * 0.14, 0.15, 0.32, c.head, false).rotation.z = s * 0.3; }
+  STYLES[STYLE_IDS[f.hair]].build(c.hair, tint); fuse(c.head); fuse(c.hair);
+  for (const g of c.arms) limb(g, armG, hand, skin, 0); for (const g of c.legs) limb(g, legG, boot, 0x16204f, 0.06);
+}
 const tagFor = () => { const s = new T.Sprite(new T.SpriteMaterial({ depthTest: false, transparent: true })); s.scale.set(3.6, 0.9, 1); s.renderOrder = 8; s.visible = false; scene.add(s); return s; };
 export const setTag = (c, name) => {
   if (c.name === name) return; c.name = name; c.tag.material.map?.dispose(); if (!name) return;
@@ -26,25 +54,17 @@ export const setTag = (c, name) => {
 };
 const bangMat = new T.SpriteMaterial({ depthTest: false, transparent: true, map: canvasTex(128, 192, g => { g.font = "150px 'Bowlby One',Impact,sans-serif"; g.textAlign = 'center'; g.lineWidth = 22; g.lineJoin = 'round'; g.strokeStyle = '#16204f'; g.strokeText('!', 64, 150); g.fillStyle = '#ffce1f'; g.fillText('!', 64, 150); }) });
 export const chars = sim.players.map((p, i) => {
-  const look = LOOKS[i], c = TEAM[p.team], root = new T.Group(), body = new T.Group(); scene.add(root); root.add(body); body.rotation.order = 'YXZ';
+  const c = TEAM[p.team], root = new T.Group(), body = new T.Group(); scene.add(root); root.add(body); body.rotation.order = 'YXZ';
   const top = new T.Group(); top.position.y = -0.25; body.add(top);
   mesh(new T.CylinderGeometry(0.36, 0.27, 0.68, 6), c, 0, 0.36, 0, top);
   mesh(new T.BoxGeometry(0.5, 0.24, 0.36), 0xfff4dc, 0, -0.02, 0, top);
   const head = new T.Group(), hat = new T.Group(); hat.name = 'hat'; const hair = new T.Group(); head.position.y = 0.98; top.add(head); head.add(hat); hat.add(hair);
-  mesh(new T.IcosahedronGeometry(0.36, 1), look.skin, 0, 0, 0, head);
-  for (const s of [-1, 1]) { mesh(new T.BoxGeometry(0.09, 0.14, 0.06), 0x16204f, s * 0.13, 0.02, 0.32, head, false); mesh(new T.BoxGeometry(0.15, 0.045, 0.06), look.hair === 0xfff4dc ? 0x2a1a12 : look.hair, s * 0.14, 0.15, 0.32, head, false).rotation.z = s * 0.3; }
-  if (look.style === 'band') { mesh(new T.IcosahedronGeometry(0.34, 1), look.hair, 0, 0.1, -0.07, hair); mesh(new T.CylinderGeometry(0.375, 0.385, 0.1, 8), 0xf0653f, 0, 0.17, 0, hair); }
-  if (look.style === 'mohawk') for (let k = 0; k < 4; k++) mesh(new T.ConeGeometry(0.1, 0.32, 4), look.hair, 0, 0.42 - Math.abs(k - 1) * 0.06, 0.2 - k * 0.14, hair);
-  if (look.style === 'bun') { mesh(new T.IcosahedronGeometry(0.35, 1), look.hair, 0, 0.09, -0.08, hair); mesh(new T.IcosahedronGeometry(0.17, 0), look.hair, 0, 0.45, -0.12, hair); }
-  if (look.style === 'cap') { mesh(new T.CylinderGeometry(0.28, 0.37, 0.22, 7), look.hair, 0, 0.27, 0, hair); mesh(new T.BoxGeometry(0.42, 0.05, 0.28), look.hair, 0, 0.2, 0.42, hair); }
-  const limb = (x, y, parent, geo, col, end, endC, len, name) => { const g = new T.Group(); g.name = name; g.position.set(x, y, 0); parent.add(g); mesh(geo, col, 0, -len / 2, 0, g); mesh(end, endC, 0, -len, endC === 0x16204f ? 0.06 : 0, g); return fuse(g); };
-  const armG = new T.CylinderGeometry(0.1, 0.08, 0.5, 5), legG = new T.CylinderGeometry(0.12, 0.1, 0.52, 5), hand = new T.IcosahedronGeometry(0.13, 0), boot = new T.BoxGeometry(0.2, 0.16, 0.34);
-  const arms = [-1, 1].map(s => limb(s * 0.42, 0.62, top, armG, look.skin, hand, look.skin, 0.52, 'arm' + s));
+  const limb = (x, y, parent, name) => { const g = new T.Group(); g.name = name; g.position.set(x, y, 0); parent.add(g); return g; }, arms = [-1, 1].map(s => limb(s * 0.42, 0.62, top, 'arm' + s)), legs = [-1, 1].map(s => limb(s * 0.15, -0.3, body, 'leg' + s));
   const kit = Object.entries(KIT).map(([id, k]) => { const parts = [k.worn(head), k.belt?.(top), k.held?.(arms[0])].filter(Boolean); if (k.held) parts.at(-1).position.set(0, -0.58, 0.02); for (const m of parts) m.name = 'kit-' + id; return { id, parts }; });
   const tell = new T.Sprite(bangMat); tell.scale.set(0.9, 1.35, 1); tell.renderOrder = 9; tell.visible = false; scene.add(tell);
-  for (const g of [top, head, hair]) fuse(g);
-  const legs = [-1, 1].map(s => limb(s * 0.15, -0.3, body, legG, look.skin, boot, 0x16204f, 0.52, 'leg' + s));
-  return { p, root, body, top, head, hat, hair, extra: null, wearing: '', kit, arms, legs, tell, tag: tagFor(), name: '', err: new T.Vector3(), rag: null, hatFly: null, dust: 0, phase: 0, prev: new T.Vector3(), cur: new T.Vector3(), q0: new T.Quaternion(), q1: new T.Quaternion(), face: p.face, up: 1 };
+  fuse(top);
+  const me = { p, root, body, top, head, hat, hair, extra: null, wearing: '', kit, arms, legs, tell, tag: tagFor(), name: '', err: new T.Vector3(), rag: null, hatFly: null, dust: 0, phase: 0, prev: new T.Vector3(), cur: new T.Vector3(), q0: new T.Quaternion(), q1: new T.Quaternion(), face: p.face, up: 1 };
+  restyle(me, BASE[i]); return me;
 });
 
 // ---------- Ragdolls (looks only: the body tumbles in the sim, the limbs just hang off it) ----------
@@ -71,6 +91,22 @@ function hatStep(c, dt) {
   if (c.p.state !== 'down') { c.head.add(c.hat); c.hat.position.set(0, 0, 0); c.hat.quaternion.identity(); c.hat.scale.setScalar(1); c.hatFly = null; return; }
   h.v.y -= 18 * dt; c.hat.position.addScaledVector(h.v, dt); c.hat.rotation.x += h.s * dt; c.hat.rotation.z += h.s * 0.6 * dt;
   if (c.hat.position.y < 0.05) { c.hat.position.y = 0.05; h.v.multiplyScalar(0.5); h.v.y = Math.abs(h.v.y) * 0.6; h.s *= 0.5; }
+}
+
+// What the camera and the arrow care about besides you: the ball, or whatever a lesson has put in front of you
+const spotAt = new T.Vector3();
+export function eye() {
+  const run = app.lesson; if (!run || run.eye === 'ball') return ballMesh.position;
+  return run.spot ? spotAt.set(run.spot.x, 0.5, run.spot.z) : chars[run.eye === 'foe' ? 2 : app.meId].root.position;
+}
+
+// ---------- Posing, while you choose how you look ----------
+export const STUDIO = { x: 0, z: 34 };             // behind the stands, with the city for a backdrop
+export function pose(c) {
+  if (c.hatFly) { c.head.add(c.hat); c.hat.position.set(0, 0, 0); c.hat.quaternion.identity(); c.hat.scale.setScalar(1); c.hatFly = null; }
+  const t = performance.now() / 1000, breath = Math.sin(t * 2.2) * 0.03; c.rag = null; c.root.visible = c.hat.visible = true; c.root.scale.setScalar(1); c.root.quaternion.identity(); c.root.position.set(STUDIO.x, 0.9, STUDIO.z);
+  c.body.rotation.set(0, Math.PI + Math.sin(t * 0.7) * 0.7, 0); c.top.rotation.set(breath, 0, 0); c.head.position.set(0, 0.98, 0); c.head.quaternion.identity(); c.tag.visible = c.tell.visible = false;
+  c.arms.forEach((g, i) => g.rotation.set(breath * 2, 0, i ? 0.2 : -0.2)); for (const g of c.legs) g.rotation.set(0, 0, 0); for (const k of c.kit) for (const m of k.parts) m.visible = false;
 }
 
 // ---------- Animation ----------

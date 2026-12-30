@@ -5,7 +5,7 @@
 // each one carries the full current state, so only the newest matters.
 import { STEP } from './sim.js';
 
-const ROOM = 'match11-';      // change the number when messages or saves change shape, so old and new versions never meet
+const ROOM = 'match12-';      // change the number when messages or saves change shape, so old and new versions never meet
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), v => LETTERS[v % LETTERS.length]).join('');
@@ -54,7 +54,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
   function onData(id, m) {
     if (!m || typeof m !== 'object' || dead) return;
     let p = peers.get(id); if (!p) peers.set(id, p = { got: 0, ack: 0, q: [], last: null, count: 0 });
-    p.t = now(); p.n = String(m.n || '').slice(0, 12); p.w = m.w | 0; p.c = String(m.c || '').slice(0, 12);
+    p.t = now(); p.n = String(m.n || '').slice(0, 12); p.w = m.w | 0; p.c = String(m.c || '').slice(0, 16);
     if (Array.isArray(m.i)) {                                   // inputs come with a short history, so a lost message costs nothing
       const [last, list] = m.i; list.forEach((v, k) => { const n = last - list.length + 1 + k; if (n > p.got) { p.got = n; p.q.push([n, v]); } });
     }

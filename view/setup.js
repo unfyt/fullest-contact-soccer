@@ -2,7 +2,7 @@
 import { createSim, DEFAULTS } from '../sim.js';
 
 export const $ = id => document.getElementById(id), go = $('go');
-export const fail = msg => { go.textContent = msg; go.disabled = $('practice').disabled = $('friends').disabled = true; };
+export const fail = msg => { go.textContent = msg; for (const b of document.querySelectorAll('#home button')) b.disabled = true; };
 export let T, R;                                 // Three.js and Rapier
 try {
   T = await import('three'); go.textContent = 'Loading physics';
@@ -23,7 +23,9 @@ export const rand = (a, b) => a + Math.random() * (b - a);
 export const app = {
   meId: 0,                                       // which player you are
   net: null,                                     // the online match you're in, if any
-  playing: false, paused: false, time: 0, lastGoal: -1,
+  playing: false, paused: false, preview: false, // preview: choosing how you look
+  lesson: null,                                  // the tutorial you're in, if any
+  time: 0, lastGoal: -1,
   lite: false,                                   // a slow device: fewer extras
   fps: !!store.get('fcs-fps'),
   vote: 0,                                       // the twist you tapped, 1 to 3

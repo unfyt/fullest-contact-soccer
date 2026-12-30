@@ -11,7 +11,7 @@ try {
   await phone(true);
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__frames = []; const raf = requestAnimationFrame.bind(window); let last = 0;
     window.requestAnimationFrame = f => raf(t => { const i = window.__game?.renderer.info; if (i) { i.autoReset = false; i.reset(); } const a = performance.now(); f(t); if (i && window.__on) __frames.push([performance.now() - a, i.render.calls, i.render.triangles, t - last]); last = t; });` });
-  await cdp('Page.navigate', { url }); await ready(); await click('#go'); await until(`__game.sim.phase === 'play'`, 'kickoff');
+  await cdp('Page.navigate', { url }); await ready(); await click('#go'); await click('#solo'); await until(`__game.sim.phase === 'play'`, 'kickoff');
   // This computer draws in software, so the game would think it's a slow phone and drop the extras. Keep them all.
   await run(`const { app } = await import('/view/setup.js'); Object.defineProperty(app, 'lite', { get: () => false, set() {} })`);
   const memory = () => run(`const i = __game.renderer.info; return { shaders: i.programs.length, textures: i.memory.textures }`);

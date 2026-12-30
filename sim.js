@@ -45,7 +45,8 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   });
 
   const sim = {
-    world, ball, players, tune, remote: false, practice: false, tick: 0, rng: 1, items: [], itemT: 4, itemId: 0, owner: null, score: [0, 0], phase: 'ready', timer: 1, events: [], shots: [], goals, ballR: BALL_R,
+    world, ball, players, tune, remote: false, practice: false, script: null,      // script: in practice, what the others do. They stand still without one
+    tick: 0, rng: 1, items: [], itemT: 4, itemId: 0, owner: null, score: [0, 0], phase: 'ready', timer: 1, events: [], shots: [], goals, ballR: BALL_R,
     hot: null, lastTouch: null, idle: 0, rounds: [0, 0], twists: [], choices: [],      // rounds won, house rules so far, and the three on offer
     step, kickoff, label, gait, wantsFlick, first: 0,
     newMatch() {
@@ -153,8 +154,8 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     return true;
   }
   // ---------- Characters and crates ----------
-  // In practice, or when it's set under Tune, people are always one character and never run out
-  const cast = p => (p.human && (ITEM_IDS[tune.cast - 1] || (sim.practice && 'gun'))) || null;
+  // When it's set (free play, a lesson, or the dev menu), people are always one character and never run out
+  const cast = p => (p.human && ITEM_IDS[tune.cast - 1]) || null;
   function addItem(kind, x, z, ammo, sx, sy, sz) {
     const c = v => clamp(v, -w / 2 + 1.5, w / 2 - 1.5);
     sim.items.push({ id: ++sim.itemId, kind, x: c(x), z: clamp(z, -l / 2 + 2, l / 2 - 2), ammo, t: 0, sx, sy, sz });
@@ -174,8 +175,8 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       const gold = i.kind === 'gold'; p.gold = gold * 1; p.prize = ITEM_IDS.indexOf(draw(gold, rnd)); p.roll = SPIN; emit('crate', at(p), { by: p.id, gold });      // already decided; the reel is for show
     }
     sim.items = sim.items.filter(i => i.t < 16);
-    if (sim.practice || sim.phase !== 'play' || (sim.itemT -= STEP) > 0) return;
-    sim.itemT = 9;
+    if (sim.phase !== 'play' || (sim.itemT -= STEP) > 0) return;
+    sim.itemT = sim.practice ? 4 : 9;
     if (sim.items.length + players.filter(p => p.item || p.roll).length >= MAX_LOOT) return;
     const b = ball.translation(); let x = 0, z = 0;    // somewhere away from the ball, so going for it costs you
     for (let k = 0; k < 12; k++) { x = (rnd() - 0.5) * 17; z = (rnd() - 0.5) * 24; if (Math.hypot(x - b.x, z - b.z) > 8) break; }

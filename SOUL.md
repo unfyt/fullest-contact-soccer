@@ -28,7 +28,7 @@ Every feature should make that moment happen more often, land harder, or be funn
 
 **A night, not a match.** Every round should make the next one stranger. The losers change the rules, the rules pile up, and by the end you're on ice with a beach ball. Losing buys you something, and no two nights go the same way.
 
-**Everyone starts equal.** No characters to pick, and nothing you unlock changes how you play. What makes you special fell from the sky in a bubble, nobody knows what's in it, and someone can knock it off you. Awards unlock silly hats, mostly for doing badly. Cheat to get one and we'll give you a hat for that too.
+**Everyone starts equal.** You choose your face, never your powers, and nothing you unlock changes how you play. What makes you special fell from the sky in a bubble, nobody knows what's in it, and someone can knock it off you. Awards unlock silly hats, mostly for doing badly. Cheat to get one and we'll give you a hat for that too.
 
 ## How it looks and sounds
 

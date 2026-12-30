@@ -19,11 +19,29 @@ try {
   const missing = await (async () => { await cdp('Page.navigate', { url }); await ready(); return run(`const pre = new Set([...document.querySelectorAll('link[rel=modulepreload], link[rel=preload]')].map(l => l.href)); return performance.getEntriesByType('resource').map(r => r.name).filter(n => /\\.(js|wasm)$/.test(n) && !pre.has(n))`); })();
   assert.deepEqual(missing, [], 'add these to the preload list in index.html');
 
-  // Menus, then practice with the gun
+  // Menus, then free play with the gun
   await cdp('Page.navigate', { url }); await ready(); await wait(500); await shot('home');
-  await click('#menuMoves'); assert(await run(`return !document.querySelector('#moves').hidden && document.querySelectorAll('#list section').length > 4`), 'the help sheet should open'); await shot('help');
-  await click('#moves .shut'); await click('#tuneBtn'); assert(await run(`return document.querySelectorAll('#sliders input').length > 4`), 'the sliders should be there'); await click('#freeze'); assert(await run(`return __game.sim.tune.freeze === 1 && document.querySelector('#freeze').textContent === 'On'`), 'bots should freeze'); await shot('tune'); await click('#fpsBtn'); await until(`/fps/.test(document.querySelector('#fps').textContent)`, 'the frame rate'); await click('#freeze'); assert(await run(`return !__game.sim.tune.freeze`), 'and unfreeze'); await click('#tune .shut');
-  await click('#practice'); await until(`__game.sim.phase === 'play'`, 'kickoff');
+  await click('#movesBtn'); assert(await run(`return !document.querySelector('#moves').hidden && document.querySelectorAll('#list section').length > 4`), 'the help sheet should open'); await shot('help');
+  await click('#moves .shut'); await click('#pauseBtn'); assert(await run(`return document.querySelector('#leaving').hidden`), 'nothing to quit yet'); await shot('settings'); await click('#dev'); assert(await run(`return document.querySelectorAll('#sliders input').length > 4`), 'the sliders should be there'); await click('#freeze'); assert(await run(`return __game.sim.tune.freeze === 1 && document.querySelector('#freeze').textContent === 'On'`), 'bots should freeze'); await shot('tune'); await click('#fpsBtn'); await until(`/fps/.test(document.querySelector('#fps').textContent)`, 'the frame rate'); await click('#freeze'); assert(await run(`return !__game.sim.tune.freeze`), 'and unfreeze'); await click('#tuneBack'); await click('#resume');
+
+  // Your player: the name is the same one the lobby uses, looks are saved, and a hat you haven't won stays locked
+  await click('#me'); await wait(300); await run(`const n = document.querySelector('#myName'); n.value = 'Bruiser'; n.dispatchEvent(new Event('input')); document.querySelector('#skins').children[4].click(); document.querySelector('#tints').children[7].click()`); await click('#hairNext'); await wait(200); await shot('player');
+  assert.deepEqual(await run(`return [document.querySelector('#nick').value, JSON.parse(localStorage.getItem('fcs-me'))]`), ['Bruiser', { skin: 4, hair: 1, tint: 7 }]);
+  for (let i = 0; i < 9; i++) { await click('#hairNext'); await run(`await new Promise(r => requestAnimationFrame(r))`); } await click('#hatNext'); assert(await run(`return /^Locked/.test(document.querySelector('#hatNote').textContent)`)); await click('#meDone');
+  assert(await run(`const { chars } = await import('/view/characters.js'); return !chars[0].wearing && chars[0].painted === '4,1,7'`), 'a locked hat should come off again');
+  // Text should fit every button you can see, on the narrowest phone
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: true });
+  for (const [path, page] of [[[], 'home'], [['#go'], 'modes'], [['#practice'], 'practising'], [['#me'], 'player'], [['#go', '#friends'], 'party']]) {
+    for (const p of path) await click(p); await wait(50); assert.deepEqual(await run(`return [...document.querySelectorAll('#${page} button')].filter(b => b.offsetWidth && b.scrollWidth > b.clientWidth).map(b => b.textContent)`), [], page + ' has text that does not fit');
+    if (page === 'player') await click('#meDone'); else if (page === 'party') { await click('#partyBack'); await click('#modes .home'); } else if (path.length) await click(`#${page} .home`);
+  }
+  await phone(false);
+  // A lesson: skip through it, do one step for real, and finish
+  await click('#practice'); await run(`document.querySelector('#lessons button').click()`); await wait(300); assert(await run(`return !document.querySelector('#lesson').hidden`)); await shot('lesson');
+  await run(`const s = __game.sim, p = s.players[0]; p.body.setTranslation({ x: -4, y: 0.9, z: 1 }, true)`); await until(`document.querySelector('#lessonAt').textContent.includes('2 of 5')`, 'the next step');
+  await click('#pauseBtn'); await click('#restart'); await until(`document.querySelector('#lessonAt').textContent.includes('1 of 5')`, 'restarting the lesson'); for (let i = 0; i < 4; i++) await click('#lessonSkip');
+  await run(`__game.sim.events.push({ type: 'goal', team: 0, by: 0, x: 0, y: 0, z: 0 })`); await until(`!document.querySelector('#practising').hidden`, 'the end of the lesson'); assert(await run(`return document.querySelector('#lessons .done').textContent.includes('Run and kick') && document.querySelector('#lesson').hidden`)); await shot('practising');
+  await click('#free'); await until(`__game.sim.phase === 'play'`, 'kickoff'); assert(await run(`return !__game.sim.players[0].item`), 'free play starts with nobody special'); await click('#pauseBtn'); await shot('pause'); await click('#as'); await click('#resume'); await until(`__game.sim.players[0].item === 'gun'`, 'the gun'); await click('#quit'); assert.equal(await run(`return __game.sim.tune.cast`), 0, 'and not in the next match'); await click('#practice'); await click('#free'); await click('#as'); await until(`__game.sim.players[0].item === 'gun'`, 'the gun again');
   await wait(300); await shot('practice');
   const z = await run(`return __game.sim.players[0].body.translation().z`);
   await key('keydown', 'KeyW'); await wait(700); await key('keyup', 'KeyW');
@@ -40,8 +58,8 @@ try {
     await wait(250); await shot(view); await run(`document.querySelector('#view').click()`);
   }
   await run(`__game.sim.rounds = [3, 1]; Object.assign(__game.sim.players[0].stats, { floored: 9, kos: 4 }); __game.sim.events.push({type:'over',x:0,y:0,z:0})`); await until(`document.querySelector('#title').textContent === 'You won'`, 'the result screen');
-  assert(await run(`return document.querySelector('#home .awards .new')?.textContent.includes('Bandages')`), 'an award should unlock a look'); await shot('awards'); await phone(true); await wait(300); await shot('awards-phone'); await phone(false);
-  await click('#looksBtn'); await run(`[...document.querySelectorAll('#lookList button')].find(b => b.textContent.includes('Crown')).click()`); await shot('looks'); await click('#looks .shut');
+  assert(await run(`return document.querySelector('#result .awards .new')?.textContent.includes('Bandages')`), 'an award should unlock a look'); await shot('awards'); await phone(true); await wait(300); await shot('awards-phone'); await phone(false);
+  await click('#resultMe'); await click('#hatNext'); await wait(200); await shot('looks'); assert.equal(await run(`return JSON.parse(localStorage.getItem('fcs-looks')).worn`), 'bandage'); await click('#meDone'); assert(await run(`return !document.querySelector('#result').hidden`), 'back to the result');
 
   // Editing your saved looks gets you caught
   await run(`const k = 'fcs-looks', s = JSON.parse(localStorage.getItem(k)); s.won.push('halo'); localStorage.setItem(k, JSON.stringify(s))`);
@@ -52,16 +70,19 @@ try {
   const open = async () => { await cdp('Page.navigate', { url: 'about:blank' }); await cdp('Page.navigate', { url }); }, version = v => until(`window.__v === ${v} && !document.querySelector('#go').disabled`, 'version ' + v);
   await run(`localStorage.removeItem('fcs-build')`); const T0 = Date.parse('2026-01-01'); Object.assign(site, { stamp: T0, v: 1 }); await cdp('Network.clearBrowserCache'); await open(); await version(1);
   Object.assign(site, { stamp: T0 + 60000, v: 2 }); await open(); await version(2); assert.equal(await run(`return localStorage.getItem('fcs-build')`), String(T0 + 60000));
-  await click('#go'); Object.assign(site, { stamp: T0 + 120000, v: 3 }); await run(`document.dispatchEvent(new Event('visibilitychange'))`); await wait(700); assert.equal(await run(`return window.__v`), 2, 'a match should never be interrupted');
-  assert(await run(`return document.querySelector('#version').textContent.startsWith('Version from')`)); await click('#tuneBtn'); await shot('tune'); await click('#update'); await version(3); site.stamp = 0;
+  await click('#go'); await click('#solo'); Object.assign(site, { stamp: T0 + 120000, v: 3 }); await run(`document.dispatchEvent(new Event('visibilitychange'))`); await wait(700); assert.equal(await run(`return window.__v`), 2, 'a match should never be interrupted');
+  assert(await run(`return document.querySelector('#version').textContent.startsWith('Version from')`)); await click('#pauseBtn'); await click('#dev'); await shot('tune'); await click('#update'); await version(3); site.stamp = 0;
   } else {
   await cdp('Page.navigate', { url }); await ready(); await wait(300);
-  // Every character from the Tune sheet, then the crates and the reel
-  await click('#practice'); await until(`__game.sim.phase === 'play'`, 'practice');
+  // Every character from the dev menu, then the crates and the reel
+  await click('#practice'); await click('#free'); await until(`__game.sim.phase === 'play'`, 'practice');
   for (const [i, name] of ['Cowboy', 'Luchador', 'Magician'].entries()) { await run(`document.querySelector('#cast').click()`); assert.equal(await run(`return document.querySelector('#cast').textContent`), name); await until(`__game.sim.players[0].item === ${JSON.stringify(['gun', 'luchador', 'magician'][i])}`, name); await wait(150); await shot('as-' + name.toLowerCase()); }
   await run(`document.querySelector('#cast').click()`); assert.equal(await run(`return document.querySelector('#cast').textContent`), 'From bubbles');
- await click('#tuneBtn'); await click('#quit');
-  await click('#go'); await until(`__game.sim.phase === 'play'`, 'kickoff'); const still = `const s = __game.sim; s.tune.freeze = 1; s.itemT = 99; s.owner = null; s.ball.setTranslation({ x: 0, y: 0.5, z: 0 }, true); s.players.forEach((p, i) => { p.body.setTranslation({ x: [0, 5, 0, -5][i], y: 0.9, z: [5, 3, 1, 3][i] }, true); p.face = i < 2 ? Math.PI : 0; });`;
+
+  // Every word a round button can say has to fit inside the circle
+  assert.deepEqual(await run(`const s = __game.sim, was = s.label, bad = []; await document.fonts.ready; for (const t of ['Punch', 'Again!', 'Haymaker!', 'Flying tackle', 'Wriggle!', 'Throw!', 'Flick it!', 'Let go!', 'Hold to aim', 'Hip shot', 'Lasso', 'Parry', 'Lariat', 'Elbow drop', 'Levitate', 'Toss it', 'Call for it', 'Cannon', 'Strike']) { s.label = () => t; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); for (const b of document.querySelectorAll('.act')) { const c = b.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(b.querySelector('span')); for (const q of g.getClientRects()) if (Math.hypot(Math.max(q.right - c.x - c.width / 2, c.x + c.width / 2 - q.left), Math.max(0, q.bottom - 4 - c.y - c.height / 2)) > c.width * 0.45) bad.push(b.id + ' ' + t); } } s.label = was; return [...new Set(bad)]`), []);
+  await click('#pauseBtn'); await click('#quit');
+  await click('#go'); await click('#solo'); await until(`__game.sim.phase === 'play'`, 'kickoff'); const still = `const s = __game.sim; s.tune.freeze = 1; s.itemT = 99; s.owner = null; s.ball.setTranslation({ x: 0, y: 0.5, z: 0 }, true); s.players.forEach((p, i) => { p.body.setTranslation({ x: [0, 5, 0, -5][i], y: 0.9, z: [5, 3, 1, 3][i] }, true); p.face = i < 2 ? Math.PI : 0; });`;
   await run(`${still} s.players[0].item = 'luchador'; s.players[0].ammo = 5`); await run(`const f = t => document.querySelector('#kick').dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: 'touch', clientX: 700, clientY: 300, bubbles: true })); f('pointerdown'); window.__up = () => f('pointerup')`); await until(`document.querySelector('#kick span').textContent === 'Toss it'`, 'the Kick button to say so'); await shot('toss'); await until(`!__game.sim.players[0].item`, 'the toss'); await run(`__up()`);
   await run(`${still} s.items = ['box', 'gold', 'luchador'].map((kind, i) => ({ id: 90 + i, kind, x: i * 2.5 - 2.5, z: 2.5, ammo: 5, t: 1, sx: 0, sy: 1, sz: 0 }));`); await wait(200); await shot('crates');
   await run(`const s = __game.sim; s.items = []; s.players.forEach((p, i) => { p.item = null; p.gold = 1; p.prize = i % 3; p.roll = 1.5 - i * 0.35; })`); await wait(250); await shot('reel'); await until(`__game.sim.players.every(p => p.item)`, 'the reels to land');
@@ -71,10 +92,10 @@ try {
   await run(`${still} const a = s.players[0]; s.players[2].act = null; s.players[2].state = 'up'; a.item = 'magician'; a.ammo = 5; a.act = null; a.state = 'up'; a.cdFire = 0; s.owner = null; s.ball.setTranslation({ x: 3, y: 0.5, z: 0 }, true); window.__saw = []; const st = s.step; s.step = () => { st(); __saw.push(...s.events.map(e => e.type)); }; window.__fire = (t, x) => document.querySelector('#fire').dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: 'touch', clientX: x, clientY: 400, bubbles: true })); __fire('pointerdown', 700)`);
   await until(`document.querySelector('#fire span').textContent === 'Flick it!'`, 'the ball to rise'); await wait(500); await shot('levitate'); await run(`__fire('pointermove', 702); __fire('pointermove', 660); __fire('pointerup', 660)`); await until(`__saw.includes('fling')`, 'the flick'); assert(await run(`return !__saw.some(t => ['hop', 'step', 'roll'].includes(t))`), 'it should not dodge as well');
   await run(`${still} const [a, , b] = s.players; a.item = 'gun'; a.face = 1.2; a.state = 'act'; a.act = { kind: 'drag', n: 0, t: 2, dur: 3, hits: new Set([b]) }; b.act = null; b.state = 'held'`); await wait(300); await shot('drag');
-  await run(`__game.sim.tune.freeze = 0`); await click('#tuneBtn'); await click('#quit');
+  await run(`__game.sim.tune.freeze = 0`); await click('#pauseBtn'); await click('#quit');
 
   // A real match against bots, drawn for a few seconds
-  await click('#go'); await until(`__game.sim.phase === 'play'`, 'kickoff'); const tick = await run(`return __game.sim.tick`); await wait(3000); await shot('match');
+  await click('#go'); await click('#solo'); await until(`__game.sim.phase === 'play'`, 'kickoff'); const tick = await run(`return __game.sim.tick`); await wait(3000); await shot('match');
   assert(await run(`return __game.sim.tick`) > tick + 30, 'the match should keep running');
 
   // On a phone: a full push jogs, a push past the rim locks into a sprint, easing off lets go
@@ -84,7 +105,8 @@ try {
   assert(await run(`const [f, k] = ['fire', 'kick'].map(i => document.getElementById(i).getBoundingClientRect()); return f.right > k.right && f.top < k.top && f.width > k.width`), 'Fire gets the easy spot');
   await touch('pointerdown', 200); assert(await on(), 'and full size under the thumb'); await touch('pointermove', 270); const jog = await speed(); assert(jog > 0.6 && jog < 0.75, `a full push should jog, got ${jog}`);
   await run(`__game.sim.players[0].wind = 1; __game.sim.players[0].spent = 0`); await touch('pointermove', 292); assert(await run(`return document.querySelector('#stick').classList.contains('run')`), 'pushing further should lock'); await shot('sprint');
-  await touch('pointermove', 250); await wait(50); assert(await run(`return !document.querySelector('#stick').classList.contains('run')`), 'easing off should let go'); await touch('pointerup', 250); assert(!await on(), 'and small again after');
+  assert.equal(await run(`return document.querySelector('#stick').style.left`), '200px', 'the circle should stay where you touched'); await touch('pointermove', 225); await wait(50); assert(await run(`return !document.querySelector('#stick').classList.contains('run')`), 'easing off should let go'); await touch('pointerup', 225); assert(!await on(), 'and small again after');
+  await run(`Object.assign(__game.sim.players[0], { wind: 1, spent: 0 })`); await touch('pointerdown', 50); await touch('pointermove', 4); assert(await run(`return document.querySelector('#stick').classList.contains('run')`), 'there should be room to sprint left from near the edge'); await touch('pointerup', 4);
 
   // Flick with the other thumb to dodge, on the court or on a button, without pressing it. Or tap a key twice.
   const dodged = () => until(`['step', 'roll'].includes(__game.sim.players[0].act?.kind) || __game.sim.players[0].cdDodge > 0`, 'a dodge');
@@ -121,8 +143,8 @@ try {
 
   // Hosting an online match, over a pretend room with nobody else in it
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.claude={use:async()=>({join:async()=>({peers:()=>[{peer:'a',sameTab:true,presence:{}}],onPeers(){},presence:async()=>{},connected:()=>true,leave:async()=>{}})})}` });
-  await cdp('Page.navigate', { url: url + '?online' }); await until(`location.search === '?online' && window.__game`, 'the page to reload'); await ready(); await click('#friends'); await click('#make'); await until(`!document.querySelector('#lobby').hidden`, 'the lobby');
-  assert(await run(`return document.querySelector('#seats').textContent.includes('(you)')`), 'you should have a seat'); await shot('lobby');
+  await cdp('Page.navigate', { url: url + '?online' }); await until(`location.search === '?online' && window.__game`, 'the page to reload'); await ready(); await click('#go'); await click('#friends'); await click('#make'); await until(`!document.querySelector('#lobby').hidden`, 'the lobby');
+  assert(await run(`return document.querySelector('#seats').textContent.includes('(you)')`), 'you should have a seat'); await shot('lobby'); await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: true }); await wait(100); await shot('lobby-phone'); assert.deepEqual(await run(`return [...document.querySelectorAll('#lobby button')].filter(b => b.offsetWidth && b.scrollWidth > b.clientWidth).map(b => b.textContent)`), [], 'the lobby has text that does not fit'); await phone(false); await click('#lobbyMe'); await wait(200); await click('#hairNext'); await click('#meDone'); assert(await run(`return !document.querySelector('#lobby').hidden`), 'back to the lobby');
   await click('#startNet'); await until(`__game.net.st === 'play' && __game.sim.phase === 'play'`, 'the online kickoff'); await wait(500); await shot('online');
   await click('#quit'); assert(await run(`return !__game.net && !document.querySelector('#home').hidden`), 'leaving should go home');
   }

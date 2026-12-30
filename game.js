@@ -2,7 +2,7 @@
 import { STEP } from './sim.js';
 import { app, calm, fx, sim } from './view/setup.js';
 import { cam, cheer, dressCourt, easeOff, renderer } from './view/scene.js';
-import { animateChar, chars } from './view/characters.js';
+import { animateChar, chars, pose } from './view/characters.js';
 import { updateParticles } from './view/particles.js';
 import { updateMarkers } from './view/markers.js';
 import { capture, placeBall } from './view/motion.js';
@@ -10,6 +10,7 @@ import { draw, moveCamera, warmUp } from './view/camera.js';
 import { countFrame, updateHud } from './view/hud.js';
 import { readInput, release } from './view/input.js';
 import { updating } from './view/update.js';
+import { tickLesson } from './view/lessons.js';
 import { checkRematch, onEvent, openMenu } from './view/menus.js';
 
 let last = performance.now(), acc = 0, codeMs = 0, drawn = 0, bgLast = 0, dressedFor = '';
@@ -22,7 +23,7 @@ function advance(dt) {
     const { net } = app; let events;
     if (net && net.st === 'play') events = net.step(app.playing && net.seat >= 0 ? readInput() : { x: 0, z: 0 });
     else { if (app.playing) sim.players[app.meId].input = readInput(); sim.step(); events = sim.events.splice(0); }
-    capture(); events.forEach(onEvent);
+    capture(); events.forEach(onEvent); tickLesson(events);
   }
   checkRematch();
 }
@@ -35,11 +36,11 @@ function frame(now) {
   drawn = performance.now(); easeOff(raw);
   let dt = raw;
   if (app.paused) dt = 0; else if (fx.slowmo > 0) { fx.slowmo -= raw; dt *= 0.35; }
-  app.time += dt; advance(dt); app.net?.pump();
+  app.time += dt; if (app.preview) checkRematch(); else advance(dt); app.net?.pump();
 
   const rules = sim.twists.map(t => t.id + t.team).join(); if (rules !== dressedFor) { dressedFor = rules; dressCourt(sim); }
   const between = acc / STEP;
-  placeBall(between, dt); for (const c of chars) animateChar(c, between, dt);
+  placeBall(between, dt); for (const c of chars) animateChar(c, between, dt); if (app.preview) pose(chars[app.meId]);
   updateMarkers(dt); updateParticles(dt, raw);
   fx.hype = Math.max(0, fx.hype - dt * 0.3); if (!calm) cheer(app.time);
   const look = moveCamera(raw); if (app.playing) updateHud(look);

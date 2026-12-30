@@ -48,7 +48,7 @@ console.log(`sim ok: ${MINUTES} min, goals ${goals.join('-')}, longest still bal
 const EXPECT = { kick: { still: 'cannon', jog: 'pass', sprint: 'strike' }, fire: { still: 'aimshot', jog: 'shot', sprint: 'dive' } };
 for (const btn of ['kick', 'fire']) for (const [gait, stick] of [['still', 0], ['jog', 0.7], ['sprint', 1]]) {
   const s = createSim(RAPIER), p = s.players[0];
-  p.human = true; s.practice = true; s.newMatch(); s.players[1].human = true;
+  p.human = true; s.practice = true; s.tune.cast = 1; s.newMatch(); s.players[1].human = true;
   while (s.phase !== 'play') s.step();
   p.body.setTranslation({ x: 2, y: 0.9, z: 12 }, true);
   s.ball.setTranslation(btn === 'kick' ? { x: 2, y: 0.42, z: 11 } : { x: 9, y: 0.42, z: 14 }, true);

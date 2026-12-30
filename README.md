@@ -25,6 +25,8 @@ First to three goals wins the round, and the losers get even: they pick a curse 
 
 Move with WASD or the arrow keys, and hold Shift to sprint. On a phone, push the stick past the rim until it clicks. You run out of breath, shown by the ring at your feet. To dodge, flick any direction with your other thumb, or tap a direction key twice.
 
+New to it? Practice has short tutorials that wait for you to do each thing, or you can mess around while everyone else stands still. Your player is where you choose a name, skin, hair and hat. They're saved in your browser, and friends see them online.
+
 ## Run it
 
 ```

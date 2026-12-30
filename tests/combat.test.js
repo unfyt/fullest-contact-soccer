@@ -166,12 +166,12 @@ const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.
   const a = crate(); a.run(120); assert(ITEMS[a.me.item] && a.me.ammo === ITEMS[a.me.item].ammo, 'and land on someone');
   const b = crate(); b.me.hp = 1; b.me.face = 0; for (let i = 0; i < 25; i++) { for (const p of b.s.players) p.input = { x: 0, z: 0 }; b.foe.face = 0; b.foe.input.fire = i < 3; b.s.step(); } assert(b.me.state === 'down' && !b.me.roll && !b.me.item, 'floored mid-spin, you lose it'); assert.equal(b.s.items[0]?.kind, 'gold', 'and it goes back on the court');
 }
-{ // Holding Kick tosses your character behind you, uses and all. A tap doesn't, and neither does it under Tune
+{ // Holding Kick tosses your character behind you, uses and all. A tap doesn't, and neither does it in the dev menu
   const a = as('magician', 9); a.me.ammo = 3; for (let i = 0; i < 30; i++) a.tick({ kick: i % 10 < 5 }); assert.equal(a.me.item, 'magician', 'tapping should not toss it'); const z = a.me.body.translation().z;
   for (let i = 0; i < 50; i++) a.tick({ kick: true }); assert(!a.me.item && a.has('drop')); assert.equal(a.s.items[0].kind, 'magician'); assert.equal(a.s.items[0].ammo, 3); assert(a.s.items[0].z > z + 2, 'it should land behind you'); for (let i = 0; i < 90; i++) a.tick({ z: -0.3 }); assert(!a.me.item, 'and not come straight back');
   const b = as('magician', 9); b.s.tune.cast = 3; for (let i = 0; i < 60; i++) b.tick({ kick: true }); assert.equal(b.me.item, 'magician');
 }
-{ // Set under Tune: always that character, and it never runs out
+{ // Set in the dev menu: always that character, and it never runs out
   const { s, me, run } = duel(); s.tune.cast = 3; run(1); assert.equal(me.item, 'magician'); run(200, i => i % 90 < 3); assert.equal(me.ammo, ITEMS.magician.ammo);
 }
 { // Swinging at nothing costs breath, landing one doesn't

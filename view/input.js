@@ -22,17 +22,19 @@ stage.addEventListener('pointerdown', e => {
 });
 // Anywhere in the circle is a jog. Sprinting takes a deliberate push past the rim to the dashed ring, where it clicks and
 // locks. It stays locked while you hold the stick out, and lets go when you ease off or run out of breath.
+// The circle stays where you first touched until you lift. It used to trail the thumb, and crept to the edge of the screen,
+// where there was no room left to push. Start close to an edge and that side needs a shorter push, so a sprint always fits.
 const RIM = 54, LOCK = 88, FULL_JOG = 46, LET_GO = 32, EDGE = 6;
+function reach(dx, dy, d) {                        // 1 with room to spare, less if the screen ends before a full push would
+  const room = Math.min(dx < 0 ? stick.ox * d / -dx : Infinity, dy > 0 ? (innerHeight - stick.oy) * d / dy : Infinity);
+  return Math.min(1, Math.max(0.3, (room - EDGE) / LOCK));
+}
 stage.addEventListener('pointermove', e => {
   if (e.pointerId !== stick.id) return;
-  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const d = Math.hypot(dx, dy), spent = sim.players[app.meId].spent;
-  const atEdge = d > RIM && (e.clientX < EDGE || e.clientY > innerHeight - EDGE);      // no room left to push
-  if (!stick.lock && !spent && (d >= LOCK || atEdge)) { stick.lock = true; buzz(30); tone(520, 880, 0.07, 0.2, 'square'); }
+  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const far = Math.hypot(dx, dy) || 1, k = reach(dx, dy, far), d = far / k, spent = sim.players[app.meId].spent;
+  if (!stick.lock && !spent && d >= LOCK) { stick.lock = true; buzz(30); tone(520, 880, 0.07, 0.2, 'square'); }
   else if (stick.lock && d < LET_GO) stick.lock = false;
-  const most = stick.lock || spent ? RIM : LOCK;
-  if (d > most) {                                  // the base trails the thumb, so easing off or reversing is instant
-    const k = most / d; stick.ox += dx * (1 - k); stick.oy += dy * (1 - k); dx *= k; dy *= k; stickEl.style.left = stick.ox + 'px'; stickEl.style.top = stick.oy + 'px';
-  }
+  const most = stick.lock || spent ? RIM : LOCK, show = Math.min(d, most) / far; dx *= show; dy *= show;
   knob.style.transform = `translate(${dx}px,${dy}px)`; stick.dx = dx; stick.dy = dy; readStick();
 });
 function readStick() {

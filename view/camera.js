@@ -1,7 +1,7 @@
 // Following the action, camera punches, the impact frame, and the close-up while aiming.
 import { $, T, app, calm, fx, rand, tune } from './setup.js';
 import { baseFov, cam, mesh, renderer, scene, stage, sun } from './scene.js';
-import { ballMesh, chars } from './characters.js';
+import { STUDIO, ballMesh, chars, eye } from './characters.js';
 import { lasers } from './markers.js';
 import { flip } from './input.js';
 import { tone } from './sound.js';
@@ -21,13 +21,23 @@ export function warmUp() {
   for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true;
   drawImpact();
 }
+// While you choose how you look: fit them into whatever part of the screen the menu leaves free
+let posing = false;
+function studio() {
+  const w = stage.clientWidth, h = stage.clientHeight, box = $('menu').getBoundingClientRect(), beside = box.left > w * 0.2, freeW = beside ? box.left : w, freeH = beside ? h : Math.max(h * 0.2, box.top);
+  cam.fov = 36; const tall = 3 * h / freeH, wide = 2 * h / freeW, dist = Math.max(tall, wide) / 2 / Math.tan(cam.fov * Math.PI / 360);
+  cam.position.set(STUDIO.x, 1.5, STUDIO.z - dist); cam.lookAt(STUDIO.x, 1.15, STUDIO.z); cam.setViewOffset(w, h, (w - freeW) / 2, (h - freeH) / 2, w, h);
+  sun.position.set(STUDIO.x - 9, 24, STUDIO.z - 12); sun.target.position.set(STUDIO.x, 0, STUDIO.z); posing = true; return { fx: STUDIO.x, fz: STUDIO.z };
+}
 export function moveCamera(raw) {                 // returns the spot it looks at
+  if (app.preview) return studio(); if (posing) { posing = false; cam.clearViewOffset(); }
   const me = chars[app.meId], pm = me.p, fl = app.playing ? flip() : 1, soft = Math.min(raw, 0.033);
-  // Camera: behind blue, always looking up the pitch, pulled between player and ball
+  // Camera: behind blue, always looking up the pitch, pulled between player and ball (or whatever a lesson is about)
+  const other = eye();
   const tall = cam.aspect < 1;
-  if (app.playing) { focus.x += (me.root.position.x * 0.6 + ballMesh.position.x * 0.4 - focus.x) * Math.min(1, raw * 5); focus.z += (me.root.position.z * 0.62 + ballMesh.position.z * 0.38 - focus.z) * Math.min(1, raw * 5); }
+  if (app.playing) { focus.x += (me.root.position.x * 0.6 + other.x * 0.4 - focus.x) * Math.min(1, raw * 5); focus.z += (me.root.position.z * 0.62 + other.z * 0.38 - focus.z) * Math.min(1, raw * 5); }
   else { focus.x += (ballMesh.position.x * 0.6 - focus.x) * Math.min(1, raw * 2); focus.z += (ballMesh.position.z * 0.7 + 1 - focus.z) * Math.min(1, raw * 2); }
-  const side = app.view === 'side', x = T.MathUtils.clamp(focus.x, side ? -3 : -6.5, side ? 3 : 6.5), z = side ? T.MathUtils.clamp(focus.z, -13, 13) : fl * T.MathUtils.clamp(focus.z * fl, -13, 12), sep = app.playing ? me.root.position.distanceTo(ballMesh.position) : 0;
+  const side = app.view === 'side', x = T.MathUtils.clamp(focus.x, side ? -3 : -6.5, side ? 3 : 6.5), z = side ? T.MathUtils.clamp(focus.z, -13, 13) : fl * T.MathUtils.clamp(focus.z * fl, -13, 12), sep = app.playing ? me.root.position.distanceTo(other) : 0;
   zoom += (T.MathUtils.clamp((sep - 7) * 0.55, 0, 7) - zoom) * Math.min(1, raw * 2.5);   // pull back when the ball gets away
   const dist = (tall ? (side ? 23 : 19) : side ? 18 : 17) + zoom;
   fx.shake = Math.max(0, fx.shake - raw * 2.4); fx.fovKick = Math.max(0, fx.fovKick - raw * 34);

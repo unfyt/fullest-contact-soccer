@@ -3,7 +3,7 @@ import { NIGHT, TOSS } from '../sim/rules.js';
 import { TWISTS } from '../sim/twists.js';
 import { $, T, app, sim } from './setup.js';
 import { cam, renderer, stage } from './scene.js';
-import { ballMesh, chars } from './characters.js';
+import { chars, eye } from './characters.js';
 import { BUTTONS, flip } from './input.js';
 
 export function showScore() {
@@ -27,13 +27,21 @@ export const banner = (text, color, ms) => { const b = $('banner'); b.classList.
 export const toast = t => { const b = $('toast'); b.textContent = t; b.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { b.hidden = true; }, 3500); };
 
 const v3 = new T.Vector3(); let lastScore = '', lastReady = '', lastHold = '';
+// The biggest text that fits the round button: on one line, or broken in two where that comes out bigger
+const pen = document.createElement('canvas').getContext('2d'), fits = new Map();
+function fit(el, text) {
+  const size = el.offsetWidth, most = size * 0.11 + 5.2, key = text + size; if (fits.has(key)) return fits.get(key);
+  pen.font = "700 100px Barlow, system-ui, sans-serif"; const words = text.split(' '), wide = s => pen.measureText(s).width / 100;
+  const ways = [[text, size * 0.72 / wide(text)], ...words.slice(1).map((_, i) => { const a = words.slice(0, i + 1).join(' '), b = words.slice(i + 1).join(' '); return [a + '\n' + b, size * 0.63 / Math.max(wide(a), wide(b))]; })].map(([t, px]) => [t, Math.min(most, px)]);
+  const best = ways.reduce((a, b) => (b[1] > a[1] + 0.5 ? b : a)); if (size && document.fonts.check('700 16px Barlow')) fits.set(key, best); return best;
+}
 const inSteps = k => (Math.round(k * 12) / 12).toFixed(2);      // the button rings are repainted at every change, which phones are slow at
 export function updateHud({ fx, fz }) {           // fx, fz: where the camera is looking
   const pm = chars[app.meId].p, fl = flip(), side = app.view === 'side';
   const s = [sim.score, sim.rounds, sim.twists.map(t => t.id + t.team)].join('|'); if (s !== lastScore) { lastScore = s; showScore(); }
   showPick();
-  for (const n of BUTTONS) { const el = $(n), t = sim.label(pm, n); if (el.dataset.t !== t) { el.dataset.t = t; el.querySelector('span').textContent = t; } }
-  const shots = pm.item && !sim.practice ? pm.ammo : ''; if ($('ammo').textContent !== String(shots)) $('ammo').textContent = shots;
+  for (const n of BUTTONS) { const el = $(n), t = sim.label(pm, n); if (el.dataset.t !== t) { el.dataset.t = t; const span = el.querySelector('span'), [words, px] = fit(el, t); span.textContent = words; span.style.fontSize = px.toFixed(1) + 'px'; } }
+  const shots = pm.item && !sim.tune.cast ? pm.ammo : ''; if ($('ammo').textContent !== String(shots)) $('ammo').textContent = shots;
   const ready = inSteps(Math.max(0, 1 - pm.cdFire)); if (ready !== lastReady) { lastReady = ready; $('fire').style.setProperty('--c', ready); }
   const hold = inSteps(pm.hold > 0.2 ? 1 - pm.hold / TOSS : 1); if (hold !== lastHold) { lastHold = hold; $('kick').style.setProperty('--c', hold); }
   $('fire').classList.toggle('aim', pm.state === 'aim');
@@ -59,7 +67,7 @@ function findTarget() {
   const me = chars[app.meId], my = me.root.position;
   const threat = chars.find(({ p, root }) => p.team !== me.p.team && p.state !== 'down' && offScreen(root.position) && (p.aim?.v === me.p || ((p.sprint > 0.5 || p.tell > 0) && root.position.distanceTo(my) < 12 && Math.cos(p.face - Math.atan2(my.x - root.position.x, my.z - root.position.z)) > 0.8)));
   if (threat) return { at: threat.root.position, color: '#ff2e4d' };
-  if (offScreen(ballMesh.position)) return { at: ballMesh.position, color: '' };
+  if (offScreen(eye())) return { at: eye(), color: app.lesson?.spot ? 'var(--yellow)' : '' };
   const mate = chars.find(c => c.p.team === me.p.team && c !== me);
   return sim.owner === me.p && mate.p.state !== 'down' && offScreen(mate.root.position) ? { at: mate.root.position, color: me.p.team ? 'var(--yellow)' : '#8fb0ff' } : null;
 }

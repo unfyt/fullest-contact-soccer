@@ -11,6 +11,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
     const inp = p.input = { x: 0, z: 0, kick: false, fire: false, dodge: false };
     p.force = null;
     if (tune.freeze) { p.tell = 0; return; }           // a setting, for trying things out on them
+    if (sim.practice) { p.tell = 0; sim.script?.(p, inp); return; }      // they only do what a lesson tells them to
     if (p.recv && (p.recv.t -= STEP) <= 0) p.recv = null;
     if (p.state === 'aim') { inp.fire = p.aim.t < p.aimFor; return; }
     if (p.state === 'held') { inp.kick = Math.random() < 0.12 * skill; return; }      // wriggle
@@ -21,7 +22,6 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
     }
     if (p.state !== 'up') return;
     const to = (x, z, run = false, stop = 0.4) => { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), m = run && !p.spent && (p.wind > 0.3 || p.sprint > 0) ? 1 : JOG; if (d > stop) { inp.x = dx / d * m; inp.z = dz / d * m; } };
-    if (sim.practice && p.team !== 0) { to(p.home.x, p.home.z, false, 0.5); if (own === p) pass(p); return; }
     const distTo = v => flat(at(v), me);
     const foes = players.filter(v => v.team !== p.team && v.state !== 'down').sort((u, v) => distTo(u) - distTo(v)), f = foes[0];
 
@@ -44,7 +44,6 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit })
     }
     const wind = (v, g) => { p.tell = 0.3 / (0.6 + 0.4 * skill); p.plan = { v, g }; emit('tell', me, { by: p.id }); };
     const tryHit = (v, wait) => {
-      if (sim.practice) return;                         // leave the targets standing
       const d = distTo(v), dive = p.sprint > 0.6 && d < 4 && d > 2 && Math.abs(wrap(angTo(p, v) - p.face)) < 0.5;
       if (v.inv > 0 || p.cdFire > 0 || p.slow > 0 || (!dive && d > 2.6)) { p.think = Math.min(p.think, wait * (0.5 + Math.random()) / skill); return; }
       if ((p.think -= STEP) <= 0) { p.think = wait; wind(v, dive ? 'sprint' : 'jog'); }

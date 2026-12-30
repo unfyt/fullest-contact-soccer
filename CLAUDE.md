@@ -15,6 +15,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `sim/items.js`: the characters you can draw, and the crates they come in.
 - `sim/twists.js`: the house rules losers pick from, and which team each one lands on.
 - `sim/bots.js`: how bots choose their input.
+- `sim/lessons.js`: the tutorials, as steps that wait for you to do the thing.
 - `sim/snapshot.js`: `save` and `load`.
 
 **What you see and hear** (`game.js` and `view/`): reads the sim and reacts to `sim.events`. It never decides an outcome.
@@ -22,7 +23,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `game.js`: starts everything and runs the loop.
 - `view/setup.js`: loads the libraries. Holds shared state: `app` (what's on screen), `fx` (fading effects), `tune` (settings).
 - `view/events.js`: how each sim event looks, sounds and feels. One function per event name.
-- `view/scene.js` court and crowd, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `menus.js` every screen and the lobby, `looks.js` awards and the hats they unlock, `sound.js`, `ease.js` what slow phones give up, `update.js` getting new versions onto phones.
+- `view/scene.js` court and crowd, `characters.js` models and animation, `items.js` how pickups look, `particles.js` bits and comic words, `markers.js` rings, lasers and drops, `camera.js`, `motion.js` smoothing between ticks, `hud.js`, `input.js`, `menus.js` every screen and the lobby, `player.js` the screen where you choose your name and looks, `lessons.js` the tutorial card, `looks.js` awards and the hats they unlock, `sound.js`, `ease.js` what slow phones give up, `update.js` getting new versions onto phones.
 
 **The rest**
 
@@ -35,7 +36,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 ## Commands
 
 - `npm start`: serve on port 8000
-- `npm test`: slow phones, bot matches and every move, saving and loading, combat and house rules, then a laggy online match with the host dropping out. About 25 seconds. Run it after any change to the sim or `net.js`.
+- `npm test`: slow phones, bot matches and every move, saving and loading, combat and house rules, every tutorial step, then a laggy online match with the host dropping out. About 25 seconds. Run it after any change to the sim or `net.js`.
 - `npm run test:browser`: opens the real page in headless Chrome or Edge and goes through every menu, effect and camera. About 90 seconds, in two halves (`PART=menus` or `PART=play` runs one), and needs the internet. Run it after any change to `game.js`, `view/` or `index.html`. Add a folder name to get screenshots: `npm run test:browser -- <folder>`.
 - `npm run test:stress`: hats, guns, hits, words and every twist at once. Fails if too much is drawn, or if anything is prepared for the first time mid-match. Run it after adding anything you can see.
 - `npm run lint`: missing imports, leftovers, and browser code in the rules.
@@ -48,19 +49,21 @@ The online test runs in real time, so don't run it alongside the browser test. A
 
 ## Adding things
 
-- **A character:** add it to the end of `sim/items.js` (`rare` if it's unfair), give it Fire moves in `FIRE_WITH` in `sim.js`, and its look, sound, reel icon and help text in `view/items.js`. Crates, the reel, dropping, saving, button labels, the help screen and the Tune switch then work by themselves. Teach bots to use it in `sim/bots.js`. In code, a character is a player's `item`.
+- **A character:** add it to the end of `sim/items.js` (`rare` if it's unfair), give it Fire moves in `FIRE_WITH` in `sim.js`, and its look, sound, reel icon and help text in `view/items.js`. Crates, the reel, dropping, saving, button labels, the help screen and the dev menu's switch then work by themselves. Teach bots to use it in `sim/bots.js`. In code, a character is a player's `item`.
 - **A move that's aimed with a flick:** make it an `act`, and add one line to `FLICK` in `sim.js`.
 - **A move:** write a function in `sim.js` that emits an event, then give that event a function in `view/events.js`, and a pose in `animateChar`. If it's a new `act` kind, add it to the end of `ACTS` in `sim/snapshot.js`. Read "Two buttons, three speeds" below first.
 - **A twist:** add it to the end of `sim/twists.js`, then use `on('id', team)` in `sim.js` where things should differ, or `applyTwists` if the world itself changes. Say how it reads to the other team in `THEIRS` in `view/hud.js`. Shared ones show on the court (`dressCourt` in `view/scene.js`), a curse shows on the players (`cursed` in `view/characters.js`). Then measure it with `tests/curses.js`. `tests/combat.test.js` plays all of them at once.
-- **A look:** an entry in `LOOKS` in `view/looks.js`. A new kind of award may need a new count in `STATS` in `sim/rules.js`.
+- **A tutorial step:** add it in `sim/lessons.js`, then teach `tests/lessons.test.js` to do it. The test plays every step, so an impossible one can't ship.
+- **A skin tone, hair style or hair colour:** add it to the end of `SKINS`, `STYLES` or `TINTS` in `view/characters.js`. They're saved and sent as positions in the list, one digit each, so ten of each at most.
+- **A hat:** an entry in `LOOKS` in `view/looks.js`. A new kind of award may need a new count in `STATS` in `sim/rules.js`.
 - **A player or match field:** save and load it in `sim/snapshot.js`. `tests/save.test.js` fails if you forget.
 - **A setting:** `DEFAULTS` in `sim/rules.js`, `DEFS` in `view/menus.js`, and `RULES` in `view/setup.js` if it affects play, so guests follow the host's.
 
 ## Design decisions
 
 - **Two buttons, three speeds.** An earlier version had four buttons with a different move for each stick direction (about 20 moves). It was confusing and the moves felt the same. Don't grow the move list; make moves hit harder instead.
-- **Fire has the easy spot.** On touch, Fire is up and to the right, where the thumb rests, and bigger. Kick is below it and smaller, because it's pressed less. Phones show a fist and a ball, not "Fire" and "Kick", so the move name can be bigger: that's the part that changes.
-- **The stick starts wherever you touch** on the left. At rest it's a small faint ring, a hint about which side, not a place to aim for. A big fixed circle made people think they had to hit it.
+- **Fire has the easy spot.** On touch, Fire is up and to the right, where the thumb rests, and bigger. Kick is below it and smaller, because it's pressed less. Phones show a fist and a ball, not "Fire" and "Kick", so the move name can be bigger: that's the part that changes. `fit` in `view/hud.js` sizes each name to the circle, on one line or two.
+- **The stick starts wherever you touch** on the left, and stays there until you lift. It used to trail the thumb, and crept to the edge of the screen until you couldn't sprint that way. Near an edge, that direction takes a shorter push (`reach`). At rest it's a small faint ring, a hint about which side, not a place to aim for. A big fixed circle made people think they had to hit it.
 - **Characters drop onto the court; you don't pick one.** Everyone starts as the same default player. A character changes the Fire moves and the model, and never Kick. You lose it by running out, or by being floored, which knocks it loose for anyone. To get rid of one, keep holding Kick (`TOSS`): it lands behind you with its uses left. No third button, and the Kick button's own ring shows the progress.
 - **One dive, different endings.** Sprint and Fire is the same dive for everyone, so whoever is in the way always sees the same thing coming and the pace holds. Only the end differs (`ENDING` in `sim.js`): the luchador's elbow drop, the magician's blink, the cowboy's lasso. That gives each character three moves with nothing new to learn.
 - **Crates** are drawn as see-through bubbles. The first version was a solid spinning box, and it pulled too much attention from the game. Blue ones draw from the common characters. Gold ones draw from everyone, with a chance at a rare one, never a promise. The magician is the rare one: taking the ball from across the court is the most unfair thing in the game. The cowboy used to be, but his aimed shot takes timing and everyone sees it coming. He has three shots, down from six when he was rare. The result is decided on touch (`prize`), and the reel over your head only reveals it. Floored mid-spin, the crate pops back out. At most `MAX_LOOT` are in play at once, counting crates, reels, loose characters and worn ones, and anything lying around disappears after 16 seconds.
@@ -75,6 +78,9 @@ The online test runs in real time, so don't run it alongside the browser test. A
 - **Health makes hits add up.** Two full combos, or a tackle and a combo, is a knockout: the long knockdown, then back at full. It heals after 3 seconds without a hit, and carries over between goals. Numbers are in `DAMAGE` in `sim/rules.js`.
 - **A night is first to 3 rounds, a round is first to 3 goals.** Before this, matches lasted about 84 seconds and nothing carried over, so it got old in five minutes. The losing team picks one of three twists, and twists stay all night.
 - **Twists even things up.** They used to hit everyone, so losing a round got you nothing. Now the pick is a curse on the winners or a perk for the losers, so the further ahead you are, the more you carry. At two rounds each, one shared rule is added for everybody, because all four sliding on ice together is too good to lose, and the ball can't belong to one team. Curses are weaker than the shared versions: on full ice, a cursed bot team let in 87% of the goals, and now it's about 63%. The rest measure between 44% and 55%, too close to call with bots.
+- **Menus go Play, Practice, Your player.** Play splits into single player and multiplayer. In a match there are only two icons: a question mark for help, and pause for resume, restart and quit. The dev menu (sliders, frame rate, frozen bots) is a small link inside pause. In the menus the pause icon turns into settings.
+- **Your player is only paint.** Name, skin, hair and hat, saved in the browser and used everywhere, including the lobby, where the name is the same one. Hats you haven't won can be tried on but come off again. Bots keep the four default looks.
+- **Practice is messing around or tutorials.** Nobody fights back in either, unless a lesson's `foe` says so. A tutorial step sets up the situation, shows one short sentence, and moves on once you've really done it.
 - **Looks are cosmetic and saved in the browser** (`localStorage`, not an account) with a checksum. Edited saves unlock the secret Hackerman look. It's a joke, not security: don't ever put anything that matters behind it.
 - **The aimed shot is timing, not luck.** The crosshair sways over the nearest opponent and passes the head quickly. Leg: faceplant, then a limp and no sprinting. Body: launched, ball pops loose. Head: instant knockout, hat flies off. The shooter can't move and the target can see it.
 - **Impact matters most.** Hit-freeze, impact frame, camera punch, ragdoll, big words. Hit-freeze locks only the two players involved, and nothing slows time during online play, because players share one clock.
@@ -98,7 +104,7 @@ The same files, minus `p2p.js` and `config.js`, also run as a Claude artifact. I
 
 ## Keeping it fast on phones
 
-The target is 60 frames a second on an iPhone 11. Tune has a "Show frame rate" switch for checking on a real phone. It keeps the best and the slowest half second, with how long our own code took, so one screenshot tells you whether to look at the code or the drawing.
+The target is 60 frames a second on an iPhone 11. The dev menu has a "Show frame rate" switch for checking on a real phone. It keeps the best and the slowest half second, with how long our own code took, so one screenshot tells you whether to look at the code or the drawing.
 
 Reported on an iPhone 14 Pro: 15 to 19 frames a second after goals and in busy moments. Our own code isn't the cause as far as we can measure (no slower at a goal than in calm play, even slowed down six times). Cause not confirmed yet.
 
@@ -106,7 +112,7 @@ Reported on an iPhone 14 Pro: 15 to 19 frames a second after goals and in busy m
 - **Nothing for the first time mid-match.** `warmUp()` in `view/camera.js` draws everything once behind the loading screen. Make models and textures at the start and hide them, or the first use will hitch.
 - **Repaint page elements rarely.** The button rings move in 12 steps, because a gradient repainted every frame is slow on phones.
 - **Slow devices** lose extras first (`app.lite`: fewer bits, shadows every other frame, a calmer crowd), then sharpness. See `view/ease.js`, which has no browser code so `tests/ease.test.js` can play any phone at it. Very slow frames count for more, because a goal is over in two seconds. It used to need nearly three seconds of them, and gave up for good on phones capped at 30 frames a second (Low Power Mode).
-- **New versions arrive by themselves.** GitHub Pages lets browsers keep files for ten minutes, so `view/update.js` checks the deploy time when the page opens and when you come back to the front page, and reloads if there's something newer. It re-downloads the files on the preload list. Tune has "Get latest" to force it.
+- **New versions arrive by themselves.** GitHub Pages lets browsers keep files for ten minutes, so `view/update.js` checks the deploy time when the page opens and when you come back to the front page, and reloads if there's something newer. It re-downloads the files on the preload list. The dev menu has "Get latest" to force it.
 - **Every file is on the preload list** in `index.html`. The browser test fails if one is missing.
 - The three.js address in the import map appears twice, because the compressed build asks for the uncompressed core.
 

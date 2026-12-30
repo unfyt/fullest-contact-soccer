@@ -1,8 +1,8 @@
 // Awards, and the silly hats they unlock. Looks only: nothing here changes how anyone plays.
 // To add one: an entry in LOOKS. With an award it can be won; what counts is in STATS in sim/rules.js.
-import { T, sim } from './setup.js';
+import { T, sim, store } from './setup.js';
 import { fuse, mesh } from './scene.js';
-import { chars } from './characters.js';
+import { baseFace, chars, faceOk, restyle } from './characters.js';
 
 const cyl = (a, b, h, n = 8) => new T.CylinderGeometry(a, b, h, n), box = (x, y, z) => new T.BoxGeometry(x, y, z);
 // hair: keep the player's own hair or hat underneath. award: [title, stat, least that counts, what to call it]
@@ -61,4 +61,9 @@ export function dress(c, id) {
   c.hair.visible = !id || !!LOOKS[id].hair;
   if (id) { c.extra = new T.Group(); LOOKS[id].build(c.extra); fuse(c.extra); c.hat.add(c.extra); }
 }
-dress(chars[0], mine.worn);
+// How you look, as others get it: three digits for skin, hair and hair colour, then the hat
+let myFace = store.get('fcs-me'); if (!faceOk(myFace)) myFace = baseFace(0);
+export const face = () => myFace, myLook = () => `${myFace.skin}${myFace.hair}${myFace.tint}${mine.worn}`;
+export function saveFace(f) { if (faceOk(f)) store.set('fcs-me', myFace = { skin: f.skin, hair: f.hair, tint: f.tint }); }
+export function present(c, look = '') { const m = /^(\d)(\d)(\d)(.*)$/.exec(look); restyle(c, m && { skin: +m[1], hair: +m[2], tint: +m[3] }); dress(c, m ? m[4] : ''); }      // anything that makes no sense gets the usual look
+present(chars[0], myLook());
