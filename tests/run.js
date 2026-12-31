@@ -78,7 +78,7 @@ const TOUCHES = [
     ['combat', 'characters', 'crowd', 'twists', 'sim', 'save', 'lessons', 'net', 'page:match', 'page:online'],
   ],
   [/^(sim|sim\/(player|player\/\w+|rules|snapshot))\.js$/, [...RULES, 'page:match']],
-  [/^net\.js$/, ['net', 'page:online']],
+  [/^net(\.js|\/\w+\.js)$/, ['net', 'page:online']],
   [/^view\/(players\/items|court\/fans)\.js$/, ['page:characters', 'page:effects', 'stress']],
   [/^view\/players\/poses\.js$/, ['moves', 'page:characters', 'page:effects', 'page:ending', 'stress']],
   [/^view\/players\/characters\.js$/, ['page:characters', 'page:effects', 'page:ending', 'stress']],

@@ -19,9 +19,12 @@ export default [
   {
     files: ['sim.js', 'sim/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: ['three', '**/view/**', '**/net.js', '**/game.js'] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: ['three', '**/view/**', '**/net.js', '**/net/**', '**/game.js'] },
+      ],
     },
   },
-  { files: ['game.js', 'net.js', 'view/**'], languageOptions: { globals: globals.browser } },
+  { files: ['game.js', 'net.js', 'net/**', 'view/**'], languageOptions: { globals: globals.browser } },
   { files: ['tests/**', 'tools/**', 'eslint.config.js'], languageOptions: { globals: { ...globals.node } } },
 ];

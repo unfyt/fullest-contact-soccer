@@ -11,7 +11,7 @@ Read `SOUL.md` before designing anything new. It says what the game is trying to
 - **Anything you can see gets mocked first.** Two to four options as screenshots from the real game, one recommended, then build only what was picked. Mocks live outside this folder.
 - **Then it goes live.** Finished, tested work is pushed to `main` without asking, because it gets tried on a phone from the live page. So say what to look for on a phone.
 - **Look at the screenshots yourself before calling it done**, at 390x780, 320x454 and sideways. The tests have passed with a headless crowd and with a camera pointing at the floor.
-- **Write code for a person to read.** One step per line, real names (`player` and `victim`, not `p` and `v`), and short functions that each do one thing. Comments go above what they describe. All of it used to be squashed onto a few long lines, and nobody could follow it. `npm run format` does the spacing, and the tests fail without it, but only you can do the names. Copy the style of `sim/player/`, `sim/characters/`, `sim/bots.js`, `sim/ball.js` and `sim/match.js`. The rest still has one-letter names and gets fixed a few files at a time: the rest of `sim/`, `net.js` and `game.js` next, then `view/`, then the tests. The names of fields on a player (`cdFire`, `act.t`) are used everywhere, so they stay until that's done.
+- **Write code for a person to read.** One step per line, real names (`player` and `victim`, not `p` and `v`), and short functions that each do one thing. Comments go above what they describe. All of it used to be squashed onto a few long lines, and nobody could follow it. `npm run format` does the spacing, and the tests fail without it, but only you can do the names. Copy the style of anything in `sim/`. `sim/`, `net.js` and `game.js` are done. `view/` and the tests still have one-letter names and get fixed a few files at a time, `view/` first. The names of fields on a player (`cdFire`, `act.t`) are used everywhere, so they stay until that's done.
 - **Write down why** in "Design decisions" when something is chosen or turned down, and in `SOUL.md` when it says something about taste.
 
 ## Files
@@ -33,7 +33,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `sim/crowd.js`: what the crowd joins in with: a banana peel, a spilled drink, a dog.
 - `sim/bots.js`: how bots choose their input. `think` is a list of things to do, most urgent first, and the rest is one function for each.
 - `sim/lessons.js`: the tutorial, as steps that wait for you to do the thing.
-- `sim/snapshot.js`: `save` and `load`.
+- `sim/snapshot.js`: `save` and `load`. Whatever packs something is right above what unpacks it.
 
 **What you see and hear** (`game.js` and `view/`): reads the sim and reacts to `sim.events`. It never decides an outcome.
 
@@ -47,7 +47,8 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 
 **The rest**
 
-- `net.js`: online play.
+- `net.js`: online play: the host, the guests, who sits where and taking over. The comment at the top says what every part of a message is.
+- `net/`: `transport.js` gets messages between browsers, `input.js` packs what someone is pressing.
 - `p2p.js`: Trystero 0.27.0, bundled and minified. Don't edit it. To update: `npx esbuild node_modules/trystero/dist/index.mjs --bundle --minify --format=esm --outfile=p2p.js`
 - `rapier.js`: the physics library without the 4 MB of text baked into it; the binary comes from the CDN. Don't edit it. After changing the Rapier version, run `node tools/slim-rapier.js`.
 - `tools/logo.js`: draws the logo and the tab icon into `index.html`, and the logo into `docs/` for the readme. Run it after changing either: `node tools/logo.js`
@@ -163,9 +164,9 @@ One player's browser is the host and runs the real match. Guests run the same si
 - Decisions that must happen once (goals, kickoffs, pickups) are skipped when `sim.remote` is true.
 - Change the number in `ROOM` in `net.js` whenever saves or messages change shape, so people on an old cached version can't join a new match and break it.
 - Messages may be lost, so each one carries the full current state. They must stay under 4096 bytes.
-- There are two transports. Inside a Claude artifact, `window.claude.use('room')` relays messages. Anywhere else, Trystero connects browsers over WebRTC. Everything above that layer is shared.
+- There are two transports, in `net/transport.js`. Inside a Claude artifact, `window.claude.use('room')` relays messages. Anywhere else, Trystero connects browsers over WebRTC. Everything above that layer is shared.
 
-The same files, minus `p2p.js` and `config.js`, also run as a Claude artifact. Its address is the `PAGE` constant in `view/screens/menus.js`. When updating it, include the `sim/` and `view/` folders.
+The same files, minus `p2p.js` and `config.js`, also run as a Claude artifact. Its address is the `PAGE` constant in `view/screens/menus.js`. When updating it, include the `sim/`, `net/` and `view/` folders.
 
 ## Keeping it fast on phones
 

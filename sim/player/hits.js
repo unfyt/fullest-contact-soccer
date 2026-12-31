@@ -13,7 +13,7 @@ const OWN_FAULT = ['trip', 'goal', 'slap', 'wet'];
 
 export function createHits(sim, kit) {
   const { tune } = sim;
-  const { rnd, emit, at, on, go, drop, cast, addItem, dropItem, tire } = kit;
+  const { rnd, emit, at, on, go, drop, cast, throwDown, dropItem, tire } = kit;
 
   // Take some health. True if that was the last of it
   function damage(victim, amount) {
@@ -142,9 +142,7 @@ export function createHits(sim, kit) {
     // The reel was still spinning, so the crate pops back out
     if (victim.roll > 0) {
       victim.roll = 0;
-      const { x, z } = at(victim);
-      const crate = victim.gold ? 'gold' : 'box';
-      addItem(crate, x + dx * 3 + dz * 1.5, z + dz * 3 - dx * 1.5, 0, x, 1.8, z);
+      throwDown(victim.gold ? 'gold' : 'box', victim, dx, dz);
     }
   }
 

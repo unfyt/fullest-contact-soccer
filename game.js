@@ -18,34 +18,29 @@ import { tickLesson } from './view/screens/lessons.js';
 import { poseLineup } from './view/screens/lineup.js';
 import { checkRematch, onEvent, openMenu } from './view/screens/menus.js';
 
-let last = performance.now();
-let acc = 0;
-let codeMs = 0;
-let drawn = 0;
-let bgLast = 0;
-let dressedFor = '';
+const MOST_TICKS = 12; // in one go. Any further behind and we give up on catching up
+const HIDDEN_AFTER = 250; // ms without a frame before we're in the background
 
+let lastFrame = performance.now(); // when it started
+let lastDrawn = 0; // when the last one was drawn
+let lastBackground = 0; // when the background timer last ran the match, or 0 if it isn't
+let owed = 0; // seconds of match not played yet
+let codeMs = 0; // how long our own code took over the last frame
+let dressedFor = ''; // the house rules the court was last painted for
+
+// ---------- The match ----------
 // Run the sim in fixed steps, however long the frame took
-function advance(dt) {
-  acc += dt;
-  let n = 0;
-  while (acc >= STEP) {
-    acc -= STEP;
-    if (++n > 12) {
-      acc = 0;
+function advance(seconds) {
+  owed += seconds;
+  let ticks = 0;
+  while (owed >= STEP) {
+    owed -= STEP;
+    ticks++;
+    if (ticks > MOST_TICKS) {
+      owed = 0;
       break;
     }
-    const { net } = app;
-    let events;
-    if (net && net.st === 'play') {
-      events = net.step(app.playing && net.seat >= 0 ? readInput() : { x: 0, z: 0 });
-    } else {
-      if (app.playing) {
-        sim.players[app.meId].input = readInput();
-      }
-      sim.step();
-      events = sim.events.splice(0);
-    }
+    const events = playTick();
     capture();
     events.forEach(onEvent);
     tickLesson(events);
@@ -53,99 +48,137 @@ function advance(dt) {
   checkRematch();
 }
 
+// Returns what happened in it
+function playTick() {
+  const { net } = app;
+  if (net && net.st === 'play') {
+    const watching = !app.playing || net.seat < 0;
+    return net.step(watching ? { x: 0, z: 0 } : readInput());
+  }
+  if (app.playing) {
+    sim.players[app.meId].input = readInput();
+  }
+  sim.step();
+  return sim.events.splice(0);
+}
+
+// ---------- A frame ----------
 function frame(now) {
   requestAnimationFrame(frame);
-  countFrame(now - last, codeMs);
-  const raw = Math.min(0.1, (now - last) / 1000);
-  last = now; // real seconds. dt is game seconds: slower in slow motion, 0 when paused
+  countFrame(now - lastFrame, codeMs);
+  const realSeconds = Math.min(0.1, (now - lastFrame) / 1000);
+  lastFrame = now;
   if (document.hidden) {
     return;
   }
-  if (now - drawn > 250) {
-    acc = 0;
+  if (now - lastDrawn > HIDDEN_AFTER) {
+    owed = 0;
   }
-  drawn = performance.now();
-  easeOff(raw);
-  let dt = raw;
-  if (app.paused) {
-    dt = 0;
-  } else if (fx.slowmo > 0) {
-    fx.slowmo -= raw;
-    dt *= 0.35;
-  }
-  app.time += dt;
-  if (app.preview || (app.lineup && !app.net)) {
+  lastDrawn = performance.now();
+  easeOff(realSeconds);
+
+  const seconds = gameTime(realSeconds);
+  app.time += seconds;
+  const matchIsStill = app.preview || (app.lineup && !app.net);
+  if (matchIsStill) {
     checkRematch();
   } else {
-    advance(dt);
+    advance(seconds);
   }
   app.net?.pump();
+  show(seconds, realSeconds);
+  codeMs = performance.now() - lastDrawn;
+}
 
-  const rules = sim.twists.map((t) => t.id + t.team).join();
-  if (rules !== dressedFor) {
-    dressedFor = rules;
-    dressCourt(sim);
+// Slower in slow motion, and stopped when paused
+function gameTime(realSeconds) {
+  if (app.paused) {
+    return 0;
   }
-  const between = acc / STEP;
-  placeBall(between, dt);
-  for (const c of chars) {
-    animateChar(c, between, dt);
+  if (fx.slowmo > 0) {
+    fx.slowmo -= realSeconds;
+    return realSeconds * 0.35;
+  }
+  return realSeconds;
+}
+
+// Put everything where it is now, and draw it
+function show(seconds, realSeconds) {
+  dressForRules();
+  const between = owed / STEP; // how far we are from the last tick to the next
+  placeBall(between, seconds);
+  for (const char of chars) {
+    animateChar(char, between, seconds);
   }
   if (app.preview) {
     pose(chars[app.meId]);
   } else if (app.lineup) {
     poseLineup();
   }
-  updateMarkers(dt);
-  updateCrowd(dt);
-  updateFans(dt);
-  updateParticles(dt, raw);
-  fx.hype = Math.max(0, fx.hype - dt * 0.3);
+  updateMarkers(seconds);
+  updateCrowd(seconds);
+  updateFans(seconds);
+  updateParticles(seconds, realSeconds);
+  fx.hype = Math.max(0, fx.hype - seconds * 0.3);
   if (!calm) {
-    cheer(app.time, dt);
+    cheer(app.time, seconds);
   }
-  const look = moveCamera(raw);
+  const look = moveCamera(realSeconds);
   if (app.playing) {
     updateHud(look);
   }
-  draw(raw);
-  codeMs = performance.now() - drawn;
+  draw(realSeconds);
 }
 
+// Some house rules change how the court looks
+function dressForRules() {
+  const rules = sim.twists.map((twist) => twist.id + twist.team).join();
+  if (rules !== dressedFor) {
+    dressedFor = rules;
+    dressCourt(sim);
+  }
+}
+
+// ---------- In the background ----------
 // A host whose tab is covered or in the background still has to run everyone's match, and page timers stop
 // there. Worker timers don't.
+function runInBackground() {
+  const now = performance.now();
+  const drawing = now - lastDrawn < HIDDEN_AFTER;
+  if (!app.net || drawing) {
+    lastBackground = 0;
+    return;
+  }
+  const seconds = lastBackground ? Math.min(0.15, (now - lastBackground) / 1000) : 0;
+  lastBackground = now;
+  if (app.net.role === 'host') {
+    advance(seconds);
+  }
+  app.net?.pump();
+}
 try {
-  const w = new Worker(
-    URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' })),
-  );
-  w.onmessage = () => {
-    const t = performance.now();
-    if (!app.net || t - drawn < 250) {
-      bgLast = 0;
-      return;
-    }
-    const d = bgLast ? Math.min(0.15, (t - bgLast) / 1000) : 0;
-    bgLast = t;
-    if (app.net.role === 'host') {
-      advance(d);
-    }
-    app.net?.pump();
-  };
-} catch {}
+  const code = new Blob(['setInterval(() => postMessage(0), 16)'], { type: 'text/javascript' });
+  const timer = new Worker(URL.createObjectURL(code));
+  timer.onmessage = runInBackground;
+} catch {
+  // No workers here, so the match waits until the tab is back
+}
 document.addEventListener('visibilitychange', () => {
   release();
-  bgLast = 0;
-  last = performance.now();
+  lastBackground = 0;
+  lastFrame = performance.now();
 });
 
-await new Promise((r) => setTimeout(r, 30)); // let the loading bar move before the phone gets stuck in
+// ---------- Starting ----------
+await new Promise((resolve) => setTimeout(resolve, 30)); // let the loading bar move before the phone gets stuck in
 warmUp();
-last = performance.now();
+lastFrame = performance.now();
 requestAnimationFrame(frame);
 if (!(await updating())) {
   openMenu();
 }
-// for the browser test, and for poking at in the console
+
+// For the browser test, and for poking at in the console
 window.__game = {
   sim,
   renderer,

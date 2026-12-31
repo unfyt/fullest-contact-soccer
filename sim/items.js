@@ -1,13 +1,16 @@
 // Every character that can drop onto the court, and the crates they come in. One changes what Fire does; Kick
 // belongs to everyone.
+//
 // Uses (ammo): the strong moves cost one, and one risky move gives one back, never past the starting number
-// (spend and regain,
-// below). Every kickoff takes one too, so nobody keeps a character all night. To add one:
+// (spend and regain, below). Every kickoff takes one too, so nobody keeps a character all night.
+//
+// To add one:
 //   1. A file in sim/characters/: what they are, then create(), which makes their moves. sim/player.js says
-//     what it can return, above WORN.
-//      rare: only comes out of gold crates. pace: how fast they run, if not 1. ranged: bots point at you
-//        before they use it.
-//   2. An entry here. Order matters: saves store the position in this list, so add to the end.
+//      what it can return, above WORN. What they are can include:
+//        rare     only comes out of gold crates
+//        pace     how fast they run, if not 1
+//        ranged   bots point at you before they use it
+//   2. An entry in ITEMS. Order matters: saves store the position in this list, so add to the end.
 //   3. Its look, sound, icon and help text in view/players/items.js.
 import { PITCH, STEP, clamp } from './rules.js';
 import { cowboy } from './characters/cowboy.js';
@@ -17,131 +20,172 @@ import { coach } from './characters/coach.js';
 
 export const ITEMS = { gun: cowboy, luchador, magician, coach };
 export const ITEM_IDS = Object.keys(ITEMS);
-// What Fire is called at each speed. An item renames the moves it changes.
-const FIRE = { still: 'Punch', jog: 'Punch', sprint: 'Flying tackle', ball: 'Barge' };
-export const moveName = (gait, item) => ITEMS[item]?.moves[gait] || FIRE[gait];
 const COMMON = ITEM_IDS.filter((id) => !ITEMS[id].rare);
 const RARE = ITEM_IDS.filter((id) => ITEMS[id].rare);
 
-// Crates: floating bubbles that draw a character. Gold ones can give a rare character, but don't have to.
-// what can be lying around
+// What Fire is called at each speed, and with the ball. A character renames the moves it changes
+const FIRE = { still: 'Punch', jog: 'Punch', sprint: 'Flying tackle', ball: 'Barge' };
+export const moveName = (gait, item) => ITEMS[item]?.moves[gait] || FIRE[gait];
+
+// Crates: floating bubbles that draw a character. Gold ones can give a rare one, but don't have to
 export const CRATES = ['box', 'gold'];
-export const ON_COURT = [...ITEM_IDS, ...CRATES];
+export const ON_COURT = [...ITEM_IDS, ...CRATES]; // what can be lying around
 export const MAX_LOOT = 3; // in play at once: crates, spinning reels, loose characters and worn ones
-// chance a crate is gold, chance gold gives a rare one, and seconds the reel spins
-export const GOLD = 0.3;
-export const LUCK = 0.45;
-export const SPIN = 1.8;
+export const GOLD = 0.3; // the chance a crate is gold
+export const LUCK = 0.45; // the chance a gold one gives a rare character
+export const SPIN = 1.8; // seconds the reel spins
+const LAND = 0.9; // seconds something takes to land, before anyone can take it
+const GONE = 16; // seconds before something nobody took disappears
+const EVERY = 9; // seconds between crates
+const EVERY_IN_PRACTICE = 4;
+
 export const eligible = (gold) => (gold ? [...COMMON, ...RARE] : COMMON);
-export const draw = (gold, rnd) => {
+
+export function draw(gold, rnd) {
   const from = gold && rnd() < LUCK ? RARE : COMMON;
   return from[(rnd() * from.length) | 0];
-};
+}
 
-// Getting a character, running out of one, and dropping them for someone else
 export function createItems(sim, kit) {
   const { players, ball, tune } = sim;
   const { rnd, emit, at, flat } = kit;
-  const { w, l } = PITCH;
+
+  // itemT: seconds until the next crate. itemId: the last number given out
   Object.assign(sim, { items: [], itemT: 4, itemId: 0 });
 
+  // ---------- Being a character ----------
   // When it's set (free play, a lesson, or the dev menu), people are always one character and never run out
-  const cast = (p) => (p.human && ITEM_IDS[tune.cast - 1]) || null;
-  function addItem(kind, x, z, ammo, sx, sy, sz) {
-    const c = (v) => clamp(v, -w / 2 + 1.5, w / 2 - 1.5);
+  const cast = (player) => (player.human && ITEM_IDS[tune.cast - 1]) || null;
+
+  function wearIt(player, item, ammo) {
+    player.item = item;
+    player.ammo = ammo;
+    player.cdFire = Math.max(player.cdFire, 0.25);
+    emit('pickup', at(player), { by: player.id, item });
+  }
+
+  // The last use doesn't take the costume off halfway through a move: updatePlayer calls runOut once you're
+  // back on your feet
+  function spend(player) {
+    if (player.item && !cast(player)) {
+      player.ammo = Math.max(0, player.ammo - 1);
+    }
+  }
+
+  function regain(player) {
+    if (!player.item || cast(player) || player.ammo >= ITEMS[player.item].ammo) {
+      return;
+    }
+    player.ammo++;
+    emit('regain', at(player), { by: player.id });
+  }
+
+  function runOut(player) {
+    player.item = null;
+    player.ammo = 0;
+    emit('empty', at(player), { by: player.id });
+  }
+
+  function dropItem(player, dx, dz) {
+    // Knocked over during their last use: nothing left to pick up
+    if (player.ammo <= 0) {
+      runOut(player);
+      return;
+    }
+    const { item } = player;
+    throwDown(item, player, dx, dz, player.ammo);
+    player.item = null;
+    player.ammo = 0;
+    emit('drop', at(player), { by: player.id, item });
+  }
+
+  // ---------- Things on the court ----------
+  // Land something at x and z, flying in from somewhere (sx, sy and sz, which only matter for how it looks)
+  function addItem(kind, x, z, ammo, from) {
+    const maxX = PITCH.w / 2 - 1.5;
+    const maxZ = PITCH.l / 2 - 2;
     sim.items.push({
       id: ++sim.itemId,
       kind,
-      x: c(x),
-      z: clamp(z, -l / 2 + 2, l / 2 - 2),
+      x: clamp(x, -maxX, maxX),
+      z: clamp(z, -maxZ, maxZ),
       ammo,
       t: 0,
-      sx,
-      sy,
-      sz,
+      sx: from.x,
+      sy: from.y,
+      sz: from.z,
     });
   }
-  // knocked over during their last use: nothing left to pick up
-  function dropItem(v, dx, dz) {
-    if (v.ammo <= 0) {
-      runOut(v);
-      return;
-    }
-    const q = at(v);
-    const item = v.item;
-    addItem(item, q.x + dx * 3 + dz * 1.5, q.z + dz * 3 - dx * 1.5, v.ammo, q.x, 1.8, q.z);
-    v.item = null;
-    v.ammo = 0;
-    emit('drop', q, { by: v.id, item });
+
+  // Off a player's head, landing a few metres away and a bit to one side
+  function throwDown(kind, player, dx, dz, ammo = 0) {
+    const { x, z } = at(player);
+    addItem(kind, x + dx * 3 + dz * 1.5, z + dz * 3 - dx * 1.5, ammo, { x, y: 1.8, z });
   }
-  // The last use doesn't take the costume off halfway through a move: updatePlayer calls runOut once you're
-  // back on your feet
-  function spend(p) {
-    if (p.item && !cast(p)) {
-      p.ammo = Math.max(0, p.ammo - 1);
-    }
-  }
-  function regain(p) {
-    if (!p.item || cast(p) || p.ammo >= ITEMS[p.item].ammo) {
-      return;
-    }
-    p.ammo++;
-    emit('regain', at(p), { by: p.id });
-  }
-  function runOut(p) {
-    p.item = null;
-    p.ammo = 0;
-    emit('empty', at(p), { by: p.id });
-  }
-  function wearIt(p, item, ammo) {
-    p.item = item;
-    p.ammo = ammo;
-    p.cdFire = Math.max(p.cdFire, 0.25);
-    emit('pickup', at(p), { by: p.id, item });
-  }
+
+  // ---------- Every tick ----------
   function updateItems() {
-    for (const i of sim.items) {
-      i.t += STEP;
-      if (i.t < 0.9) {
-        continue;
+    for (const item of sim.items) {
+      item.t += STEP;
+      const finder = item.t >= LAND && whoIsOn(item);
+      if (finder) {
+        item.t = 99;
+        take(finder, item);
       }
-      const p = players.find((p) => !p.item && !p.roll && p.state === 'up' && flat(at(p), i) < 1.2);
-      if (!p) {
-        continue;
-      }
-      i.t = 99;
-      if (ITEMS[i.kind]) {
-        wearIt(p, i.kind, i.ammo);
-        continue;
-      }
-      const gold = i.kind === 'gold';
-      p.gold = gold * 1;
-      p.prize = ITEM_IDS.indexOf(draw(gold, rnd));
-      p.roll = SPIN;
-      emit('crate', at(p), { by: p.id, gold }); // already decided; the reel is for show
     }
-    sim.items = sim.items.filter((i) => i.t < 16);
-    if (sim.phase !== 'play' || (sim.itemT -= STEP) > 0) {
+    sim.items = sim.items.filter((item) => item.t < GONE);
+    if (sim.phase === 'play') {
+      sendCrates();
+    }
+  }
+
+  const whoIsOn = (item) =>
+    players.find(
+      (player) => !player.item && !player.roll && player.state === 'up' && flat(at(player), item) < 1.2,
+    );
+
+  function take(player, { kind, ammo }) {
+    if (ITEMS[kind]) {
+      wearIt(player, kind, ammo);
       return;
     }
-    sim.itemT = sim.practice ? 4 : 9;
-    if (sim.items.length + players.filter((p) => p.item || p.roll).length >= MAX_LOOT) {
+    // Already decided; the reel is for show
+    const gold = kind === 'gold';
+    player.gold = gold ? 1 : 0;
+    player.prize = ITEM_IDS.indexOf(draw(gold, rnd));
+    player.roll = SPIN;
+    emit('crate', at(player), { by: player.id, gold });
+  }
+
+  function sendCrates() {
+    sim.itemT -= STEP;
+    if (sim.itemT > 0) {
       return;
     }
-    const b = ball.translation();
-    // somewhere away from the ball, so going for it costs you
-    let x = 0;
-    let z = 0;
-    for (let k = 0; k < 12; k++) {
-      x = (rnd() - 0.5) * 17;
-      z = (rnd() - 0.5) * 24;
-      if (Math.hypot(x - b.x, z - b.z) > 8) {
-        break;
-      }
+    sim.itemT = sim.practice ? EVERY_IN_PRACTICE : EVERY;
+    const taken = players.filter((player) => player.item || player.roll);
+    if (sim.items.length + taken.length >= MAX_LOOT) {
+      return;
     }
-    addItem(rnd() < GOLD ? 'gold' : 'box', x, z, 0, x, 15, z);
+    const { x, z } = awayFromBall();
+    addItem(rnd() < GOLD ? 'gold' : 'box', x, z, 0, { x, y: 15, z });
     emit('item', { x, y: 0, z });
   }
 
-  return { cast, addItem, dropItem, spend, regain, runOut, wearIt, updateItems };
+  // So going for it costs you
+  function awayFromBall() {
+    const position = ball.translation();
+    let x = 0;
+    let z = 0;
+    for (let tries = 0; tries < 12; tries++) {
+      x = (rnd() - 0.5) * 17;
+      z = (rnd() - 0.5) * 24;
+      if (Math.hypot(x - position.x, z - position.z) > 8) {
+        break;
+      }
+    }
+    return { x, z };
+  }
+
+  return { cast, dropItem, throwDown, spend, regain, runOut, wearIt, updateItems };
 }

@@ -10,10 +10,16 @@
 //   sim/bots.js        what bots press
 //   sim/snapshot.js    save and load
 // No rendering, no DOM: the same files run in Node for tests.
-// Every player, human or bot, is driven by the same input: {x, z, kick, to, pow, fire, dodge, way}. Stick
-// length sets the gait. way is the direction of a dodge.
-// Kick goes off when it's let go: to is where it's aimed (without it, the way the stick points) and pow how
-// hard, 0 to 1.
+//
+// Every player, person or bot, is driven by the same input:
+//   x, z    the stick. Its length sets the gait
+//   kick    held or not. The kick goes off when it's let go
+//   to      where that's aimed. Without it, the way the stick points
+//   pow     how hard, 0 to 1
+//   fire    held or not
+//   dodge   held or not, and way is its direction
+//   drop    holding their character's icon, to throw it away
+//   vote    which twist they picked, 1 to 3
 import { DEFAULTS, G, STEP } from './sim/rules.js';
 import { createArena } from './sim/arena.js';
 import { createBall } from './sim/ball.js';
@@ -29,123 +35,141 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   const world = new R.World({ x: 0, y: -G, z: 0 });
   const players = [];
   world.timestep = STEP;
+
   // Everything true right now. The files below add the parts they look after, and all of it that matters is
   // in sim/snapshot.js
   const sim = {
     world,
     players,
     tune,
-    remote: false,
+    remote: false, // someone else is the host, so decisions that must happen once aren't made here
     practice: false,
-    script: null, // script: in practice, what the others do. They stand still without one
+    script: null, // in practice, what the others do. They stand still without one
     tick: 0,
-    rng: 1,
-    events: [],
-    shots: [],
-    lob: null,
-    fans: [],
-    prank: null,
+    rng: 1, // where rnd has got to
+    events: [], // what just happened, for the view
+    shots: [], // the cowboy's bullets
+    lob: null, // the coach's punt, while it's in the air
+    fans: [], // the coach's fans
+    prank: null, // what the crowd has sent, and how long until the next one
     prankT: PRANK.first,
   };
+
+  // ---------- Small things every file needs ----------
   // Seeded, and part of the saved state, so a guest replaying the same moment gets the same bounce
-  const rnd = () => {
-    let t = (sim.rng = (sim.rng + 0x6d2b79f5) | 0);
+  function rnd() {
+    sim.rng = (sim.rng + 0x6d2b79f5) | 0;
+    let t = sim.rng;
     t = Math.imul(t ^ (t >>> 15), 1 | t);
     t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const emit = (type, p, extra) => sim.events.push({ type, x: p.x, y: p.y, z: p.z, ...extra });
-  const attack = (team) => (team === 0 ? -1 : 1); // team 0 attacks toward -z
-  const at = (p) => p.body.translation();
-  const mateOf = (p) => players.find((v) => v.team === p.team && v !== p);
-  // does it affect this team? Without one: is it shared?
-  const on = (id, team = -1) => sim.twists.some((t) => t.id === id && (t.team === team || t.team < 0));
+  }
+
+  // Tell the view something happened, and where
+  const emit = (type, { x, y, z }, extra) => sim.events.push({ type, x, y, z, ...extra });
+  const at = (player) => player.body.translation();
+  // Move at this speed along the floor, still falling or rising as before
+  const go = (player, x, z) => player.body.setLinvel({ x, y: player.body.linvel().y, z }, true);
+  // How far apart two things are along the floor
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const go = (p, x, z) => p.body.setLinvel({ x, y: p.body.linvel().y, z }, true);
+  const attack = (team) => (team === 0 ? -1 : 1); // team 0 attacks toward -z
+  const mateOf = (player) => players.find((other) => other.team === player.team && other !== player);
+  // Is a house rule on for this team? Without a team: is it on for everyone?
+  const on = (id, team = -1) =>
+    sim.twists.some((twist) => twist.id === id && (twist.team === team || twist.team < 0));
+
   // What the files lend each other. Each adds its own, so one made earlier has to ask for a later one's as
-  // kit.name() when it needs it
-  const kit = { rnd, emit, attack, at, mateOf, on, flat, go };
-  // Walls, ball, then players: the physics depends on the order they're made in
+  // kit.name() when it needs it. Walls, ball, then players: the physics depends on the order they're made in
+  const kit = { rnd, emit, at, go, flat, attack, mateOf, on };
   Object.assign(kit, createArena(sim, R, kit));
   Object.assign(kit, createBall(sim, R, kit));
   Object.assign(kit, createItems(sim, kit));
   Object.assign(kit, createPlayers(sim, R, kit));
   Object.assign(kit, createCrowd(sim, kit));
   Object.assign(kit, createMatch(sim, kit));
-  const { ball } = sim;
-  const {
-    cast,
-    setBounce,
-    inGoal,
-    outside,
-    spot,
-    updateBall,
-    unstick,
-    updateItems,
-    updatePlayer,
-    updateShots,
-    updateFans,
-    updateCrowd,
-    updateMatch,
-    goal,
-  } = kit;
   const think = createBots(sim, kit);
+  const { ball } = sim;
   const reversed = players.slice().reverse();
 
+  // ---------- One tick ----------
   function step() {
-    setBounce();
-    for (const p of players) {
-      const c = cast(p);
-      if (c) {
-        p.item = c;
-        p.ammo = ITEMS[c].ammo;
-        p.roll = 0;
-      }
-    }
+    kit.setBounce();
+    castPeople();
     if (!sim.remote) {
-      updateMatch();
+      kit.updateMatch();
     }
     const live = sim.phase === 'play' || sim.phase === 'goal';
+    movePlayers(live);
+    if (live) {
+      moveEverythingElse();
+    }
+    moveBall();
+    world.step();
+    checkBall();
+  }
+
+  // In free play and lessons, people are always one character
+  function castPeople() {
+    for (const player of players) {
+      const character = kit.cast(player);
+      if (character) {
+        player.item = character;
+        player.ammo = ITEMS[character].ammo;
+        player.roll = 0;
+      }
+    }
+  }
+
+  function movePlayers(live) {
     // Swap who goes first each tick, so neither team gets to react to fresher information
-    for (const p of sim.tick++ % 2 ? players : reversed) {
-      if (p.human) {
-        p.force = null;
+    const order = sim.tick % 2 ? players : reversed;
+    sim.tick++;
+    for (const player of order) {
+      if (player.human) {
+        player.force = null;
       } else if (live && !sim.remote) {
-        think(p);
+        think(player);
       }
       if (!live) {
-        p.input = { x: 0, z: 0 };
+        player.input = { x: 0, z: 0 };
       }
-      updatePlayer(p);
+      kit.updatePlayer(player);
     }
-    if (live) {
-      updateShots();
-      if (sim.remote) {
-        for (const i of sim.items) {
-          i.t += STEP;
-        }
-      } else {
-        updateItems();
-      }
-      updateCrowd();
-      updateFans();
-    }
-    if (sim.phase === 'play') {
-      updateBall();
-      if (!sim.remote) {
-        unstick();
+  }
+
+  function moveEverythingElse() {
+    kit.updateShots();
+    if (sim.remote) {
+      // The host says who picks things up. Here they only get older, which is what lands them
+      for (const item of sim.items) {
+        item.t += STEP;
       }
     } else {
-      sim.hot = null;
+      kit.updateItems();
     }
-    world.step();
+    kit.updateCrowd();
+    kit.updateFans();
+  }
 
-    const b = ball.translation();
-    if (outside(b)) {
-      spot(2, 0);
+  function moveBall() {
+    if (sim.phase !== 'play') {
+      sim.hot = null;
+      return;
     }
-    if (!sim.remote && sim.phase === 'play' && inGoal(b)) {
-      goal(b);
+    kit.updateBall();
+    if (!sim.remote) {
+      kit.unstick();
+    }
+  }
+
+  // Back to the middle if it got out, and is it a goal?
+  function checkBall() {
+    const position = ball.translation();
+    if (kit.outside(position)) {
+      kit.spot(2, 0);
+    }
+    if (!sim.remote && sim.phase === 'play' && kit.inGoal(position)) {
+      kit.goal(position);
     }
   }
 

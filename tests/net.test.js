@@ -11,7 +11,7 @@ const LOSS = +(process.argv[3] ?? 0.03);
 const SECONDS = 15;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Stands in for the room inside a Claude artifact (see roomTransport in net.js)
+// Stands in for the room inside a Claude artifact (see throughClaude in net/transport.js)
 const nodes = [];
 function joinRoom() {
   const me = { id: 'p' + nodes.length, presence: {}, listeners: [] };
