@@ -467,9 +467,10 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     steer(p, tune.speed * H.pace); const { x, z } = p.input;
     if (p.buf?.b === 'fire' && settled(p)) { p.buf = null; fling(p, Math.hypot(x, z) > 0.25 ? Math.atan2(x, z) : p.face); return; }
     if (A.kind === 'rodeo' && settled(p)) { const b = ball.translation(); for (const v of players) {
-      const u = at(v), d = flat(u, q) || 1; if (v === p || A.hits.has(v) || Math.hypot(u.x - b.x, u.z - b.z) > RODEO.reach + fat()) continue;
+      const u = at(v), d = flat(u, q) || 1; if (v === p || A.hits.has(v) || v.act?.kind === 'dive' || Math.hypot(u.x - b.x, u.z - b.z) > RODEO.reach + fat()) continue;      // a dive goes underneath
       if (knock(v, (u.x - q.x) / d, (u.z - q.z) / d, tune.shove * 0.9, p, { kind: 'dodgeball', ranged: true, dmg: DAMAGE.dodgeball, stop: 0.1 })) A.hits.add(v);
     } }
+    if (A.t <= 0 && A.kind === 'rodeo') { drop(p, Math.sin(p.face), Math.cos(p.face), 4); p.noGrab = RODEO.dizzy; p.state = 'stun'; p.act = null; p.t = RODEO.dizzy; emit('dizzy', q, { by: p.id }); return; }      // or it's a shield that never ends
     if (A.t <= 0) { p.state = 'up'; p.act = null; p.slow = 0.3; const fx = Math.sin(p.face), fz = Math.cos(p.face); ball.setTranslation({ x: clamp(q.x + fx, sim.ballR - w / 2, w / 2 - sim.ballR), y: sim.ballR + 0.3, z: clamp(q.z + fz, sim.ballR - l / 2, l / 2 - sim.ballR) }, true); }
   }
   const WITH_IT = { gun: p => hold(p, 'rodeo', RODEO), luchador: p => { p.cdFire = 1; heft(p); }, magician: p => hold(p, 'hat', HAT) };

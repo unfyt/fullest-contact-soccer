@@ -94,6 +94,7 @@ const ON = {
   levitate(e, me, near) { burst(e.x, e.y, e.z, 12, [0xb06bff, 0xffe36b], 3, 0.17, 0.5); if (near) tone(220, 660, 0.5, me ? 0.25 : 0.1, 'triangle'); if (me) buzz(20); },
   barge(e, me, near) { burst(e.x, 0.1, e.z, 8, [0xfff4dc], 4, 0.16, 0.4); if (near) hiss(600, 0.25, me ? 0.4 : 0.12); if (me) buzz(20); },
   fumble(e, me, near) { say(special.fumble, e.x, e.z); if (near) tone(400, 120, 0.35, me ? 0.3 : 0.1, 'triangle'); if (me) { shake(0.3); buzz(50); } },
+  dizzy(e, me, near) { say(special.dizzy, e.x, e.z); burst(e.x, 2, e.z, 10, [0xffe36b, 0xffffff], 3, 0.16, 0.6); if (near) [600, 500, 600, 400].forEach((f, k) => tone(f, f * 0.8, 0.12, me ? 0.2 : 0.07, 'triangle', k * 0.12)); if (me) { shake(0.25); buzz([30, 40, 30]); } },
   rodeo(e, me, near) { burst(e.x, 0.3, e.z, 8, [0xd9a860, 0xfff4dc], 3, 0.16, 0.4); if (near) [0, 0.57, 1.14].forEach(t => hiss(900, 0.3, me ? 0.25 : 0.08, t)); if (me) buzz(25); },      // once round, whoosh
   hat(e, me, near) { burst(e.x, 1.8, e.z, 12, [0xb06bff, 0xffe36b], 3, 0.17, 0.5); if (near) tone(500, 160, 0.25, me ? 0.3 : 0.1, 'triangle'); if (me) buzz(20); },
   fling(e, me, near) { const west = chars[e.by].p.item === 'gun'; burst(e.x, e.y, e.z, 18, west ? [0xd9a860, 0xffce1f, 0xffffff] : [0xb06bff, 0xffe36b, 0xffffff], 6, 0.2, 0.45); wave(e.x, e.z, 3); say(west ? special.yeehaw : special.fling, e.x, e.z); if (near) { tone(700, 120, 0.25, me ? 0.4 : 0.12, 'square'); hiss(2000, 0.2, me ? 0.4 : 0.12); } if (me) { shake(0.5); punch(e.dx, e.dz, 0.6); buzz(40); } },

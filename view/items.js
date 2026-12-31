@@ -27,7 +27,7 @@ export const KIT = {
       mesh(cloth(N, 5, (i, j) => { const top = 0.8, y = top + (low(i) - top) * ys[j], p = onShirt(i / N * PI * 2, Math.min(y, 0.74), 0.05 + ys[j] * 0.06); p[1] = y; return p; }, (i, j) => [team, team, 0x8a5a34, CREAM, i % 2 ? 0xf0653f : 0x8a5a34][j], { closed: true, both: true }), 0xffffff, 0, 0, 0, g);
     }),
     icon(g) { poly(g, '#5a3622', 31, 60, 34, 26, 48, 34, 48, 60); poly(g, '#3a2418', 48, 34, 62, 26, 65, 60, 48, 60); poly(g, '#f0653f', 31, 50, 48, 50, 48, 61, 30, 61); poly(g, '#c94a2a', 48, 50, 64, 50, 66, 61, 48, 61); poly(g, '#5a3622', 6, 50, 30, 60, 48, 60, 48, 74, 28, 73); poly(g, '#3a2418', 90, 50, 66, 60, 48, 60, 48, 74, 68, 73); },
-    help: ['The cowboy', 'Three shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose. Dive into someone and you lasso them, then drag them along the floor behind you. Drag them the whole way and you get a shot back. With the ball, you swing it round on a rope and it floors anyone it touches. Flick to let it fly. That uses a shot too.'],
+    help: ['The cowboy', 'Three shots. Standing, hold Fire to aim and let go to shoot. Jogging, a hip shot staggers them and knocks the ball loose. Dive into someone and you lasso them, then drag them along the floor behind you. Drag them the whole way and you get a shot back. With the ball, you swing it round on a rope and it floors anyone it touches. Flick to let it fly, because if you hang on you get dizzy and drop it. Anyone can dive under it. That uses a shot too.'],
   },
   luchador: {
     name: 'Luchador', word: 'LUCHA', jingle: [392, 392, 587],

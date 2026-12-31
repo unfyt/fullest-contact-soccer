@@ -36,8 +36,8 @@ export const TOSS = 0.7;                                             // seconds 
 export const LEVITATE = { reach: 11, hold: 2.4, height: 1.9 };         // how far away a magician can lift the ball, for how many seconds, and how high
 // With the ball, Fire is one move at any speed. barge: a crouch (ready), then a charge. Dodge it from
 // as far off as close, and they fumble the ball. rodeo: the ball swings round you, width out, and knocks over
-// anyone within reach of it. hat: how long it stays under there. A flick lets the last two go, once they're ready.
-export const BARGE = { ready: 0.28, dur: 0.32, speed: 13, wide: 1.3, close: 2.1, cost: 0.6 }, RODEO = { ready: 0.35, hold: 2.1, width: 2.2, reach: 1.1, spin: 11, pace: 0.6 }, HAT = { ready: 0.2, hold: 2.4, pace: 0.9 };
+// anyone within reach of it, unless they dive under. Hang on for all of hold and you're dizzy. hat: how long it stays under there. A flick lets the last two go, once they're ready.
+export const BARGE = { ready: 0.28, dur: 0.32, speed: 13, wide: 1.3, close: 2.1, cost: 0.6 }, RODEO = { ready: 0.35, hold: 1.6, dizzy: 1, width: 2.2, reach: 1.1, spin: 11, pace: 0.6 }, HAT = { ready: 0.2, hold: 2.4, pace: 0.9 };
 export const STATS = ['hits', 'kos', 'floored', 'missed', 'tripped', 'goals'];      // counted all night, for the awards
 export const STAND_Y = 0.9, G = 22, DRAG = 0.45;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -241,6 +241,8 @@ const dash = (item, gap = 3.2) => { const d = as(item, gap); d.me.sprint = 1; d.
   const d = on('gun', 2.2); d.go(70, tap(0)); assert.equal(d.hit()?.kind, 'dodgeball'); assert.equal(d.s.owner, d.me); assert.equal(d.me.ammo, 2); assert.equal(d.s.label(d.me, 'fire'), 'Flick it!'); assert(d.s.wantsFlick(d.me));
   d.go(3, i => ({ dodge: i === 0, way: Math.PI / 2 })); assert(d.has('fling') && !d.has('hop')); assert(d.s.ball.linvel().x > 20 && !d.s.owner);
   const e = on('gun', 9); e.go(50, i => ({ fire: i < 3, kick: i > 40 && i < 45, to: -Math.PI / 2 })); assert(e.has('fling') && e.s.ball.linvel().x < -20, 'letting go of the ball button sends it too');
+  const long = on('gun', 9); long.go(130, tap(0)); assert(long.has('dizzy') && long.s.owner !== long.me && long.me.state === 'stun', 'hang on and you drop it');
+  const under = on('gun', 4.2); under.foe.face = 0; under.go(75, tap(0), i => { if (i === 28) under.foe.sprint = 1; return { z: i > 27 ? 1 : 0, fire: i > 28 && i < 31 }; }); assert.equal(under.hit()?.kind, 'tackle', 'a dive goes under the ball'); assert.notEqual(under.s.owner, under.me);
   const early = on('gun', 9); early.go(40, i => ({ fire: i < 3, dodge: i === 6, way: Math.PI / 2 })); assert(early.has('fling'), 'an early flick waits');
   // Under the hat: nobody can nick it, a hit knocks it out, and otherwise it comes back to your feet
   const f = on('magician', 3); f.go(60, tap(0)); assert.equal(f.s.owner, f.me); assert(f.s.ball.translation().y > 1.8); f.go(140); assert(!f.me.act && f.s.ball.translation().y < 0.9 && f.s.owner === f.me);
