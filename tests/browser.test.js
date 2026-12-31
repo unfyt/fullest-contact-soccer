@@ -4,8 +4,7 @@
 // Usage: node tests/browser.test.js [folder for screenshots]
 //
 // Each part is a file in tests/page/ and needs nothing from the others. They take turns in one browser.
-// PART=touch, or PART=touch,twists, runs just those, and tests/run.js picks which. Never two browsers at once:
-// they draw in software, and starve each other.
+// PART=touch, or PART=touch,twists, runs just those. tests/run.js gives each part a browser of its own.
 //
 // Inside a part, each step carries on from the one before, like a person would. So once one has failed, the
 // rest of that part is skipped.

@@ -1,7 +1,7 @@
 // Everything on screen at once, on a phone-sized page: hats, characters, spinning reels, crates, a hit or a
 // shot every few frames, words, impact frames, the aiming close-up and all the house rules. Fails if there's
 // too much to draw, or if anything is built or uploaded for the first time mid-match, which is what makes a
-// phone hitch. The whole-frame times are software drawing, so they say nothing about a phone. Compare the code
+// phone hitch. The whole-frame times are this computer's, so they say nothing about a phone. Compare the code
 // times and the counts.
 //
 // Usage: node tests/stress.test.js [folder for screenshots]
@@ -27,7 +27,7 @@ describe('drawing', () => {
     await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(${recordFrames})()` });
     await page.reload('?stress');
     await startMatch(page);
-    // This computer draws in software, so the game would think it's a slow phone and drop the extras
+    // If this computer is slow, the game would drop the extras
     await run(async () => {
       const { app } = await import('/view/base/setup.js');
       Object.defineProperty(app, 'lite', { get: () => false, set() {} });

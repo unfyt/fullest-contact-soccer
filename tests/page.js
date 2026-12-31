@@ -13,6 +13,12 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// The graphics card draws the page, which takes a tenth of the processor time that drawing without one does.
+// Without one we know how to ask for, or with SOFTWARE=1, the processor draws it. That's slow enough that only
+// one page can run at a time
+const GRAPHICS = { win32: 'd3d11', darwin: 'metal' }[process.platform];
+export const DRAWS_IN_SOFTWARE = !!process.env.SOFTWARE || !GRAPHICS;
+
 // shotsFolder: where to put screenshots, if you want them. Always call close()
 export async function openPage(shotsFolder) {
   const site = { stamp: 0, version: 0 };
@@ -22,8 +28,10 @@ export async function openPage(shotsFolder) {
   let connection;
 
   async function close() {
-    connection?.close();
+    // Asked nicely, it closes everything it started and lets go of its files. That cuts us off, so no answer
+    connection?.cdp('Browser.close').catch(() => {});
     await browser.close();
+    connection?.close();
     server.close();
     server.closeAllConnections();
   }
@@ -58,11 +66,12 @@ function createControls({ url, shotsFolder, problems, cdp }) {
   // Waits up to 15 seconds for something to be true. what: for the message if it never is
   async function until(condition, what, ...args) {
     const code = typeof condition === 'function' ? condition : `return !!(${condition})`;
-    for (let tries = 0; tries < 150; tries++) {
+    const giveUp = performance.now() + 15000;
+    while (performance.now() < giveUp) {
       if (await run(code, ...args)) {
         return;
       }
-      await wait(100);
+      await wait(30);
     }
     throw Error(`timed out waiting for ${what}. Page errors: ${problems.join('\n') || 'none'}`);
   }
@@ -241,8 +250,9 @@ function startBrowser() {
       '--no-first-run',
       '--no-default-browser-check',
       '--mute-audio',
-      '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader',
+      ...(DRAWS_IN_SOFTWARE
+        ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+        : [`--use-angle=${GRAPHICS}`]),
       '--window-size=900,600',
       'about:blank',
     ],
@@ -271,8 +281,11 @@ function startBrowser() {
       return tabs.find((tab) => tab.type === 'page').webSocketDebuggerUrl;
     },
     async close() {
-      browser.kill();
-      await Promise.race([closed, wait(5000)]);
+      const isClosed = await Promise.race([closed.then(() => true), wait(3000)]);
+      if (!isClosed) {
+        browser.kill();
+        await Promise.race([closed, wait(3000)]);
+      }
       try {
         rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
       } catch {

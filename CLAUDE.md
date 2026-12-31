@@ -73,13 +73,13 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `npm run test:stress`: hats, guns, hits, words and every twist at once. Fails if too much is drawn, or if anything is prepared for the first time mid-match. Run it after adding anything you can see.
 - `npm run lint`: missing imports, leftovers, and browser code in the rules.
 - `npm run format`: puts one step on each line. Run it before testing.
-- `npm run check`: all of the above, about 3 minutes. For big changes, or when something seems off. Pushing to `main` puts the game live on GitHub Pages, so never push with a test failing.
+- `npm run check`: all of the above, a bit over a minute. For big changes, or when something seems off. Pushing to `main` puts the game live on GitHub Pages, so never push with a test failing.
 - `node tests/pace.js`: how long bot nights last, and how often each hit happens. Compare before and after tuning.
 - `node tests/curses.js ice 30`: how much one curse or perk swings a match, over 30 minutes of bots.
 - `node tests/worth.js coach 150`: how much one character is worth to a team of bots. `fan` keeps a fan on the whole time, `none` is the baseline. Run several at once, because each takes about 40 seconds.
 - `npm run fingerprint`: hashes of four seeded matches, and of every character's moves against someone who stands there, hits back, dodges or mashes. When refactoring the sim, run it before and after: the hashes must not change. 6 seconds.
 
-The page tests run one at a time and never alongside the others, because they draw in software and starve each other: two at once made the menus fail. `tests/run.js` takes care of that.
+`tests/run.js` runs three browsers and three other tests at a time, which leaves you a computer to use. The graphics card draws the page. It used to be drawn in software, at five or six processor cores for a single page, so nothing else could run next to it: two at once made the menus fail. `SOFTWARE=1 npm run check` still does it that way, one page at a time, and so does a computer without a graphics card we know how to ask for.
 
 ## Adding things
 

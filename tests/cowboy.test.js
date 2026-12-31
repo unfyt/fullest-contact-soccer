@@ -1,8 +1,80 @@
-// The cowboy's rodeo: the ball swung round him on a rope. His shots are in sim.test.js, and his lasso with the
+// The cowboy: his aimed shot, and the rodeo, which is the ball swung round him on a rope. His lasso is with the
 // other dives in characters.test.js. In code he's 'gun'.
 import assert from 'node:assert/strict';
+import { DAMAGE, HP, zoneAt } from '../sim/rules.js';
 import { DOWN, LEFT, RIGHT, SPRINT, dodgeFrom, duel, tapFire } from './duel.js';
 import { describe, test } from './test.js';
+
+describe('the aimed shot', () => {
+  test('what the crosshair is on, from over their head to under their feet', () => {
+    const heights = [2.1, 1.6, 1, 0.3, -0.1];
+    const onThem = heights.map((height) => zoneAt(0, height));
+    assert.deepEqual(onThem, ['miss', 'head', 'body', 'leg', 'miss']);
+    for (const side of [-0.6, 0.6]) {
+      const besideThem = heights.map((height) => zoneAt(side, height));
+      assert.deepEqual(new Set(besideThem), new Set(['miss']));
+    }
+  });
+
+  // Hold Fire until the crosshair is on that part of them, then let go
+  function shootAt(zone) {
+    const duelists = duel({ gap: 6, as: 'gun' });
+    const { sim, me, foe, play, playUntil, has, giveBall } = duelists;
+    me.ammo = 3;
+    foe.face = DOWN;
+    giveBall(foe);
+    playUntil(() => me.aim?.zone === zone && me.aim.t > 0.5, 230, { fire: true });
+    assert.equal(me.aim?.zone, zone, 'the crosshair should get there');
+    play(1);
+    assert(has('aimshot'));
+    assert.equal(me.ammo, 2);
+    return { ...duelists, hasBall: sim.owner === foe };
+  }
+
+  test('in the head: knocked out, however healthy', () => {
+    const { foe, firstHit, hasBall } = shootAt('head');
+    assert.equal(firstHit()?.kind, 'head');
+    assert.equal(foe.state, 'down');
+    assert(foe.t > 2, `it should last, and it was ${foe.t} s`);
+    assert(!hasBall);
+  });
+
+  test('in the body: sent flying, and the ball pops loose', () => {
+    const { foe, firstHit, hasBall } = shootAt('body');
+    assert.equal(firstHit()?.kind, 'body');
+    assert.equal(foe.state, 'down');
+    assert.equal(foe.hp, HP - DAMAGE.body);
+    assert(!hasBall);
+  });
+
+  test('in the leg: down, then limping, and no sprinting until it wears off', () => {
+    const { foe, play, playUntil, firstHit } = shootAt('leg');
+    assert.equal(firstHit()?.kind, 'leg');
+    assert.equal(foe.hp, HP - DAMAGE.leg);
+    playUntil(() => foe.state === 'up', 300);
+    assert(foe.limp > 1, 'they should get up limping');
+    play(40, {}, { x: SPRINT });
+    assert.equal(foe.sprint, 0);
+    playUntil(() => foe.limp <= 0, 400);
+    play(40, {}, { x: -SPRINT });
+    assert(foe.sprint > 0.5, 'and it should wear off');
+  });
+
+  test('a miss does nothing to them', () => {
+    const { foe, has, hasBall } = shootAt('miss');
+    assert(!has('hit'));
+    assert.equal(foe.hp, HP);
+    assert(hasBall);
+  });
+
+  test('hold on too long and it goes off by itself', () => {
+    const { play, has } = duel({ gap: 6, as: 'gun' });
+    play(230, { fire: true });
+    assert(!has('aimshot'));
+    play(20, { fire: true });
+    assert(has('aimshot'));
+  });
+});
 
 function withBall(gap) {
   const duelists = duel({ gap, as: 'gun' });

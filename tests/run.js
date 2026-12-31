@@ -7,8 +7,8 @@
 // is slow, never unsafe.
 import { execFileSync, spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { DRAWS_IN_SOFTWARE } from './page.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -18,12 +18,17 @@ const RULES = readdirSync(new URL('.', import.meta.url))
   .filter((file) => file.endsWith('.test.js'))
   .map((file) => file.replace('.test.js', ''))
   .filter((name) => !['browser', 'stress'].includes(name));
-// Tests that are somebody else's program
+// Tests that are somebody else's program. They remember which files were fine, and skip those until they change
+const remember = (tool) => [
+  '--cache',
+  '--cache-strategy=content',
+  `--cache-location=node_modules/.cache/${tool}/checked`,
+];
 const TOOLS = {
-  lint: ['node_modules/eslint/bin/eslint.js', '.'],
-  format: ['node_modules/prettier/bin/prettier.cjs', '--check', '.'],
+  lint: ['node_modules/eslint/bin/eslint.js', '.', ...remember('eslint')],
+  format: ['node_modules/prettier/bin/prettier.cjs', '--check', '.', ...remember('prettier')],
 };
-// tests/page/<name>.js, all run by tests/browser.test.js
+// tests/page/<name>.js, run by tests/browser.test.js
 const PAGE = [
   'page:menus',
   'page:effects',
@@ -162,8 +167,8 @@ const failed = [];
 const since = (began) => ((Date.now() - began) / 1000).toFixed(1) + ' s';
 const report = (isOk, name, time) => console.log(`${isOk ? 'ok    ' : 'FAILED'} ${name.padEnd(16)} ${time}`);
 
-// Runs a program to the end. onText is given what it prints as it comes
-function runProgram(args, { env = {}, onText = () => {} } = {}) {
+// Runs a program to the end
+function runProgram(args, env = {}) {
   return new Promise((resolve) => {
     const program = spawn(process.execPath, args, { cwd: ROOT, env: { ...process.env, ...env } });
     let output = '';
@@ -171,7 +176,6 @@ function runProgram(args, { env = {}, onText = () => {} } = {}) {
       stream.setEncoding('utf8');
       stream.on('data', (text) => {
         output += text;
-        onText(text);
       });
     }
     program.on('close', (code) => resolve({ isOk: code === 0, output }));
@@ -192,10 +196,25 @@ function printFailure(output) {
   console.log(output.split('\n').filter(isWorthReading).join('\n').trimEnd());
 }
 
-const asTest = (file) => ['--test-reporter=spec', file];
+// Node keeps making the physics faster in the background, and won't stop until that's finished. It's only worth
+// it for a test that plays for hours
+const PLAYS_FOR_HOURS = ['sim'];
+const DONT_OPTIMISE = '--liftoff-only';
+
+function start(name) {
+  if (TOOLS[name]) {
+    return runProgram(TOOLS[name]);
+  }
+  const isPage = name.startsWith('page:');
+  const file = isPage ? 'browser' : name;
+  const env = isPage ? { PART: name.replace('page:', '') } : {};
+  const speed = PLAYS_FOR_HOURS.includes(name) ? [] : [DONT_OPTIMISE];
+  return runProgram([...speed, '--test-reporter=spec', `tests/${file}.test.js`], env);
+}
+
 async function runOne(name) {
   const began = Date.now();
-  const { isOk, output } = await runProgram(TOOLS[name] || asTest(`tests/${name}.test.js`));
+  const { isOk, output } = await start(name);
   report(isOk, name, since(began));
   if (!isOk) {
     failed.push(name);
@@ -213,39 +232,38 @@ async function runSideBySide(names, howMany) {
   await Promise.all(Array.from({ length: howMany }, worker));
 }
 
-// All in one browser, so they're one program. It takes a while, so each part is reported as it ends
-async function runPages(names) {
-  let unread = '';
-  function reportParts(text) {
-    unread += text;
-    const lines = unread.split('\n');
-    unread = lines.pop();
-    for (const line of lines) {
-      const part = line.match(/^(✔|✖) (page:\w+) \((\d+)[\d.]*ms\)/);
-      if (!part) {
-        continue;
-      }
-      const [, mark, name, ms] = part;
-      const isOk = mark === '✔';
-      // Whatever failed is listed again at the end
-      if (isOk || !failed.includes(name)) {
-        report(isOk, name, (ms / 1000).toFixed(1) + ' s');
-      }
-      if (!isOk && !failed.includes(name)) {
-        failed.push(name);
-      }
+// Started first, so nothing long is left on its own at the end. The slowest is last
+const SLOWEST = ['page:touch', 'page:effects', 'stress'];
+// Few enough at once that you can keep using the computer
+const PROGRAMS_AT_ONCE = 3;
+const BROWSERS_AT_ONCE = 3;
+
+async function runAll() {
+  const began = Date.now();
+  const isPage = (name) => PAGE.includes(name) || name === 'stress';
+  const pages = tests.filter(isPage).sort((a, b) => SLOWEST.indexOf(b) - SLOWEST.indexOf(a));
+  const others = tests.filter((name) => !isPage(name) && name !== 'net');
+  // Net plays in real time, so it takes a while but hardly any work
+  const net = tests.filter((name) => name === 'net');
+  const runOthers = () => Promise.all([runSideBySide(net, 1), runSideBySide(others, PROGRAMS_AT_ONCE)]);
+
+  if (!DRAWS_IN_SOFTWARE) {
+    await Promise.all([runOthers(), runSideBySide(pages, BROWSERS_AT_ONCE)]);
+  } else {
+    // Drawing takes the whole computer, so one page at a time and nothing next to it
+    await runOthers();
+    if (failed.length && pages.length) {
+      console.log('Skipped the page tests until those are fixed.');
+    } else {
+      await runSideBySide(pages, 1);
     }
   }
-  const PART = names.map((name) => name.replace('page:', '')).join();
-  const { isOk, output } = await runProgram(asTest('tests/browser.test.js'), {
-    env: { PART },
-    onText: reportParts,
-  });
-  if (!isOk) {
-    if (!failed.length) {
-      failed.push('the page');
-    }
-    printFailure(output);
+
+  if (failed.length) {
+    console.log(`\n${failed.length} failed: ${failed.join(', ')}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`\nAll ${tests.length} ok in ${since(began)}`);
   }
 }
 
@@ -260,32 +278,4 @@ if (isOnlyListing) {
   console.log('\nWould run: ' + tests.join(', '));
 } else {
   await runAll();
-}
-
-async function runAll() {
-  const began = Date.now();
-  const pages = tests.filter((name) => PAGE.includes(name));
-  // Net plays in real time and the page draws in software, so they never share the computer. Net goes first,
-  // because it's the longest
-  const quick = tests
-    .filter((name) => name !== 'stress' && !PAGE.includes(name))
-    .sort((a, b) => (b === 'net') - (a === 'net'));
-
-  await runSideBySide(quick, Math.max(1, Math.min(8, availableParallelism() - 2)));
-  if (failed.length && tests.length > quick.length) {
-    console.log('Skipped the page tests until those are fixed.');
-  }
-  if (!failed.length && pages.length) {
-    await runPages(pages);
-  }
-  if (!failed.length && chosen.has('stress')) {
-    await runOne('stress');
-  }
-
-  if (failed.length) {
-    console.log(`\n${failed.length} failed: ${failed.join(', ')}`);
-    process.exitCode = 1;
-  } else {
-    console.log(`\nAll ${tests.length} ok in ${since(began)}`);
-  }
 }
