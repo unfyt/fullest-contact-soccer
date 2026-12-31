@@ -93,14 +93,14 @@ const TOUCHES = [
     ['page:menus', 'page:effects', 'page:ending', 'page:touch', 'page:twists', 'stress'],
   ],
   [
-    /^view\/(screens\/menus|screens\/paper|screens\/player)\.js$/,
+    /^view\/screens\/(menus|pages|match|friends|lobby|results|settings|help|paper|crayon|player)\.js$/,
     ['page:menus', 'page:ending', 'page:characters', 'page:twists', 'page:online'],
   ],
   [/^view\/(players\/looks|screens\/lineup)\.js$/, ['page:menus', 'page:ending', 'page:online', 'stress']],
   [/^view\/screens\/lessons\.js$/, ['lessons', 'page:menus']],
   [/^view\/controls\/\w+\.js$/, ['flick', 'page:menus', 'page:touch', 'page:characters']],
   [
-    /^view\/screens\/hud\.js$/,
+    /^view\/screens\/(hud|pick|arrow|frames)\.js$/,
     ['page:characters', 'page:touch', 'page:twists', 'page:effects', 'page:online'],
   ],
   [/^view\/base\/motion\.js$/, ['page:match', 'page:online', 'page:characters']],

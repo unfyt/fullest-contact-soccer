@@ -1,71 +1,95 @@
-// Crayon on sketchbook paper: how the menus are drawn. Each box is a few wobbly lines, worked out for its
-// exact size, and only again when its size or state changes. One small tile of paper-coloured specks goes
-// over everything, for the wax that didn't take. To draw something new: a line in WHAT and a function in
-// KINDS.
+// Crayon on sketchbook paper: how the menus are drawn. Each box is a few wobbly lines, worked out for its exact
+// size, and only again when its size or state changes. The marks themselves are in crayon.js.
+//
+// To draw something new: a line in WHAT, and a function in KINDS if it doesn't look like anything else.
 import { $ } from '../base/setup.js';
+import { BLUE, PAGE, PEN, RED, YELLOW, near, rough, round, scrawl, setWobble } from './crayon.js';
 
-export const PEN = '#16204f';
-export const PAGE = '#fff4dc';
-export const YELLOW = '#ffce1f';
-export const BLUE = '#2748e0';
-export const RED = '#f0653f';
-let seed = 1;
-const rnd = () => {
-  seed = (seed * 16807) % 2147483647;
-  return seed / 2147483647;
-};
-const near = (k) => (rnd() - 0.5) * 2 * k;
-const n1 = (v) => Math.round(v * 10) / 10;
-
-// ---------- Marks, as path data. The page uses them as SVG, and the line-up draws them on canvas ----------
-export function rough(pts, wobble = 1.2, passes = 2) {
-  let d = '';
-  for (let n = 0; n < passes; n++) {
-    pts.forEach(([x, y], i) => {
-      if (!i) {
-        d += `M${n1(x + near(wobble))} ${n1(y + near(wobble))}`;
-        return;
-      }
-      const [a, b] = pts[i - 1];
-      const steps = Math.max(1, Math.round(Math.hypot(x - a, y - b) / 28));
-      for (let k = 1; k <= steps; k++) {
-        d += `L${n1(a + ((x - a) * k) / steps + near(wobble))} ${n1(b + ((y - b) * k) / steps + near(wobble))}`;
-      }
-    });
-  }
-  return d;
-}
-// colouring in, side to side, a bit over the lines
-export function scrawl(w, h, gap = 8, m = 5) {
-  const lean = h * 0.55;
-  let d = '';
-  let up = false;
-  for (let x = -lean; x < w + 4; x += gap) {
-    const top = [x + lean + near(3), m + near(3)];
-    const low = [x + near(3), h - m + near(3)];
-    for (const [px, py] of up ? [low, top] : [top, low]) {
-      d += `${d ? 'L' : 'M'}${n1(Math.max(m - 1, Math.min(w - m + 1, px)))} ${n1(py)}`;
-    }
-    up = !up;
-  }
-  return d;
-}
-const box = (w, h, m = 4) => [
-  [m, m + 1],
-  [w - m, m],
-  [w - m - 1, h - m],
-  [m + 1, h - m - 1],
-  [m, m],
+// What each thing on the page is drawn as. First match wins
+const WHAT = [
+  ['#menu,#pick,.sheet', 'page'],
+  ['#s0', 'blue'],
+  ['#s1', 'yellow'],
+  ['#seats button', 'shirt'],
+  ['.dots button', 'swatch'],
+  ['#lesson.won', 'won'],
+  ['.corner,#lesson,#toast', 'note'],
+  ['#go,.main,.row .y', 'main'],
+  ['#choices button,.cards button', 'card'],
+  ['#menu input', 'field'],
+  ['.row button,.seg button,.pager', 'quiet'],
 ];
 
-// ---------- What each thing looks like ----------
-const line = (d, width, tone, more = '') =>
-  `<path d="${d}" fill="none" stroke="${tone}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
-const edge = (w, h, width = 3, tone = PEN) => line(rough(box(w, h)), width, tone);
-const fill = (w, h, tone, { gap = 8, thick = 11, base = 0.6, m = 5 } = {}) =>
-  `<path d="M${m} ${m + 1}L${w - m} ${m}L${w - m - 1} ${h - m}L${m} ${h - m - 1}Z" fill="${tone}" opacity="${base}"/>` +
-  line(scrawl(w, h, gap, m), thick, tone);
-const sheet = (w, h, tone) => `<path d="M3 4L${w - 4} 3L${w - 3} ${h - 4}L4 ${h - 3}Z" fill="${tone}"/>`;
+// ---------- What they're made of ----------
+const WHITE = '#fffdf6';
+const line = (path, width, color, more = '') =>
+  `<path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
+
+const corners = (width, height, margin = 4) => [
+  [margin, margin + 1],
+  [width - margin, margin],
+  [width - margin - 1, height - margin],
+  [margin + 1, height - margin - 1],
+  [margin, margin],
+];
+const edge = (width, height, thick = 3) => line(rough(corners(width, height)), thick, PEN);
+
+// Coloured in. base: how solid the colour is under the scribble
+function fill(width, height, color, { gap = 8, thick = 11, base = 0.6, margin = 5 } = {}) {
+  const right = width - margin;
+  const bottom = height - margin;
+  const shape = `M${margin} ${margin + 1}L${right} ${margin}L${right - 1} ${bottom}L${margin} ${bottom - 1}Z`;
+  const under = `<path d="${shape}" fill="${color}" opacity="${base}"/>`;
+  return under + line(scrawl(width, height, gap, margin), thick, color);
+}
+// A piece of paper
+const sheet = (width, height, color) =>
+  `<path d="M3 4L${width - 4} 3L${width - 3} ${height - 4}L4 ${height - 3}Z" fill="${color}"/>`;
+
+// ---------- What each kind looks like ----------
+const KINDS = {
+  main: (width, height) => fill(width, height, YELLOW) + edge(width, height, 3.5),
+  quiet: (width, height) => fill(width, height, '#ecdfbf', { base: 0.8 }) + edge(width, height),
+  note: (width, height) => sheet(width, height, PAGE) + edge(width, height),
+  won: (width, height) => sheet(width, height, PAGE) + fill(width, height, YELLOW) + edge(width, height),
+  blue: (width, height) => sheet(width, height, BLUE) + fill(width, height, BLUE) + edge(width, height),
+  yellow: (width, height) => sheet(width, height, YELLOW) + fill(width, height, YELLOW) + edge(width, height),
+  card(width, height) {
+    const stripe = fill(15, height, YELLOW, { gap: 6, thick: 6, base: 0.8 });
+    return sheet(width, height, WHITE) + stripe + edge(width, height);
+  },
+  // Somewhere to write, with a line under it
+  field(width, height) {
+    const under = [
+      [3, height - 5],
+      [width - 3, height - 6],
+    ];
+    return sheet(width, height, WHITE) + line(rough(under, 1.4, 3), 2.5, PEN);
+  },
+  swatch,
+  shirt,
+  page,
+};
+
+// A colour to choose. The one you've got is circled
+function swatch(width, height, element) {
+  const color = fill(width, height, element.dataset.tone, { gap: 6, thick: 8, base: 0.8 });
+  if (!element.classList.contains('on')) {
+    return color + line(rough(corners(width, height, 5)), 1.5, PEN, 'opacity=".4"');
+  }
+  const circle = [
+    [width * 0.5, 2],
+    [width - 3, height * 0.25],
+    [width - 3, height * 0.75],
+    [width * 0.5, height - 2],
+    [3, height * 0.75],
+    [3, height * 0.25],
+    [width * 0.55, 2],
+  ];
+  return color + line(rough(circle), 4, PEN);
+}
+
+// A seat in the lobby: a shirt, coloured in once somebody has it. In hundredths of its size
 const SHIRT = [
   [33, 3],
   [67, 3],
@@ -81,123 +105,27 @@ const SHIRT = [
   [20, 9],
   [33, 3],
 ];
-const NUMBERS = [9, 0, 4, 3];
-const KINDS = {
-  main: (w, h) => fill(w, h, YELLOW) + edge(w, h, 3.5),
-  quiet: (w, h) => fill(w, h, '#ecdfbf', { base: 0.8 }) + edge(w, h),
-  note: (w, h) => sheet(w, h, PAGE) + edge(w, h),
-  won: (w, h) => sheet(w, h, PAGE) + fill(w, h, YELLOW) + edge(w, h),
-  field: (w, h) =>
-    sheet(w, h, '#fffdf6') +
-    line(
-      rough(
-        [
-          [3, h - 5],
-          [w - 3, h - 6],
-        ],
-        1.4,
-        3,
-      ),
-      2.5,
-      PEN,
-    ),
-  card: (w, h) => sheet(w, h, '#fffdf6') + fill(15, h, YELLOW, { gap: 6, thick: 6, base: 0.8 }) + edge(w, h),
-  blue: (w, h) => sheet(w, h, BLUE) + fill(w, h, BLUE) + edge(w, h),
-  yellow: (w, h) => sheet(w, h, YELLOW) + fill(w, h, YELLOW) + edge(w, h),
-  swatch: (w, h, el) =>
-    fill(w, h, el.dataset.tone, { gap: 6, thick: 8, base: 0.8 }) +
-    (el.classList.contains('on')
-      ? line(
-          rough([
-            [w * 0.5, 2],
-            [w - 3, h * 0.25],
-            [w - 3, h * 0.75],
-            [w * 0.5, h - 2],
-            [3, h * 0.75],
-            [3, h * 0.25],
-            [w * 0.55, 2],
-          ]),
-          4,
-          PEN,
-        )
-      : line(rough(box(w, h, 5)), 1.5, PEN, 'opacity=".4"')),
-  // A seat in the lobby: a shirt, coloured in once somebody has it
-  shirt(w, h, el) {
-    const H = 84;
-    const at = SHIRT.map(([x, y]) => [(x / 100) * w, (y / 100) * H]);
-    const id = 'c' + el.dataset.i;
-    const blue = el.classList.contains('b');
-    const bot = el.classList.contains('bot');
-    return (
-      (bot
-        ? ''
-        : `<clipPath id="${id}"><path d="M${at.map((p) => p.map(n1).join(' ')).join('L')}Z"/></clipPath><g clip-path="url(#${id})">${fill(w, H, blue ? BLUE : YELLOW, { gap: 7, thick: 9, base: 0.7, m: 0 })}</g>`) +
-      line(rough(at, 1), bot ? 2 : 3, PEN, bot ? 'opacity=".5"' : '') +
-      digit(NUMBERS[el.dataset.i], w / 2, 42, blue && !bot ? PAGE : PEN, bot ? 0.5 : 1)
-    );
-  },
-  // The page itself: a torn top edge, and yesterday's tactics in the corner. No tear when it fills the
-  // screen, because text scrolls under it
-  page(w, h, el) {
-    const full = el.offsetTop <= 0;
-    const tear = (off) => {
-      let d = `M0 ${h}L0 ${12 + off}`;
-      for (let x = 0; x <= w; x += 7) {
-        d += `L${x} ${n1(9 + off + near(3) + Math.sin(x / 41) * 3)}`;
-      }
-      return d + `L${w} ${10 + off}L${w} ${h}Z`;
-    };
-    let out = full
-      ? `<path d="M0 0H${w}V${h}H0Z" fill="${PAGE}"/>`
-      : `<path d="${tear(0)}" fill="#e2d2ab"/><path d="${tear(5)}" fill="${PAGE}"/>`;
-    if (el.id === 'menu' && w >= 350 && !document.body.classList.contains('picking')) {
-      const u = w - 22;
-      const t = 31;
-      const ring = Array.from({ length: 11 }, (_, i) => [
-        u - 72 + Math.sin(i * 0.66) * 7,
-        t + 2 - Math.cos(i * 0.66) * 7,
-      ]);
-      out += `<g opacity=".3">${line(
-        rough(
-          [
-            [u - 6, t - 6],
-            [u + 6, t + 6],
-          ],
-          0.8,
-        ) +
-          rough(
-            [
-              [u + 6, t - 6],
-              [u - 6, t + 6],
-            ],
-            0.8,
-          ),
-        2.6,
-        RED,
-      )}${line(rough(ring, 0.6), 2.6, BLUE)}${line(
-        rough(
-          [
-            [u - 58, t],
-            [u - 40, t - 5],
-            [u - 18, t - 2],
-          ],
-          0.8,
-        ) +
-          rough(
-            [
-              [u - 26, t - 8],
-              [u - 16, t - 2],
-              [u - 25, t + 5],
-            ],
-            0.8,
-          ),
-        2,
-        PEN,
-      )}</g>`;
-    }
-    return out;
-  },
-};
+const SHIRT_HEIGHT = 84;
+const NUMBERS = [9, 0, 4, 3]; // by seat
+function shirt(width, height, element) {
+  const seat = element.dataset.i;
+  const isBlue = element.classList.contains('b');
+  const isBot = element.classList.contains('bot');
+  const outline = SHIRT.map(([x, y]) => [(x / 100) * width, (y / 100) * SHIRT_HEIGHT]);
+  if (isBot) {
+    return line(rough(outline, 1), 2, PEN, 'opacity=".5"') + digit(NUMBERS[seat], width / 2, 42, PEN, 0.5);
+  }
+  const id = 'c' + seat;
+  const shape = outline.map((point) => point.map(round).join(' ')).join('L');
+  const color = isBlue ? BLUE : YELLOW;
+  return (
+    `<clipPath id="${id}"><path d="M${shape}Z"/></clipPath>` +
+    `<g clip-path="url(#${id})">${fill(width, SHIRT_HEIGHT, color, { gap: 7, thick: 9, base: 0.7, margin: 0 })}</g>` +
+    line(rough(outline, 1), 3, PEN) +
+    digit(NUMBERS[seat], width / 2, 42, isBlue ? PAGE : PEN, 1)
+  );
+}
+
 // Pictures can't use the page's fonts, so shirt numbers are drawn
 const DIGITS = {
   0: [
@@ -233,90 +161,120 @@ const DIGITS = {
     [-6, 11],
   ],
 };
-const digit = (n, x, y, tone, opacity) =>
-  line(
-    rough(
-      DIGITS[n].map(([a, b]) => [x + a, y + b]),
-      0.6,
-    ),
-    5.5,
-    tone,
-    `opacity="${opacity}"`,
-  );
+function digit(number, x, y, color, opacity) {
+  const points = DIGITS[number].map(([dx, dy]) => [x + dx, y + dy]);
+  return line(rough(points, 0.6), 5.5, color, `opacity="${opacity}"`);
+}
 
-// First match wins
-const WHAT = [
-  ['#menu,#pick,.sheet', 'page'],
-  ['#s0', 'blue'],
-  ['#s1', 'yellow'],
-  ['#seats button', 'shirt'],
-  ['.dots button', 'swatch'],
-  ['#lesson.won', 'won'],
-  ['.corner,#lesson,#toast', 'note'],
-  ['#go,.main,.row .y', 'main'],
-  ['#choices button,.cards button', 'card'],
-  ['#menu input', 'field'],
-  ['.row button,.seg button,.pager', 'quiet'],
-];
-const ALL = WHAT.map(([sel]) => sel).join();
-const painted = new WeakMap();
+// The page itself: a torn top edge, and yesterday's tactics in the corner. No tear when it fills the screen,
+// because text scrolls under it
+function page(width, height, element) {
+  const paper = fillsScreen(element)
+    ? `<path d="M0 0H${width}V${height}H0Z" fill="${PAGE}"/>`
+    : `<path d="${tornEdge(width, height, 0)}" fill="#e2d2ab"/>` +
+      `<path d="${tornEdge(width, height, 5)}" fill="${PAGE}"/>`;
+  const hasTactics = element.id === 'menu' && width >= 350 && !isPicking();
+  return hasTactics ? paper + tactics(width) : paper;
+}
+const fillsScreen = (element) => element.offsetTop <= 0;
+const isPicking = () => document.body.classList.contains('picking'); // on the player screen
+
+function tornEdge(width, height, down) {
+  let path = `M0 ${height}L0 ${12 + down}`;
+  for (let x = 0; x <= width; x += 7) {
+    path += `L${x} ${round(9 + down + near(3) + Math.sin(x / 41) * 3)}`;
+  }
+  return path + `L${width} ${10 + down}L${width} ${height}Z`;
+}
+
+// A blue circle, going round a red cross
+function tactics(width) {
+  const x = width - 22;
+  const y = 31;
+  const down = [
+    [x - 6, y - 6],
+    [x + 6, y + 6],
+  ];
+  const up = [
+    [x + 6, y - 6],
+    [x - 6, y + 6],
+  ];
+  const circle = Array.from({ length: 11 }, (_, i) => [
+    x - 72 + Math.sin(i * 0.66) * 7,
+    y + 2 - Math.cos(i * 0.66) * 7,
+  ]);
+  const run = [
+    [x - 58, y],
+    [x - 40, y - 5],
+    [x - 18, y - 2],
+  ];
+  const arrowhead = [
+    [x - 26, y - 8],
+    [x - 16, y - 2],
+    [x - 25, y + 5],
+  ];
+  const marks = [
+    line(rough(down, 0.8) + rough(up, 0.8), 2.6, RED),
+    line(rough(circle, 0.6), 2.6, BLUE),
+    line(rough(run, 0.8) + rough(arrowhead, 0.8), 2, PEN),
+  ];
+  return `<g opacity=".3">${marks.join('')}</g>`;
+}
+
+// ---------- Painting them, whenever one changes ----------
+const EVERYTHING = WHAT.map(([selector]) => selector).join();
+const painted = new WeakMap(); // each element's number, and what it looked like last time
 let count = 0;
-function paint(el) {
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  if (!w || !h) {
+
+function paint(element) {
+  const width = element.offsetWidth;
+  const height = element.offsetHeight;
+  if (!width || !height) {
     return;
   }
-  const kind = WHAT.find(([sel]) => el.matches(sel))?.[1];
-  const was = painted.get(el);
+  const kind = WHAT.find(([selector]) => element.matches(selector))?.[1];
+  const last = painted.get(element);
+  const isPage = kind === 'page';
   const key = [
     kind,
-    w,
-    h,
-    el.className,
-    kind === 'page' && el.offsetTop <= 0,
-    kind === 'page' && document.body.classList.contains('picking'),
+    width,
+    height,
+    element.className,
+    isPage && fillsScreen(element),
+    isPage && isPicking(),
   ].join();
-  if (!kind || was?.key === key) {
+  if (!kind || last?.key === key) {
     return;
   }
-  const id = was?.id ?? ++count;
-  painted.set(el, { key, id });
-  seed = id * 7919 + 1; // the same wobble every time, so nothing jitters
-  el.style.backgroundImage = `${kind === 'page' ? '' : 'var(--wax),'}url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${KINDS[kind](w, h, el)}</svg>`)}")`;
+  const id = last?.id ?? ++count;
+  painted.set(element, { key, id });
+  setWobble(id * 7919 + 1);
+  const drawing = KINDS[kind](width, height, element);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${drawing}</svg>`;
+  const picture = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  element.style.backgroundImage = isPage ? picture : 'var(--wax),' + picture;
 }
-export let waxTile; // the specks, also used on the line-up's canvases
-{
-  waxTile = document.createElement('canvas');
-  waxTile.width = waxTile.height = 256;
-  const g = waxTile.getContext('2d');
-  const d = g.createImageData(256, 256);
-  const soft = Array.from({ length: 87 * 87 }, rnd);
-  for (let y = 0; y < 256; y++) {
-    for (let x = 0; x < 256; x++) {
-      const v = soft[((y / 3) | 0) * 87 + ((x / 3) | 0)] * 0.4 + rnd() * 0.6;
-      const i = (y * 256 + x) * 4;
-      d.data.set([255, 244, 220, v > 0.69 ? 150 * Math.min(1, (v - 0.5) * 3) : 0], i);
-    }
-  }
-  g.putImageData(d, 0, 0);
-  document.documentElement.style.setProperty('--wax', `url(${waxTile.toDataURL()})`);
-}
-const sizes = new ResizeObserver((list) => {
-  for (const e of list) {
-    paint(e.target);
+
+const sizes = new ResizeObserver((changes) => {
+  for (const { target } of changes) {
+    paint(target);
   }
 });
-const states = new MutationObserver((list) => {
-  for (const m of list) {
-    paint(m.target);
+const states = new MutationObserver((changes) => {
+  for (const { target } of changes) {
+    paint(target);
   }
 });
-const watch = (root) => {
-  for (const el of root.querySelectorAll(ALL)) {
-    sizes.observe(el, { box: 'border-box' });
-    states.observe(el, { attributes: true, attributeFilter: ['class'] });
+function watch(root) {
+  for (const element of root.querySelectorAll(EVERYTHING)) {
+    sizes.observe(element, { box: 'border-box' });
+    states.observe(element, { attributes: true, attributeFilter: ['class'] });
   }
-};
-new MutationObserver(() => watch($('choices'))).observe($('choices'), { childList: true });
-export const drawPage = () => watch(document); // once every button exists
+}
+
+// The house rules to pick from are new buttons each time
+const newChoices = new MutationObserver(() => watch($('choices')));
+newChoices.observe($('choices'), { childList: true });
+
+// Once every other button exists
+export const drawPage = () => watch(document);

@@ -13,12 +13,15 @@ import { updateFans } from './view/court/fans.js';
 import { capture, placeBall } from './view/base/motion.js';
 import { moveCamera } from './view/feel/camera.js';
 import { draw, warmUp } from './view/feel/draw.js';
-import { countFrame, updateHud } from './view/screens/hud.js';
+import { countFrame } from './view/screens/frames.js';
+import { checkRematch } from './view/screens/friends.js';
+import { updateHud } from './view/screens/hud.js';
 import { readInput, release } from './view/controls/input.js';
 import { updating } from './view/base/update.js';
 import { tickLesson } from './view/screens/lessons.js';
 import { poseLineup } from './view/screens/lineup.js';
-import { checkRematch, onEvent, openMenu } from './view/screens/menus.js';
+import { onEvent } from './view/screens/match.js';
+import { openMenu } from './view/screens/menus.js';
 
 const MOST_TICKS = 12; // in one go. Any further behind and we give up on catching up
 const HIDDEN_AFTER = 250; // ms without a frame before we're in the background

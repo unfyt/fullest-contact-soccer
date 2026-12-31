@@ -94,6 +94,7 @@ export const app = {
   meId: 0, // which player you are
   net: null, // the online match you're in, if any
   playing: false,
+  mode: 'solo', // what Restart starts again: solo, free (messing around) or lesson
   paused: false,
   preview: false, // choosing how you look
   lineup: false, // everyone's lined up at the end of a match

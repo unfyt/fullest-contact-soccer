@@ -5,103 +5,33 @@ import { SKINS, STYLES, TINTS, restyle } from '../players/body.js';
 import { chars } from '../players/characters.js';
 import { LOOKS, dress, face, owns, saveFace, wear, worn } from '../players/looks.js';
 
-const NAMES = Object.keys(STYLES);
-const HATS = () => ['', ...Object.keys(LOOKS).filter((id) => !LOOKS[id].secret || owns(id))];
-export const nick = () => (store.get('fcs-nick') || '').trim().slice(0, 12) || 'Player';
-const boxes = [$('myName'), $('nick')]; // here and in the lobby: the same name
+const me = () => chars[app.meId];
+// Told whenever your name or looks change
 let changed = () => {};
-export const onChange = (fn) => {
-  changed = fn;
+export const onChange = (listener) => {
+  changed = listener;
 };
-for (const b of boxes) {
-  b.value = store.get('fcs-nick') || '';
-  b.addEventListener('input', () => {
-    store.set('fcs-nick', b.value);
-    for (const o of boxes) {
-      if (o !== b) {
-        o.value = b.value;
+
+// ---------- Your name ----------
+export const nick = () => (store.get('fcs-nick') || '').trim().slice(0, 12) || 'Player';
+
+const nameBoxes = [$('myName'), $('nick')]; // here and in the lobby: the same name
+for (const box of nameBoxes) {
+  box.value = store.get('fcs-nick') || '';
+  box.addEventListener('input', () => {
+    store.set('fcs-nick', box.value);
+    for (const other of nameBoxes) {
+      if (other !== box) {
+        other.value = box.value;
       }
     }
     changed();
   });
 }
 
-const css = (c) => '#' + c.toString(16).padStart(6, '0');
-const swatches = (id, colors, key) => {
-  $(id).append(
-    ...colors.map((c, i) => {
-      const b = document.createElement('button');
-      b.dataset.tone = css(c);
-      b.setAttribute('aria-label', `${key === 'skin' ? 'Skin' : 'Hair colour'} ${i + 1}`);
-      b.onclick = () => set({ [key]: i });
-      return b;
-    }),
-  );
-};
-swatches('skins', SKINS, 'skin');
-swatches('tints', TINTS, 'tint');
+// ---------- Opening and closing ----------
 let trying = ''; // the hat on show, which might be one you haven't won yet
-const me = () => chars[app.meId];
-function set(change) {
-  saveFace({ ...face(), ...change });
-  draw();
-}
-function draw() {
-  const f = face();
-  const hat = LOOKS[trying];
-  const got = !trying || owns(trying);
-  for (const [id, n] of [
-    ['skins', f.skin],
-    ['tints', f.tint],
-  ]) {
-    [...$(id).children].forEach((b, i) => {
-      b.classList.toggle('on', i === n);
-      b.setAttribute('aria-pressed', i === n);
-    });
-  }
-  $('hairName').textContent = STYLES[NAMES[f.hair]].name;
-  $('hatName').textContent = hat ? hat.name : 'No hat';
-  $('hatNote').textContent = !got
-    ? `Locked. Win it: ${hat.award.title.toLowerCase()}`
-    : hat && !hat.hair
-      ? 'Covers your hair'
-      : '';
-  restyle(me(), f);
-  dress(me(), trying);
-  changed();
-}
-const step = (id, by, fn) => {
-  $(id).onclick = () => fn(by);
-};
-// take the hat off, or you couldn't see it
-const hair = (by) => {
-  if (trying && !LOOKS[trying].hair) {
-    wearIt('');
-  }
-  set({ hair: (face().hair + by + NAMES.length) % NAMES.length });
-};
-const wearIt = (id) => {
-  trying = id;
-  if (!id || owns(id)) {
-    wear(id);
-  }
-};
-const hats = (by) => {
-  const all = HATS();
-  wearIt(all[(all.indexOf(trying) + by + all.length) % all.length]);
-  draw();
-};
-step('hairBack', -1, hair);
-step('hairNext', 1, hair);
-step('hatBack', -1, hats);
-step('hatNext', 1, hats);
-$('shuffle').onclick = () => {
-  const any = (n) => (Math.random() * n) | 0;
-  if (trying && !LOOKS[trying].hair) {
-    wearIt('');
-  }
-  set({ skin: any(SKINS.length), hair: any(NAMES.length), tint: any(TINTS.length) });
-};
+
 export function openPlayer() {
   trying = worn();
   app.preview = true;
@@ -115,3 +45,92 @@ export function closePlayer() {
   trying = worn();
   dress(me(), trying);
 }
+
+function draw() {
+  const { skin, hair, tint } = face();
+  const hat = LOOKS[trying];
+  drawChosen('skins', skin);
+  drawChosen('tints', tint);
+  $('hairName').textContent = STYLES[HAIR[hair]].name;
+  $('hatName').textContent = hat ? hat.name : 'No hat';
+  $('hatNote').textContent = hatNote(hat);
+  restyle(me(), face());
+  dress(me(), trying);
+  changed();
+}
+function hatNote(hat) {
+  if (!hat) {
+    return '';
+  }
+  if (!owns(trying)) {
+    return `Locked. Win it: ${hat.award.title.toLowerCase()}`;
+  }
+  return hat.hair ? '' : 'Covers your hair';
+}
+
+// ---------- Skin and hair colour ----------
+const toCss = (color) => '#' + color.toString(16).padStart(6, '0');
+addSwatches('skins', SKINS, 'Skin', (skin) => change({ skin }));
+addSwatches('tints', TINTS, 'Hair colour', (tint) => change({ tint }));
+
+function addSwatches(row, colors, label, choose) {
+  const swatches = colors.map((color, i) => {
+    const button = document.createElement('button');
+    button.dataset.tone = toCss(color);
+    button.setAttribute('aria-label', `${label} ${i + 1}`);
+    button.onclick = () => choose(i);
+    return button;
+  });
+  $(row).append(...swatches);
+}
+function drawChosen(row, chosen) {
+  [...$(row).children].forEach((button, i) => {
+    button.classList.toggle('on', i === chosen);
+    button.setAttribute('aria-pressed', i === chosen);
+  });
+}
+
+// Any of skin, hair and tint
+function change(parts) {
+  saveFace({ ...face(), ...parts });
+  draw();
+}
+
+// ---------- Hair and hats, one at a time ----------
+const HAIR = Object.keys(STYLES);
+// by: 1 for the next one, -1 for the one before. Goes round at the ends
+const stepIn = (list, from, by) => (from + by + list.length) % list.length;
+
+function stepHair(by) {
+  uncoverHair();
+  change({ hair: stepIn(HAIR, face().hair, by) });
+}
+function stepHat(by) {
+  const hats = ['', ...Object.keys(LOOKS).filter((id) => !LOOKS[id].secret || owns(id))];
+  tryOn(hats[stepIn(hats, hats.indexOf(trying), by)]);
+  draw();
+}
+$('hairBack').onclick = () => stepHair(-1);
+$('hairNext').onclick = () => stepHair(1);
+$('hatBack').onclick = () => stepHat(-1);
+$('hatNext').onclick = () => stepHat(1);
+
+// Only the ones you've won are kept
+function tryOn(id) {
+  trying = id;
+  if (!id || owns(id)) {
+    wear(id);
+  }
+}
+// Take the hat off, or you couldn't see what you're choosing
+function uncoverHair() {
+  if (trying && !LOOKS[trying].hair) {
+    tryOn('');
+  }
+}
+
+$('shuffle').onclick = () => {
+  const anyOf = (list) => Math.floor(Math.random() * list.length);
+  uncoverHair();
+  change({ skin: anyOf(SKINS), hair: anyOf(HAIR), tint: anyOf(TINTS) });
+};

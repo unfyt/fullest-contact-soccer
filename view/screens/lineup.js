@@ -5,71 +5,63 @@ import { T, app } from '../base/setup.js';
 import { canvasTex, mesh, scene } from '../base/scene.js';
 import { STUDIO, chars, pose } from '../players/characters.js';
 import { LOOKS, dress, worn } from '../players/looks.js';
-import { PAGE, PEN, YELLOW, rough, scrawl, waxTile } from './paper.js';
+import { PAGE, PEN, YELLOW, rough, scrawl, waxTile } from './crayon.js';
 
+// ---------- Drawing on canvas ----------
+const drawnOn = (width, height, draw) => new T.MeshBasicMaterial({ map: canvasTex(width, height, draw) });
+function addWax(ink, width, height) {
+  ink.fillStyle = ink.createPattern(waxTile, 'repeat');
+  ink.fillRect(0, 0, width, height);
+}
+function mark(ink, path, width, color) {
+  ink.strokeStyle = color;
+  ink.lineWidth = width;
+  ink.lineCap = 'round';
+  ink.lineJoin = 'round';
+  ink.stroke(new Path2D(path));
+}
+
+// ---------- The set ----------
+const CHART = { width: 1024, height: 731 };
 const set = new T.Group();
 set.position.set(STUDIO.x, 0, STUDIO.z);
 set.visible = false;
 scene.add(set);
-const drawing = (w, h, draw) => new T.MeshBasicMaterial({ map: canvasTex(w, h, draw) });
-const wax = (g, w, h) => {
-  g.fillStyle = g.createPattern(waxTile, 'repeat');
-  g.fillRect(0, 0, w, h);
-};
-const mark = (g, d, width, tone) => {
-  g.strokeStyle = tone;
-  g.lineWidth = width;
-  g.lineCap = g.lineJoin = 'round';
-  g.stroke(new Path2D(d));
-};
-mesh(
-  new T.PlaneGeometry(14, 10),
-  drawing(1024, 731, (g) => {
-    g.fillStyle = PAGE;
-    g.fillRect(0, 0, 1024, 731);
-    for (let k = 0; k < 20; k++) {
-      mark(
-        g,
-        rough(
-          [
-            [0, 694 - k * 36.5],
-            [1024, 694 - k * 36.5],
-          ],
-          1,
-        ),
-        k % 2 ? 2 : 5,
-        '#8b8fa3',
-      );
-    }
-    wax(g, 1024, 731);
-  }),
-  0,
-  4.5,
-  2.2,
-  set,
-  false,
-).rotation.y = Math.PI;
+
+const chart = new T.PlaneGeometry(14, 10);
+mesh(chart, drawnOn(CHART.width, CHART.height, drawChart), 0, 4.5, 2.2, set, false).rotation.y = Math.PI;
 mesh(new T.BoxGeometry(3.9, 1.7, 1.5), 0xf0653f, 0, 0.85, 1.3, set);
 mesh(new T.BoxGeometry(4.1, 0.14, 1.6), 0xfff4dc, 0, 1.7, 1.3, set);
 mesh(new T.BoxGeometry(14, 0.1, 9), 0xff8252, 0, -0.05, -1, set).receiveShadow = true;
-const W = 320;
-const H = 236;
-const cards = chars.map((c, i) => {
-  const card = mesh(
-    new T.PlaneGeometry(1.3, 0.96),
-    drawing(W, H, () => {}),
-    0,
-    -0.06,
-    0.87,
-    c.body,
-    false,
-  );
-  card.rotation.z = [0.03, -0.05, -0.03, 0.05][i];
+
+function drawChart(ink) {
+  const { width, height } = CHART;
+  ink.fillStyle = PAGE;
+  ink.fillRect(0, 0, width, height);
+  for (let i = 0; i < 20; i++) {
+    const y = 694 - i * 36.5;
+    const across = [
+      [0, y],
+      [width, y],
+    ];
+    const isThick = i % 2 === 0;
+    mark(ink, rough(across, 1), isThick ? 5 : 2, '#8b8fa3');
+  }
+  addWax(ink, width, height);
+}
+
+// ---------- The cards they hold ----------
+const CARD = { width: 320, height: 236 };
+const CARD_TILT = [0.03, -0.05, -0.03, 0.05];
+const cards = chars.map((char, id) => {
+  const blank = drawnOn(CARD.width, CARD.height, () => {});
+  const card = mesh(new T.PlaneGeometry(1.3, 0.96), blank, 0, -0.06, 0.87, char.body, false);
+  card.rotation.z = CARD_TILT[id];
   card.visible = false;
   return card;
 });
 
-// What it says on the card, for one and for more
+// What each award says, for one and for more
 const CHARGES = {
   floored: ['time floored', 'times floored'],
   kos: ['knockout', 'knockouts'],
@@ -78,96 +70,121 @@ const CHARGES = {
   tripped: ['solo fall', 'solo falls'],
   hits: ['hit all night', 'hits all night'],
 };
-function write(card, name, award, you, won) {
-  const g = card.material.map.image.getContext('2d');
-  const hand = (text, size, y) => {
-    g.fillStyle = PEN;
-    g.font = `${size}px 'Patrick Hand',sans-serif`;
-    g.fillText(text, W / 2, y, W - 24);
+
+function drawCard(card, { name, award, isMe, isWinner }) {
+  const { width, height } = CARD;
+  const { map } = card.material;
+  const ink = map.image.getContext('2d');
+  const write = (text, size, y) => {
+    ink.fillStyle = PEN;
+    ink.font = `${size}px 'Patrick Hand',sans-serif`;
+    ink.fillText(text, width / 2, y, width - 24);
   };
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.textAlign = 'center';
-  g.fillStyle = '#fffaf0';
-  g.fillRect(0, 0, W, H);
-  if (you) {
-    mark(g, scrawl(W, 56, 8, 8), 11, YELLOW);
+  ink.setTransform(1, 0, 0, 1, 0, 0);
+  ink.textAlign = 'center';
+  ink.fillStyle = '#fffaf0';
+  ink.fillRect(0, 0, width, height);
+  if (isMe) {
+    mark(ink, scrawl(width, 56, 8, 8), 11, YELLOW);
   }
   if (award) {
-    const n = parseInt(award.count);
+    const count = parseInt(award.count);
     const [one, many] = CHARGES[LOOKS[award.id].award.stat];
-    g.fillStyle = won ? '#2748e0' : '#e0482a';
-    g.font = "104px 'Bowlby One',Impact,sans-serif";
-    g.fillText(n, W / 2, 152);
-    wax(g, W, H);
-    hand(n === 1 ? one : many, 40, 204);
+    ink.fillStyle = isWinner ? '#2748e0' : '#e0482a';
+    ink.font = "104px 'Bowlby One',Impact,sans-serif";
+    ink.fillText(count, width / 2, 152);
+    addWax(ink, width, height);
+    write(count === 1 ? one : many, 40, 204);
   } else {
-    wax(g, W, H);
-    hand('Saw nothing.', 46, 122);
-    hand('Did nothing.', 46, 176);
+    addWax(ink, width, height);
+    write('Saw nothing.', 46, 122);
+    write('Did nothing.', 46, 176);
   }
-  hand(name, 36, 42);
-  g.fillStyle = '#e6d6b0';
-  g.fillRect(0, H - 9, W, 9);
-  card.material.map.needsUpdate = true;
+  write(name, 36, 42);
+  ink.fillStyle = '#e6d6b0';
+  ink.fillRect(0, height - 9, width, 9);
+  map.needsUpdate = true;
 }
-const spots = [];
-// One award each. They go round once before anybody gets a second look, and the ones you just won come first
+
+// ---------- Lining up ----------
+const spots = []; // where each player stands, and the face they pull
+
+// list: every award. fresh: the ones you just won. names: what each card says at the top. winner: a team
 export function lineUp({ list, fresh, names, winner }) {
-  const got = chars.map(() => null);
-  const order = [...fresh, ...list.filter((a) => !fresh.includes(a))];
-  for (const again of [false, true]) {
-    for (const a of order) {
-      const i = a.who.find((id) => !got[id]);
-      if (i !== undefined && (again || !got.includes(a))) {
-        got[i] = a;
+  const given = shareOut(list, fresh);
+  app.lineup = true;
+  set.visible = true;
+  chars.forEach((char, id) => {
+    const award = given[id];
+    const isMe = id === app.meId;
+    const isWinner = char.player.team === winner;
+    spots[id] = findSpot(char, id, isWinner, award);
+    if (award) {
+      dress(char, award.id);
+    } else if (isMe) {
+      dress(char, worn());
+    }
+    drawCard(cards[id], { name: names[id], award, isMe, isWinner });
+    cards[id].visible = true;
+  });
+}
+
+// One award each. They go round once before anybody gets a second look, and the ones you just won come first
+function shareOut(list, fresh) {
+  const given = chars.map(() => null);
+  const inOrder = [...fresh, ...list.filter((award) => !fresh.includes(award))];
+  for (const canRepeat of [false, true]) {
+    for (const award of inOrder) {
+      const id = award.who.find((who) => !given[who]);
+      if (id !== undefined && (canRepeat || !given.includes(award))) {
+        given[id] = award;
       }
     }
   }
-  app.lineup = set.visible = true;
-  chars.forEach((c, i) => {
-    const a = got[i];
-    const up = c.player.team === winner;
-    const second = chars.findIndex((o) => o.player.team === c.player.team) !== i;
-    spots[i] = {
-      x: second ? -0.92 : 0.92,
-      y: up ? 1.77 : 0,
-      z: up ? 1 : -0.75,
-      up,
-      face: a?.id === 'bandage' ? 'cross' : up ? 'eyes' : 'shut',
-    };
-    if (a) {
-      dress(c, a.id);
-    } else if (i === app.meId) {
-      dress(c, worn());
-    }
-    write(cards[i], names[i], a, i === app.meId, up);
-    cards[i].visible = true;
-  });
+  return given;
 }
+
+function findSpot(char, id, isWinner, award) {
+  const firstOfTeam = chars.findIndex((other) => other.player.team === char.player.team);
+  let face = isWinner ? 'eyes' : 'shut';
+  if (award?.id === 'bandage') {
+    face = 'cross';
+  }
+  return {
+    x: id === firstOfTeam ? 0.92 : -0.92,
+    y: isWinner ? 1.77 : 0,
+    z: isWinner ? 1 : -0.75,
+    isWinner,
+    face,
+  };
+}
+
 export function disperse() {
-  app.lineup = set.visible = false;
+  app.lineup = false;
+  set.visible = false;
   for (const card of cards) {
     card.visible = false;
   }
 }
+
+// Every frame: winners bounce a little, losers hang their heads
 export function poseLineup() {
-  const t = performance.now() / 1000;
-  chars.forEach((c, i) => {
-    const s = spots[i];
-    const sway = Math.sin(t * 1.3 + i * 2);
-    pose(c, s.face);
-    c.root.position.set(
-      STUDIO.x + s.x,
-      0.9 + s.y + (s.up ? Math.abs(Math.sin(t * 3 + i)) * 0.05 : 0),
-      STUDIO.z + s.z,
-    );
-    c.body.rotation.y = Math.PI + sway * 0.05 + s.x * 0.05;
-    c.arms.forEach((g, k) => {
-      g.rotation.set(-1.02, 0, k ? 0.1 : -0.1);
+  const time = performance.now() / 1000;
+  chars.forEach((char, id) => {
+    const { x, y, z, isWinner, face } = spots[id];
+    const sway = Math.sin(time * 1.3 + id * 2);
+    const bounce = isWinner ? Math.abs(Math.sin(time * 3 + id)) * 0.05 : 0;
+    pose(char, face);
+    char.root.position.set(STUDIO.x + x, 0.9 + y + bounce, STUDIO.z + z);
+    char.body.rotation.y = Math.PI + sway * 0.05 + x * 0.05;
+    char.arms.forEach((arm, side) => {
+      arm.rotation.set(-1.02, 0, side ? 0.1 : -0.1);
     });
-    c.head.rotation.set(s.up ? -0.06 : 0.16, 0, s.up ? sway * 0.06 : 0.14);
-    if (!s.up) {
-      c.skull.position.y = -0.1;
+    if (isWinner) {
+      char.head.rotation.set(-0.06, 0, sway * 0.06);
+    } else {
+      char.head.rotation.set(0.16, 0, 0.14);
+      char.skull.position.y = -0.1;
     }
   });
 }
