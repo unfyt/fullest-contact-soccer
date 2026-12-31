@@ -1,5 +1,5 @@
 // The tutorial: running, kicking, fighting and dodging. Characters aren't in it, because finding out is half the fun. Each step sets up a situation and waits for you to actually do the thing, so nobody has to read a manual.
-// No browser code, so tests/lessons.test.js can play every step and prove it can be finished. view/lessons.js draws the card.
+// No browser code, so tests/lessons.test.js can play every step and prove it can be finished. view/screens/lessons.js draws the card.
 // A step: say (what to do; [fire], [kick] and [flick] become the button or the key), hint (what glows), set (where everyone
 // starts), flick (its kick shows how you flick when you mean it softly or hard), foe (what an opponent does, otherwise they stand still) and done (true once you've done it).
 // To add one: a step here, then teach tests/lessons.test.js to do it. Keep it to what you can't play without.

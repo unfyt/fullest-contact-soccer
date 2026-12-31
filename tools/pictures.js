@@ -7,9 +7,9 @@ import { openPage, wait } from '../tests/page.js';
 const out = fileURLToPath(new URL('../docs', import.meta.url)); mkdirSync(out, { recursive: true });
 const { url, cdp, run, until, click, shot, key, ready, problems, close } = await openPage(out);
 const size = async (width, height, scale) => { await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: true }); await wait(300); };
-const match = async place => { await click('#go'); await click('#solo'); await run(`const a = await import('/view/arena.js'); a.goTo(${place}); (await import('/view/hud.js')).banner(a.placeName(), '#ffce1f', 1500, 'place')`); };
+const match = async place => { await click('#go'); await click('#solo'); await run(`const a = await import('/view/court/arena.js'); a.goTo(${place}); (await import('/view/screens/hud.js')).banner(a.placeName(), '#ffce1f', 1500, 'place')`); };
 try {
-  await size(390, 780, 1.5); await cdp('Page.navigate', { url }); await ready(); await run(`document.body.classList.add('touch'); (await import('/view/arena.js')).goTo(0)`); await wait(900); await shot('home');
+  await size(390, 780, 1.5); await cdp('Page.navigate', { url }); await ready(); await run(`document.body.classList.add('touch'); (await import('/view/court/arena.js')).goTo(0)`); await wait(900); await shot('home');
 
   // How a match opens in each place
   for (const [n, name] of ['street', 'park', 'cars', 'big'].entries()) { await match(n); await until(`__game.sim.timer < 1.3`, 'the opening'); await shot('place-' + name); await until(`__game.sim.phase === 'play'`, 'kickoff'); await click('#quit'); }

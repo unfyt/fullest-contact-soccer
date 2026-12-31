@@ -1,9 +1,9 @@
 // The sim ticks 60 times a second and the screen may not, so this blends between ticks. Online, it also hides the
 // host's corrections by gliding from where things were drawn to where they really are.
-import { BALL_R } from '../sim.js';
-import { HAT } from '../sim/characters/magician.js';
+import { BALL_R } from '../../sim.js';
+import { HAT } from '../../sim/characters/magician.js';
 import { T, sim } from './setup.js';
-import { ballMesh, chars } from './characters.js';
+import { ballMesh, chars } from '../players/characters.js';
 
 const tv = new T.Vector3();
 const bPrev = new T.Vector3(0, 1.5, 0), bCur = bPrev.clone(), bq0 = new T.Quaternion(), bq1 = new T.Quaternion();

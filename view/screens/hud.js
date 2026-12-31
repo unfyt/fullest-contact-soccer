@@ -1,11 +1,11 @@
 // Score, banners, button labels and the arrow to the ball.
-import { NIGHT, TOSS } from '../sim/rules.js';
-import { TWISTS } from '../sim/twists.js';
-import { $, T, app, sim } from './setup.js';
-import { cam, renderer, stage } from './scene.js';
-import { chars, eye } from './characters.js';
-import { flip } from './input.js';
-import { KIT } from './items.js';
+import { NIGHT, TOSS } from '../../sim/rules.js';
+import { TWISTS } from '../../sim/twists.js';
+import { $, T, app, sim } from '../base/setup.js';
+import { cam, renderer, stage } from '../base/scene.js';
+import { chars, eye } from '../players/characters.js';
+import { flip } from '../controls/input.js';
+import { KIT } from '../players/items.js';
 
 export function showScore() {
   for (const i of [0, 1]) { const el = $('s' + i); el.textContent = sim.score[i]; el.dataset.pips = '★'.repeat(sim.rounds[i]) + '☆'.repeat(NIGHT - sim.rounds[i]); }

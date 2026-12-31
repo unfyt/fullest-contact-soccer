@@ -13,7 +13,7 @@ try {
     window.requestAnimationFrame = f => raf(t => { const i = window.__game?.renderer.info; if (i) { i.autoReset = false; i.reset(); } const a = performance.now(); f(t); if (i && window.__on) __frames.push([performance.now() - a, i.render.calls, i.render.triangles, t - last]); last = t; });` });
   await cdp('Page.navigate', { url }); await ready(); await click('#go'); await click('#solo'); await until(`__game.sim.phase === 'play'`, 'kickoff');
   // This computer draws in software, so the game would think it's a slow phone and drop the extras. Keep them all.
-  await run(`const { app } = await import('/view/setup.js'); Object.defineProperty(app, 'lite', { get: () => false, set() {} })`);
+  await run(`const { app } = await import('/view/base/setup.js'); Object.defineProperty(app, 'lite', { get: () => false, set() {} })`);
   const memory = () => run(`const i = __game.renderer.info; return { shaders: i.programs.length, textures: i.memory.textures }`);
   const measure = async (name, ms) => {
     await run(`__frames.length = 0; window.__on = true`); await wait(ms);
@@ -21,11 +21,11 @@ try {
       return { frames: __frames.length, code: at(0, 0.5), code95: at(0, 0.95), codeWorst: at(0, 1), calls: at(1, 0.5), callsWorst: at(1, 1), triangles: at(2, 0.5), frame: at(3, 0.5), frame95: at(3, 0.95) }`);
     console.log(name.padEnd(10), `code ${r.code} ms (95%: ${r.code95}, worst ${r.codeWorst}), drawn ${r.calls} (worst ${r.callsWorst}), triangles ${r.triangles}, whole frame ${r.frame} ms (95%: ${r.frame95})`); return r;
   };
-  await wait(300); const before = await memory(), goTo = n => run(`(await import('/view/arena.js')).goTo(${n})`), places = [];
+  await wait(300); const before = await memory(), goTo = n => run(`(await import('/view/court/arena.js')).goTo(${n})`), places = [];
   for (const n of [1, 2, 3]) { await goTo(n); await wait(200); places.push(await measure('place ' + n, 1500)); } await goTo(0); await wait(200); const quiet = await measure('normal', 4000);
 
   // Dress everyone, then keep hitting things
-  await run(`const { dress } = await import('/view/looks.js'), { chars } = await import('/view/characters.js'), { app } = await import('/view/setup.js'); app.flash = true;
+  await run(`const { dress } = await import('/view/players/looks.js'), { chars } = await import('/view/players/characters.js'), { app } = await import('/view/base/setup.js'); app.flash = true;
     const s = __game.sim; ['crown', 'cone', 'hackerman', 'flame'].forEach((id, i) => dress(chars[i], id)); s.twists = ['ice', 'ball', 'moon', 'fists', 'armed', 'goals'].flatMap(id => [-1, 0, 1].map(team => ({ id, team }))); s.load(s.save()); await new Promise(r => setTimeout(r, 400));`);
   const dressed = await memory();
   await run(`const s = __game.sim, step = s.step; let n = 0; const kinds = ['ko', 'tackle', 'head', 'haymaker', 'body', 'cannon', 'leg', 'trip'];

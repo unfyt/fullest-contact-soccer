@@ -1,9 +1,9 @@
 // The tutorial card at the top of the screen. The steps themselves are in sim/lessons.js.
-import { createLesson } from '../sim/lessons.js';
-import { $, app, sim, store } from './setup.js';
-import { tone } from './sound.js';
-import { fitRange } from './flick.js';
-import { lastFlick } from './input.js';
+import { createLesson } from '../../sim/lessons.js';
+import { $, app, sim, store } from '../base/setup.js';
+import { tone } from '../feel/sound.js';
+import { fitRange } from '../controls/flick.js';
+import { lastFlick } from '../controls/input.js';
 
 export const isLearned = () => store.get('fcs-learned') === true;
 let finish = () => { }, drawn = '', speeds = {};

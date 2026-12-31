@@ -1,6 +1,6 @@
 // How each character looks, sounds and is explained. The rules for them are in sim/characters/.
-import { T, TEAM } from './setup.js';
-import { canvasTex, cloth, fuse, mesh, onShirt, decal, folds } from './scene.js';
+import { T, TEAM } from '../base/setup.js';
+import { canvasTex, cloth, fuse, mesh, onShirt, decal, folds } from '../base/scene.js';
 
 const cyl = (a, b, h, n = 7) => new T.CylinderGeometry(a, b, h, n), box = (x, y, z) => new T.BoxGeometry(x, y, z);
 const CREAM = 0xfff4dc, NAVY = 0x16204f, PI = Math.PI;

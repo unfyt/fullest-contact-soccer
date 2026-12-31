@@ -1,10 +1,10 @@
 // Keyboard, touch stick and buttons, turned into the {x, z, kick, to, pow, fire, drop, dodge, way} the sim takes.
-import { JOG } from '../sim.js';
-import { KICK } from '../sim/rules.js';
-import { $, app, fx, sim } from './setup.js';
-import { stage } from './scene.js';
+import { JOG } from '../../sim.js';
+import { KICK } from '../../sim/rules.js';
+import { $, app, fx, sim } from '../base/setup.js';
+import { stage } from '../base/scene.js';
 import { RANGE, readFlick, strength } from './flick.js';
-import { buzz, tone } from './sound.js';
+import { buzz, tone } from '../feel/sound.js';
 
 const keys = new Set(), stick = { id: null, x: 0, z: 0, ox: 0, oy: 0, dx: 0, dy: 0, lock: false }, BTN = { kick: ['KeyJ', 'Space'], fire: ['KeyK'], drop: ['KeyL'] }, names = Object.keys(BTN), held = {}, taps = {}, drops = [];
 // Flicking: usually a dodge, but a move can claim it (flick in MOVES, in sim/player.js). On touch, flick anywhere with the thumb that isn't on the stick, Fire included, and you go the way

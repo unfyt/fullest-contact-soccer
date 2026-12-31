@@ -1,9 +1,9 @@
 // Following the action, camera punches, the impact frame, and the close-up while aiming.
-import { $, T, app, calm, fx, rand, sim, tune } from './setup.js';
-import { baseFov, cam, mesh, renderer, scene, stage, sun } from './scene.js';
-import { STUDIO, ballMesh, chars, eye } from './characters.js';
-import { lasers } from './markers.js';
-import { flip } from './input.js';
+import { $, T, app, calm, fx, rand, sim, tune } from '../base/setup.js';
+import { baseFov, cam, mesh, renderer, scene, stage, sun } from '../base/scene.js';
+import { STUDIO, ballMesh, chars, eye } from '../players/characters.js';
+import { lasers } from '../court/markers.js';
+import { flip } from '../controls/input.js';
 import { tone } from './sound.js';
 
 const focus = new T.Vector3(), tv = new T.Vector3(), v3 = new T.Vector3(), aimPt = new T.Vector3(), scopeCam = new T.PerspectiveCamera(34, 1, 0.1, 160), sd = { x: 0, z: 1 };

@@ -1,6 +1,6 @@
 // Slow phones: does the game back off in time, and only when it helps?
 import assert from 'node:assert/strict';
-import { createEaser } from '../view/ease.js';
+import { createEaser } from '../view/base/ease.js';
 
 // fps(t, ratio): how fast this phone draws at that moment
 function phone(fps, seconds, sharp = 2) {

@@ -1,12 +1,12 @@
 // Things on the court that show what's going on: your ring, aiming lasers, shots in flight and dropped items.
-import { HP, KICK, SECOND_WIND } from '../sim/rules.js';
-import { T, app, calm, fx, sim } from './setup.js';
-import { cam, mesh, scene } from './scene.js';
-import { SPIN, eligible } from '../sim/items.js';
-import { ITEMS, ITEM_IDS } from '../sim/items.js';
-import { CRATE, KIT, cards } from './items.js';
-import { tone } from './sound.js';
-import { ballMesh, chars } from './characters.js';
+import { HP, KICK, SECOND_WIND } from '../../sim/rules.js';
+import { T, app, calm, fx, sim } from '../base/setup.js';
+import { cam, mesh, scene } from '../base/scene.js';
+import { SPIN, eligible } from '../../sim/items.js';
+import { ITEMS, ITEM_IDS } from '../../sim/items.js';
+import { CRATE, KIT, cards } from '../players/items.js';
+import { tone } from '../feel/sound.js';
+import { ballMesh, chars } from '../players/characters.js';
 import { burst, line } from './particles.js';
 
 // Your ring is also your breath: it empties as you sprint

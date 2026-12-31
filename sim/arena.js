@@ -1,4 +1,4 @@
-// The court as the physics sees it: walls, goals, and whether something is in one. How it looks is in view/arena.js.
+// The court as the physics sees it: walls, goals, and whether something is in one. How it looks is in view/court/arena.js.
 import { PITCH } from './rules.js';
 
 export function createArena(sim, R, kit) {

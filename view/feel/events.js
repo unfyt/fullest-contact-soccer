@@ -1,14 +1,14 @@
 // What each thing that happens in the sim looks, sounds and feels like. The sim decides, this only reacts.
 // To add an effect: emit the event in the sim, then add a function with the same name here.
-import { judge } from './arena.js';
-import { TWISTS } from '../sim/twists.js';
-import { CSS, T, TEAM, app, fx, rand, store } from './setup.js';
-import { chars, knockHat } from './characters.js';
-import { burst, counting, pickupWords, say, special, tally, trail, wave, words } from './particles.js';
+import { judge } from '../court/arena.js';
+import { TWISTS } from '../../sim/twists.js';
+import { CSS, T, TEAM, app, fx, rand, store } from '../base/setup.js';
+import { chars, knockHat } from '../players/characters.js';
+import { burst, counting, pickupWords, say, special, tally, trail, wave, words } from '../court/particles.js';
 import { boom, punch } from './camera.js';
-import { banner, rewarded, showScore, toast } from './hud.js';
-import { KIT } from './items.js';
-import { refuse } from './markers.js';
+import { banner, rewarded, showScore, toast } from '../screens/hud.js';
+import { KIT } from '../players/items.js';
+import { refuse } from '../court/markers.js';
 import { buzz, hiss, tone } from './sound.js';
 
 const shake = k => { fx.shake = Math.max(fx.shake, k); };

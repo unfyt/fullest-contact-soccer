@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { ITEMS } from '../sim/items.js';
 import { DUO, SOLO } from '../sim/rules.js';
-import { DIVES, PARTIES, POSES, PROPS } from '../view/poses.js';
+import { DIVES, PARTIES, POSES, PROPS } from '../view/players/poses.js';
 import { newSim } from './duel.js';
 import { playMoves, seeded } from './script.js';
 
@@ -16,9 +16,9 @@ for (const [kind, M] of Object.entries(moves)) {
 for (const [id, it] of Object.entries(ITEMS)) assert.deepEqual(Object.keys(it.moves), ['still', 'jog', 'sprint', 'ball'], `${id} needs a name for each move`);
 
 // Without a pose they'd do the move standing there, and nothing else would notice
-assert.deepEqual(Object.keys(POSES).sort(), Object.keys(moves).sort(), 'every move needs a pose in view/poses.js, and every pose a move');
+assert.deepEqual(Object.keys(POSES).sort(), Object.keys(moves).sort(), 'every move needs a pose in view/players/poses.js, and every pose a move');
 assert.deepEqual(Object.keys(PARTIES).sort(), [...SOLO, ...DUO].sort(), 'every celebration needs a pose in PARTIES');
-for (const id of [...Object.keys(DIVES), ...Object.keys(PROPS)]) assert(ITEMS[id], `view/poses.js mentions ${id}, who isn't a character`);
+for (const id of [...Object.keys(DIVES), ...Object.keys(PROPS)]) assert(ITEMS[id], `view/players/poses.js mentions ${id}, who isn't a character`);
 
 Math.random = seeded(5); let busy = 0;
 playMoves(newSim, (s, c, i) => {

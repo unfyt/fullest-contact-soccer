@@ -1,21 +1,21 @@
 // Starts the game and runs the loop. The rules live in sim.js and sim/, online play in net.js, and everything you see or hear in view/.
 import { STEP } from './sim.js';
-import { app, calm, fx, sim } from './view/setup.js';
-import { cam, easeOff, renderer } from './view/scene.js';
-import { cheer, dressCourt } from './view/arena.js';
-import { animateChar, chars, pose } from './view/characters.js';
-import { updateParticles } from './view/particles.js';
-import { updateMarkers } from './view/markers.js';
-import { updateCrowd } from './view/crowd.js';
-import { updateFans } from './view/fans.js';
-import { capture, placeBall } from './view/motion.js';
-import { draw, moveCamera, warmUp } from './view/camera.js';
-import { countFrame, updateHud } from './view/hud.js';
-import { readInput, release } from './view/input.js';
-import { updating } from './view/update.js';
-import { tickLesson } from './view/lessons.js';
-import { poseLineup } from './view/lineup.js';
-import { checkRematch, onEvent, openMenu } from './view/menus.js';
+import { app, calm, fx, sim } from './view/base/setup.js';
+import { cam, easeOff, renderer } from './view/base/scene.js';
+import { cheer, dressCourt } from './view/court/arena.js';
+import { animateChar, chars, pose } from './view/players/characters.js';
+import { updateParticles } from './view/court/particles.js';
+import { updateMarkers } from './view/court/markers.js';
+import { updateCrowd } from './view/court/crowd.js';
+import { updateFans } from './view/court/fans.js';
+import { capture, placeBall } from './view/base/motion.js';
+import { draw, moveCamera, warmUp } from './view/feel/camera.js';
+import { countFrame, updateHud } from './view/screens/hud.js';
+import { readInput, release } from './view/controls/input.js';
+import { updating } from './view/base/update.js';
+import { tickLesson } from './view/screens/lessons.js';
+import { poseLineup } from './view/screens/lineup.js';
+import { checkRematch, onEvent, openMenu } from './view/screens/menus.js';
 
 let last = performance.now(), acc = 0, codeMs = 0, drawn = 0, bgLast = 0, dressedFor = '';
 

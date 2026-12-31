@@ -1,7 +1,7 @@
 // Things that pop up and fade: bits, comic words, shockwaves and the shot trail.
-import { T, app, rand } from './setup.js';
-import { cam, canvasTex, dummy, mesh, scene, tint } from './scene.js';
-import { KIT } from './items.js';
+import { T, app, rand } from '../base/setup.js';
+import { cam, canvasTex, dummy, mesh, scene, tint } from '../base/scene.js';
+import { KIT } from '../players/items.js';
 
 const MAXP = 170, parts = Array.from({ length: MAXP }, () => ({ life: 0, p: new T.Vector3(), v: new T.Vector3(), s: 0 })); let pi = 0;
 const partMesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial(), MAXP);

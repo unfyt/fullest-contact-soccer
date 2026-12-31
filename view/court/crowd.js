@@ -1,11 +1,11 @@
 // What the crowd joins in with, drawn: the banana peel, the spilled drink and the dog. sim/crowd.js decides what they do.
-import { PITCH } from '../sim/rules.js';
-import { PRANK, lasting } from '../sim/crowd.js';
-import { T, app, sim } from './setup.js';
-import { fuse, mesh, scene } from './scene.js';
+import { PITCH } from '../../sim/rules.js';
+import { PRANK, lasting } from '../../sim/crowd.js';
+import { T, app, sim } from '../base/setup.js';
+import { fuse, mesh, scene } from '../base/scene.js';
 import { burst } from './particles.js';
-import { chars } from './characters.js';
-import { hiss, tone } from './sound.js';
+import { chars } from '../players/characters.js';
+import { hiss, tone } from '../feel/sound.js';
 
 const box = (x, y, z) => new T.BoxGeometry(x, y, z), cup = (a, b, h) => new T.CylinderGeometry(a, b, h, 6), group = (parent = scene) => { const g = new T.Group(); parent.add(g); return g; };
 const lift = new T.Matrix4(), strip = (g, turn, tone, w, d, y, z, tilt) => { const m = mesh(box(w, 0.07, d), tone, 0, 0, 0, g); m.geometry.applyMatrix4(lift.makeRotationX(tilt)).applyMatrix4(lift.makeTranslation(0, y, z)); m.rotation.y = turn; };

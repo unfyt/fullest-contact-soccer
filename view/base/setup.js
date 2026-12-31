@@ -1,12 +1,12 @@
 // Loads the libraries, then holds what every other view file shares: the sim, settings, and what's on screen.
-import { createSim, DEFAULTS } from '../sim.js';
+import { createSim, DEFAULTS } from '../../sim.js';
 
 export const $ = id => document.getElementById(id), go = $('go');
 const { loading } = window;                       // the loading screen, at the top of the body in index.html
 export let T, R;                                 // Three.js and Rapier
 try {
   T = await import('three'); loading.to(0.6, 6);
-  R = await import('../rapier.js').then(async m => { await m.default.init(); return m.default; })
+  R = await import('../../rapier.js').then(async m => { await m.default.init(); return m.default; })
     .catch(async () => { const { default: full } = await import('rapier'); await full.init(); return full; });      // where the binary can't be fetched, the full package still works
 } catch (e) { console.error(e); loading.fail(); throw e; }
 loading.to(0.95, 5);

@@ -1,7 +1,7 @@
 // Your player: name, skin, hair and hat, with them standing there while you choose. Saved in this browser and used everywhere.
-import { $, app, store } from './setup.js';
-import { SKINS, STYLES, TINTS, chars, restyle } from './characters.js';
-import { LOOKS, dress, face, owns, saveFace, wear, worn } from './looks.js';
+import { $, app, store } from '../base/setup.js';
+import { SKINS, STYLES, TINTS, chars, restyle } from '../players/characters.js';
+import { LOOKS, dress, face, owns, saveFace, wear, worn } from '../players/looks.js';
 
 const NAMES = Object.keys(STYLES), HATS = () => ['', ...Object.keys(LOOKS).filter(id => !LOOKS[id].secret || owns(id))];
 export const nick = () => (store.get('fcs-nick') || '').trim().slice(0, 12) || 'Player';

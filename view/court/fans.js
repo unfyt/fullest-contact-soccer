@@ -1,10 +1,10 @@
 // The coach's things: the fans who play for him, the sign he holds up, the clipboard's swish and the ring where a punt will land. sim/characters/coach.js decides what they do.
-import { PITCH } from '../sim/rules.js';
-import { FAN, NOW, PUNT, SMACK } from '../sim/characters/coach.js';
-import { T, TEAM, app, sim } from './setup.js';
-import { canvasTex, fuse, jointed, mesh, scene } from './scene.js';
+import { PITCH } from '../../sim/rules.js';
+import { FAN, NOW, PUNT, SMACK } from '../../sim/characters/coach.js';
+import { T, TEAM, app, sim } from '../base/setup.js';
+import { canvasTex, fuse, jointed, mesh, scene } from '../base/scene.js';
 import { burst } from './particles.js';
-import { chars } from './characters.js';
+import { chars } from '../players/characters.js';
 
 const cyl = (a, b, h, n = 6) => new T.CylinderGeometry(a, b, h, n), box = (x, y, z) => new T.BoxGeometry(x, y, z), CREAM = 0xfff4dc, NAVY = 0x16204f;
 const SKIN = [0xf2c29b, 0x7a4a30], SHIRT = [0x8fae5a, 0xb06bff], HAIR = [0xe8b93a, 0x3a2418];

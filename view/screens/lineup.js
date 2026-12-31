@@ -1,9 +1,9 @@
 // The end of a match: everyone against the height chart, holding up what they did. Winners at the back, on a box.
 // It stands where you choose your looks, far from the court. Everything is made at the start and hidden, so nothing hitches.
-import { T, app } from './setup.js';
-import { canvasTex, mesh, scene } from './scene.js';
-import { STUDIO, chars, pose } from './characters.js';
-import { LOOKS, dress, worn } from './looks.js';
+import { T, app } from '../base/setup.js';
+import { canvasTex, mesh, scene } from '../base/scene.js';
+import { STUDIO, chars, pose } from '../players/characters.js';
+import { LOOKS, dress, worn } from '../players/looks.js';
 import { PAGE, PEN, YELLOW, rough, scrawl, waxTile } from './paper.js';
 
 const set = new T.Group(); set.position.set(STUDIO.x, 0, STUDIO.z); set.visible = false; scene.add(set);

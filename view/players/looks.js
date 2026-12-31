@@ -1,7 +1,7 @@
 // Awards, and the silly hats they unlock. Looks only: nothing here changes how anyone plays.
 // To add one: an entry in LOOKS. With an award it can be won; what counts is in STATS in sim/rules.js.
-import { T, sim, store } from './setup.js';
-import { folds, fuse, mesh } from './scene.js';
+import { T, sim, store } from '../base/setup.js';
+import { folds, fuse, mesh } from '../base/scene.js';
 import { baseFace, chars, faceOk, restyle } from './characters.js';
 
 const cyl = (a, b, h, n = 8) => new T.CylinderGeometry(a, b, h, n), box = (x, y, z) => new T.BoxGeometry(x, y, z);

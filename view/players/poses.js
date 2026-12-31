@@ -1,9 +1,9 @@
-// How every move looks: where the arms, legs and top half go. view/characters.js does the rest of the body, and eases everyone from one pose to
+// How every move looks: where the arms, legs and top half go. view/players/characters.js does the rest of the body, and eases everyone from one pose to
 // the next. No Three.js in here, only angles, so tests/moves.test.js can check that every move in the rules has one.
-import { BARGE } from '../sim/rules.js';
-import { SMACK } from '../sim/characters/coach.js';
-import { RODEO } from '../sim/characters/cowboy.js';
-import { HAT } from '../sim/characters/magician.js';
+import { BARGE } from '../../sim/rules.js';
+import { SMACK } from '../../sim/characters/coach.js';
+import { RODEO } from '../../sim/characters/cowboy.js';
+import { HAT } from '../../sim/characters/magician.js';
 
 // By the move's name in MOVES (sim/player.js).
 //   pose(j): ease(part, axis, angle) moves a joint toward an angle. j has the arms (aL, aR), legs (lL, lR), top half (top) and feet (root),

@@ -1,7 +1,7 @@
 // Crayon on sketchbook paper: how the menus are drawn. Each box is a few wobbly lines, worked out for its exact size, and
 // only again when its size or state changes. One small tile of paper-coloured specks goes over everything, for the wax that
 // didn't take. To draw something new: a line in WHAT and a function in KINDS.
-import { $ } from './setup.js';
+import { $ } from '../base/setup.js';
 
 export const PEN = '#16204f', PAGE = '#fff4dc', YELLOW = '#ffce1f', BLUE = '#2748e0', RED = '#f0653f';
 let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, near = k => (rnd() - 0.5) * 2 * k, n1 = v => Math.round(v * 10) / 10;

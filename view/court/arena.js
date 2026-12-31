@@ -1,9 +1,9 @@
 // The places you can play, and who came to watch. Only for looks: nothing here changes how the game plays. Every match picks
 // one at random, and online the host picks for everyone. To add one: an entry at the end of PLACES. On a phone held upright
 // you mostly see the floor, so give it a floor of its own, in tones close to the court so players and the ball stand out.
-import { PITCH } from '../sim.js';
-import { T, app, calm, fx, rand, sim } from './setup.js';
-import { canvasTex, dummy, fuse, mesh, scene, tint } from './scene.js';
+import { PITCH } from '../../sim.js';
+import { T, app, calm, fx, rand, sim } from '../base/setup.js';
+import { canvasTex, dummy, fuse, mesh, scene, tint } from '../base/scene.js';
 
 const { w: W, l: L, goalW, goalH, goalD } = PITCH, box = (x, y, z) => new T.BoxGeometry(x, y, z), cone = (a, b, h, n, open) => new T.CylinderGeometry(a, b, h, n, 1, open);
 const SHIRTS = [0x2748e0, 0xffce1f, 0xfff4dc, 0xf0653f], SKIN = [0xf2c29b, 0x8d5a3b, 0xd99b6c, 0x5b3a29], HAIR = [0x3a2418, 0xc4482a, 0x16204f, 0xe8c860];

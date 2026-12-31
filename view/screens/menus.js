@@ -1,22 +1,22 @@
 // Every screen you tap through: home, practice, help, pause, the dev menu, the online lobby and results. Also starts and ends
 // matches. Choosing how you look is in player.js, and the tutorial card in lessons.js.
-import { DEFAULTS } from '../sim.js';
-import { cleanCode, createSession, newCode } from '../net.js';
-import { $, CSS, RULES, app, go, sim, store, tune } from './setup.js';
-import { ITEM_IDS } from '../sim/items.js';
-import { KIT } from './items.js';
-import { chars, setTag } from './characters.js';
-import { LOOKS, awards, caught, myLook, present, win } from './looks.js';
+import { DEFAULTS } from '../../sim.js';
+import { cleanCode, createSession, newCode } from '../../net.js';
+import { $, CSS, RULES, app, go, sim, store, tune } from '../base/setup.js';
+import { ITEM_IDS } from '../../sim/items.js';
+import { KIT } from '../players/items.js';
+import { chars, setTag } from '../players/characters.js';
+import { LOOKS, awards, caught, myLook, present, win } from '../players/looks.js';
 import { disperse, lineUp } from './lineup.js';
-import { goTo, placeName, somewhere } from './arena.js';
+import { goTo, placeName, somewhere } from '../court/arena.js';
 import { drawPage } from './paper.js';
 import { beginLesson, endLesson, isLearned, onFinish } from './lessons.js';
 import { closePlayer, nick, onChange, openPlayer } from './player.js';
-import { afterCorrection, beforeCorrection } from './motion.js';
+import { afterCorrection, beforeCorrection } from '../base/motion.js';
 import { banner, showScore, toast } from './hud.js';
-import { release } from './input.js';
-import { showEvent } from './events.js';
-import { wake } from './sound.js';
+import { release } from '../controls/input.js';
+import { showEvent } from '../feel/events.js';
+import { wake } from '../feel/sound.js';
 
 const DEFS = [['speed', 'Run speed', 5, 13, 0.5], ['sprint', 'Sprint boost', 1.1, 2.2, 0.05], ['stamina', 'Sprint seconds', 1, 6, 0.2], ['shove', 'Hit power', 6, 30, 1], ['down', 'Time on the floor', 0.4, 3, 0.1], ['sway', 'Crosshair speed', 0.4, 2, 0.1], ['shake', 'Camera shake', 0, 2, 0.1], ['bots', 'Bot skill', 0.4, 2, 0.1], ['crowd', 'Crowd joins in', 0, 10, 0.5]];
 $('sliders').innerHTML = DEFS.map(([k, n, a, b, s]) => `<label for="t-${k}">${n}<output id="o-${k}"></output><input type="range" id="t-${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');

@@ -1,5 +1,5 @@
 // Every sound is made on the spot from tones and noise, so there are no audio files.
-import { app } from './setup.js';
+import { app } from '../base/setup.js';
 
 let ac, noise;
 export function wake() {

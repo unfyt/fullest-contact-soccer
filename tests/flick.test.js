@@ -1,6 +1,6 @@
 // The same flick should be the same kick on any phone, whatever its touch rate.
 import assert from 'node:assert/strict';
-import { RANGE, fitRange, readFlick, strength } from '../view/flick.js';
+import { RANGE, fitRange, readFlick, strength } from '../view/controls/flick.js';
 
 // A thumb speeding up and slowing down over dist px in ms, sampled hz times a second, after resting for a while
 function thumb(dist, ms, hz, { rest = 0, offset = 0, way = 0.7 } = {}) {

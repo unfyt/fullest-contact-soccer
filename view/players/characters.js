@@ -1,12 +1,12 @@
 // The ball and the four players: models, animation, ragdolls and flying hats.
-import { BALL_R } from '../sim.js';
-import { ITEMS } from '../sim/items.js';
-import { DIVE, KICK, partyOf } from '../sim/rules.js';
-import { T, TEAM, app, rand, sim } from './setup.js';
-import { SHIRT, canvasTex, cloth, decal, folded, fuse, jointed, mesh, scene, tint } from './scene.js';
+import { BALL_R } from '../../sim.js';
+import { ITEMS } from '../../sim/items.js';
+import { DIVE, KICK, partyOf } from '../../sim/rules.js';
+import { T, TEAM, app, rand, sim } from '../base/setup.js';
+import { SHIRT, canvasTex, cloth, decal, folded, fuse, jointed, mesh, scene, tint } from '../base/scene.js';
 import { KIT } from './items.js';
 import { DIVES, PARTIES, POSES, PROPS } from './poses.js';
-import { burst } from './particles.js';
+import { burst } from '../court/particles.js';
 
 // Twelve navy panels and twenty cream ones, each a single flat piece of card
 export const ballMesh = (() => {
