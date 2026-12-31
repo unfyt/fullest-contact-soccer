@@ -1,0 +1,95 @@
+/* Where you choose your name and looks */
+
+/* ---------- Lines ---------- */
+.line {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+#menu .line {
+  display: grid;
+  margin-top: 8px;
+}
+#menu .line input {
+  margin: 0;
+  height: 44px;
+}
+
+/* ---------- Colours ---------- */
+.dots {
+  display: flex;
+  gap: 6px;
+}
+.dots button {
+  flex: 1 1 0;
+  max-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+/* ---------- Hair and hats ---------- */
+.pager {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  align-items: center;
+  text-align: center;
+}
+.pager button {
+  min-height: 44px;
+  padding: 0;
+  font-size: 30px;
+}
+.pager b {
+  font-weight: 400;
+  font-size: 20px;
+}
+#menu #hatNote {
+  margin: 3px 0 0 66px;
+  min-height: 1.3em;
+  font-size: 17px;
+}
+
+/* ---------- The page ---------- */
+#player .row {
+  margin-top: 2px;
+}
+.picking #menu {
+  padding-top: 24px;
+}
+
+/* ---------- Small screens, and less motion ---------- */
+@media (min-aspect-ratio: 1/1) {
+  .picking #menu {
+    left: auto;
+    top: 0;
+    width: min(430px, 58%);
+    display: grid;
+    align-content: center;
+  }
+  .picking #menu > div {
+    width: 100%;
+  }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .picking #menu {
+    padding-block: 18px 10px;
+  }
+  .picking #menu button {
+    min-height: 40px;
+    height: 40px;
+  }
+  #menu .line input {
+    min-height: 40px;
+    height: 40px;
+  }
+  #menu #player .line {
+    margin-top: 5px;
+  }
+}
+@media (max-height: 480px) {
+  .line {
+    margin-top: 6px;
+  }
+}

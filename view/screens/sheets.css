@@ -1,0 +1,129 @@
+/* What slides over the game: pause, the dev menu and how to play */
+
+/* ---------- Every sheet ---------- */
+.sheet {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 34px 24px 24px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  z-index: 2;
+  padding-bottom: 0;
+}
+.sheet > div {
+  max-width: 560px;
+  margin: auto;
+}
+.sheet h2 {
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+.sheet .row {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: 12px 0 20px;
+  background: #fff4dc;
+}
+
+/* ---------- Settings ---------- */
+.seg {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+}
+.seg button {
+  min-height: 44px;
+}
+#pause p {
+  margin: 0 0 10px;
+}
+#pause > div {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+#pause #leaving {
+  position: static;
+  background: none;
+  padding: 0;
+  margin: 10px 0 6px;
+}
+
+/* ---------- The dev menu ---------- */
+#tune label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding-top: 6px;
+}
+#tune input {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  accent-color: var(--blue);
+  touch-action: pan-x;
+}
+#dev {
+  display: block;
+  margin: 14px auto 0;
+  font-size: 17px;
+  color: #4d5480;
+  text-decoration: underline;
+  min-height: 44px;
+}
+.guest #sliders label:not([for='t-shake']),
+.guest #reset,
+.guest #freezeRow,
+.guest #castRow {
+  display: none;
+}
+
+/* ---------- How to play ---------- */
+#list section {
+  margin-bottom: 20px;
+}
+#list h3 {
+  font: 400 17px/1.2 var(--loud);
+  margin: 0 0 2px;
+}
+#list p {
+  margin: 0;
+}
+#list dl {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 5px 10px;
+  margin: 8px 0 0;
+}
+#list dt {
+  color: #4d5480;
+}
+#list dd {
+  margin: 0;
+}
+#list dd b {
+  font-weight: 700;
+}
+
+/* ---------- Small screens, and less motion ---------- */
+@media (max-height: 480px) {
+  #pause .seg {
+    padding-top: 6px;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .sheet {
+    padding-top: 24px;
+  }
+  .sheet .row {
+    padding: 8px 0 10px;
+  }
+  #sliders {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+}

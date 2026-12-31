@@ -1,111 +1,449 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Walk It Off (fuller contact soccer)</title>
 <meta property="og:title" content="Walk It Off (fuller contact soccer)">
 <meta property="og:description" content="Full contact soccer with your friends. Two buttons, no refs. Plays on your phone, in the browser.">
+<!-- tools/logo.js draws this, and the logo further down. Don't edit them here -->
 <!-- icon --><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-34%20-12%20140%20140%22%3E%3Cpath%20d%3D%22M-34-12H106V128H-34Z%22%20fill%3D%22%23fff4dc%22%2F%3E%3Cg%20transform%3D%22translate(0%200)%20rotate(12%2026%20112)%22%3E%3Cpath%20d%3D%22M13%2069L54%2069L54%2043L13%2043Z%22%20fill%3D%22%232748e0%22%2F%3E%3Cpath%20d%3D%22M62%200L26%200L0%2026L62%2026Z%22%20fill%3D%22%232748e0%22%2F%3E%3Cpath%20d%3D%22M0%2026L0%20112L26%20112L26%200Z%22%20fill%3D%22%233558f0%22%2F%3E%3Cpath%20d%3D%22M0%2026L26%200L26%2026Z%22%20fill%3D%22%231a34ad%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(28%2088)%20rotate(-24)%22%3E%3Cpath%20d%3D%22M-38-11H38L42-5V7L38%2012H-38L-42%206V-6Z%22%20fill%3D%22%23f2c29b%22%2F%3E%3Cpath%20d%3D%22M-13-11H13V12H-13Z%22%20fill%3D%22%23dba67c%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"><!-- /icon -->
 <meta name="claude:search" content="Walk It Off is a low-poly 3D full contact soccer game played in the browser on a phone or computer, alone against bots or online with friends, up to 2v2. Two buttons, Kick and Fire, change with your speed: standing, jogging or sprinting. Question mark bubbles drop onto the court and turn you into a character: a luchador who grabs and throws people, a cowboy with a swaying crosshair for aimed shots, or, rarely, a magician who floats the ball and flicks it across the court. Floppy ragdolls and comic impact frames, on a street court, a muddy park, a supermarket car park or in a huge empty stadium. An arcade sports party game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700&family=Bowlby+One&family=Patrick+Hand&display=swap">
+
+<!-- Only what the loading screen needs, so it's there before anything else arrives. The rest is in .css files next
+     to the code they go with -->
 <style>
-:root{--cream:#fff4dc;--ink:#16204f;--blue:#2748e0;--yellow:#ffce1f;--coral:#f0653f;--sky:#8fd6ea}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{color-scheme:light;background:var(--sky);color:var(--ink);font:600 16px/1.45 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#game{position:fixed;inset:0;touch-action:none}canvas{display:block;width:100%;height:100%}
-h1,h2,.big{font:400 40px/1.02 'Bowlby One',Impact,sans-serif;margin:0}
-button{font:400 20px/1.1 'Patrick Hand',Barlow,sans-serif;color:var(--ink);border:0;min-height:48px;padding:0 20px;background:none;cursor:pointer}
-/* view/screens/paper.js draws the boxes. The pictures come from there, so there's almost no background colour in here */
-#menu,#pick,.sheet{font:400 19px/1.3 'Patrick Hand',Barlow,sans-serif;color:var(--ink)}#menu h1,#menu h2,#pick h2,.sheet h2{background:var(--wax) 0 0/128px var(--ink);-webkit-background-clip:text;background-clip:text;color:transparent}
-button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-[hidden]{display:none!important}
-#score{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;font:400 28px/46px 'Bowlby One',Impact,sans-serif;pointer-events:none}
-#score span{width:58px;text-align:center}#s0{color:#fff}#s1{margin-left:-5px}
-.corner{position:absolute;top:10px;width:46px;height:46px;min-height:0;padding:0;display:grid;place-items:center}.corner svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#pauseBtn{right:10px}#pauseBtn .dials{stroke-width:2.500}#movesBtn{left:10px}.playing .dials,body:not(.playing) .bars{display:none}.picking .corner{visibility:hidden}
-#score span{position:relative;line-height:40px;padding-bottom:14px}#score span::after{content:attr(data-pips);position:absolute;left:0;right:0;bottom:9px;font:700 11px/1 system-ui,sans-serif;letter-spacing:2px}#score.practice span{line-height:50px;padding:0}#score.practice span::after{content:none}
-#rules{position:absolute;left:10px;top:66px;display:grid;gap:4px;justify-items:start;pointer-events:none}#rules .b{background:var(--blue)!important;color:#fff!important}#rules .y{background:var(--yellow)!important;color:var(--ink)!important}#rules span{background:var(--ink);color:var(--cream);font:400 16px/1 'Patrick Hand',Barlow,sans-serif;padding:5px 10px}
-#pick{position:absolute;inset:auto 0 0;padding:34px 24px max(24px,env(safe-area-inset-bottom));z-index:1}#pick>div{max-width:680px;margin:auto}#pick h2{font-size:24px;padding-right:50px}#pickTime{position:absolute;right:24px;top:30px;font:400 28px/1 'Bowlby One',Impact,sans-serif}
-#choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}#choices button{padding:12px 12px 12px 26px;font-size:18px;line-height:1.2;text-align:start}#choices b{display:block;font:400 17px/1.1 'Bowlby One',Impact,sans-serif;margin-bottom:6px}#choices button:disabled{opacity:.6;cursor:default}
-#menu .row button{padding:0 8px}
-#banner{position:absolute;inset:22% 0 auto;text-align:center;pointer-events:none;color:var(--cream);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;font-size:clamp(54px,17vw,120px);opacity:0;transform:scale(.4)}
-#banner.on{opacity:1;transform:none;transition:transform .18s cubic-bezier(.2,2,.5,1)}
-#ballArrow{position:absolute;left:0;top:0;width:0;height:0;border:13px solid transparent;border-left:22px solid var(--cream);border-right:0;margin:-13px 0 0 -11px;filter:drop-shadow(0 0 2px var(--ink));pointer-events:none}
-#stick{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;left:64px;top:calc(100% - 76px);border-radius:50%;background:#16204f40;border:4px solid #fff4dc90;pointer-events:none;transform:scale(.42);opacity:.65;transition:transform .12s ease-out,opacity .12s}#stick.on{transform:none;opacity:1}
-#stick::before{content:'';position:absolute;inset:-22px;border-radius:50%;border:2px dashed #fff4dc80;opacity:0}#stick.on::before{opacity:1}#stick.run{border-color:var(--yellow);background:#ffce1f55}
-#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--cream)}#stick.run #knob{background:var(--yellow)}
-#pad{position:absolute;right:10px;bottom:16px;width:218px;height:186px;pointer-events:none}
-.act{position:absolute;border-radius:50%;padding:0;touch-action:none;pointer-events:auto;font:700 17px/1.05 Barlow,system-ui,sans-serif;--c:1;background:radial-gradient(closest-side,var(--f) 87%,transparent 88%),conic-gradient(var(--cream) calc(var(--c)*1turn),#16204f66 0)}
-.act b{display:flex;justify-content:center;align-items:center;gap:5px;font:400 14px/1 'Bowlby One',Impact,sans-serif;margin-bottom:4px}.act svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.act svg .f{fill:currentColor}.act span{display:block;white-space:pre}.act.down{transform:scale(.92)}
-#fire{--f:#ff8f6b;right:0;top:0;width:128px;height:128px;font-size:19px}#kick{--f:var(--yellow);left:0;bottom:0;width:98px;height:98px;font-size:16px}#kick svg{width:25px;height:25px}#fire.aim{--f:#ff2e4d;color:#fff}
-#scope{position:absolute;left:50%;top:66px;transform:translateX(-50%);border:6px solid var(--ink);outline:4px solid var(--cream);overflow:hidden;pointer-events:none;box-sizing:content-box}
-#scope.zoomed{animation:slam .16s}@keyframes slam{0%{transform:translateX(-50%) scale(1.25)}100%{transform:translateX(-50%)}}
-#cross{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 2px var(--ink),inset 0 0 0 2px var(--ink)}
-#cross::before,#cross::after{content:'';position:absolute;background:#ff2e4d;left:50%;top:50%;width:52px;height:4px;margin:-2px -26px}#cross::after{width:4px;height:52px;margin:-26px -2px}
-#cross.on{border-color:#ff2e4d}#zone{position:absolute;left:0;right:0;bottom:0;padding:5px 0;text-align:center;background:var(--ink);color:var(--cream);font:400 17px/1.1 'Bowlby One',Impact,sans-serif}
-#drop{--f:var(--cream);right:0;bottom:0;width:52px;height:52px}#drop canvas{display:block;width:40px;height:40px;margin:auto}#drop.empty{background:none;border:2px dashed #fff4dc90;pointer-events:none}#drop.empty>*{display:none}#drop i{position:absolute;left:-4px;bottom:-2px;font-size:13px}
-#loading{position:fixed;inset:0;z-index:9;display:grid;align-content:center;justify-items:center;gap:14px;padding:24px;background:radial-gradient(#16204f22 1.2px,transparent 1.4px) 0 0/22px 22px var(--cream);transition:opacity .3s;text-align:center;overflow:hidden}#loading.gone{opacity:0;pointer-events:none}#loading p{margin:0;min-height:1.45em}#loading button{background:var(--yellow);border:3px solid var(--ink)}#loading .tips,#loading p{font-family:'Patrick Hand',Barlow,sans-serif}
-.show{position:relative;width:260px;height:190px}.show i,.show em{position:absolute}.show .ground{left:-100vw;right:-100vw;top:160px;height:100vh;--t:transparent 50%,#ff6b40 0;background:linear-gradient(135deg,var(--t)) 0 0/16px 9px repeat-x,linear-gradient(225deg,var(--t)) 0 0/16px 9px repeat-x,linear-gradient(#ff6b40,#ff6b40) 0 8px no-repeat}
-/* Folded card, like the real ones: shirt, then shorts, legs and boots, then a head with corners */
-.man{width:58px;height:44px;bottom:42px;--a:#2748e0;--d:#1d37b4;--s:#fff4dc}.man::before{content:'';position:absolute;left:14px;top:40px;width:30px;height:22px;background:linear-gradient(var(--s) 9px,transparent 9px),linear-gradient(90deg,var(--ink) 11px,transparent 11px 19px,var(--ink) 19px)}
-.man::after{content:'';position:absolute;inset:0;clip-path:polygon(33% 0,67% 0,82% 12%,100% 72%,86% 86%,79% 74%,84% 100%,16% 100%,21% 74%,14% 86%,0 72%,18% 12%);background:var(--m),linear-gradient(100deg,var(--a) 58%,var(--d) 58%)}
-.man b{position:absolute;z-index:1;left:11px;top:-30px;width:36px;height:34px;clip-path:polygon(28% 0,72% 0,96% 26%,100% 62%,78% 100%,22% 100%,0 62%,4% 26%);background:linear-gradient(var(--h) 34%,transparent 34%),linear-gradient(100deg,var(--f) 60%,var(--g) 60%)}.man b::after{content:'';position:absolute;top:14px;width:7px;height:9px;background:var(--ink);box-shadow:12px 0 var(--ink)}
-.man.b{left:82px;--m:linear-gradient(52deg,transparent 44%,var(--s) 44% 58%,transparent 58%);--h:#3a2418;--f:#d99b6c;--g:#bd8053;animation:got 2.4s infinite linear}.man.b b::after{left:12px}.man.y{left:102px;--a:#ffce1f;--d:#e0ab10;--s:#16204f;--m:linear-gradient(transparent 50%,var(--s) 50% 68%,transparent 68%);--h:#c4482a;--f:#f2c29b;--g:#dba67c;animation:gets 2.4s infinite linear}.man.y b::after{left:5px}
-.show .ball{left:134px;bottom:30px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--ink) 27%,#fff 30%);box-shadow:inset 0 0 0 2px var(--ink);animation:pop 2.4s infinite linear}
-.show em{left:50%;top:0;margin-left:-90px;width:180px;font-size:44px;font-style:normal;color:var(--yellow);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;opacity:0;animation:bonk 2.4s infinite}
-@keyframes got{0%,8%,16%,24%{transform:none}4%,12%,20%,28%{transform:translateY(-5px)}36%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.5,1)}56%{transform:translate(-90px,-95px) rotate(-300deg);animation-timing-function:cubic-bezier(.5,0,.9,.5)}76%{transform:translate(-190px,40px) rotate(-640deg);opacity:1}77%,90%{transform:translate(-190px,40px);opacity:0}91%{transform:translateY(-70px);opacity:0}100%{transform:none;opacity:1}}
-@keyframes gets{0%{transform:translateX(100vw)}22%{transform:translate(110px)}35%{transform:translate(12px,-6px) rotate(-62deg)}50%{transform:translate(-14px,8px) rotate(-88deg)}72%{transform:translate(-14px,8px) rotate(-88deg)}80%{transform:none}100%{transform:translateX(-100vw)}}
-@keyframes pop{0%,35%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.5,1)}55%{transform:translate(34px,-110px) rotate(200deg);animation-timing-function:cubic-bezier(.5,0,.9,.5)}75%{transform:translate(20px) rotate(330deg)}84%{transform:translate(8px,-18px) rotate(350deg)}92%,100%{transform:rotate(360deg)}}
-@keyframes bonk{0%,34%{opacity:0;transform:scale(.3)}38%{opacity:1;transform:scale(1.25) rotate(-6deg)}43%,60%{opacity:1;transform:rotate(-6deg)}68%,100%{opacity:0;transform:rotate(-6deg)}}
-.tips{position:relative;z-index:1;width:100%;height:1.5em;font-size:18px}.tips span{position:absolute;inset:0;opacity:0;animation:tip 12.5s infinite}.tips span:nth-child(2){animation-delay:2.5s}.tips span:nth-child(3){animation-delay:5s}.tips span:nth-child(4){animation-delay:7.5s}.tips span:nth-child(5){animation-delay:10s}@keyframes tip{0%{opacity:0;transform:translateY(6px)}2%,18%{opacity:1;transform:none}20%,100%{opacity:0}}
-.logo{position:relative;width:min(330px,100%,56vh);aspect-ratio:512/264}.logo svg{position:absolute;inset:0;width:100%;height:100%}#loadBar,#loadBar>div{position:absolute;inset:0;overflow:hidden}#loadBar{transform:translateX(-100%)}#loadBar>div{transform:translateX(100%)}.sub{font:400 23px/1 'Patrick Hand',Barlow,sans-serif;margin-top:-4px}#loadMsg,#loadRetry{position:relative}#loading.failed .tips{visibility:hidden}
-#home h1,#home #blurb{text-align:center}#home #blurb{margin-inline:auto}#menu h1 svg{display:block;margin:auto;width:min(300px,100%);aspect-ratio:512/264}#menu h1 small{display:block;font:400 24px/1.1 'Patrick Hand',Barlow,sans-serif;margin-top:6px}
-#banner.place{top:56%;font-size:clamp(44px,13vw,96px)}
-@media(prefers-reduced-motion:reduce){.show *{animation:none!important}}
-.touch .act i{display:none}.act i{font-style:normal}body:not(.touch) #stick{display:none}
-#menu{position:absolute;inset:auto 0 0;padding:46px 24px max(26px,env(safe-area-inset-bottom))}
-#menu>div{max-width:560px;margin:auto}#menu p{margin:10px 0 20px;max-width:46ch}
-#go{width:100%;min-height:58px;font:400 23px/1 'Bowlby One',Impact,sans-serif}#go:disabled{opacity:.6}
-.sheet{position:absolute;inset:auto 0 0;padding:34px 24px 24px}
-.sheet>div{max-width:560px;margin:auto}.sheet h2{font-size:24px;margin-bottom:10px}
-#tune label{display:grid;grid-template-columns:1fr auto;padding-top:6px}#tune input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--blue);touch-action:pan-x}
-.sheet{max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;z-index:2}
-#list section{margin-bottom:20px}#list h3{font:400 17px/1.2 'Bowlby One',Impact,sans-serif;margin:0 0 2px}#list p{margin:0}#list dl{display:grid;grid-template-columns:84px minmax(0,1fr);gap:5px 10px;margin:8px 0 0}#list dt{color:#4d5480}#list dd{margin:0}#list dd b{font-weight:700}
-.seg{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding-top:10px}.seg button{min-height:44px}
-.sheet{padding-bottom:0}.sheet .row{position:sticky;bottom:0;margin:0;padding:12px 0 20px;background:#fff4dc}
-#menu{max-height:100%;overflow-y:auto}#menu h2{font-size:32px}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.cards button{text-align:start;padding:14px 10px 12px 22px;min-height:92px;display:grid;align-content:start}.cards b{display:block;font:400 min(18px,4.8vw)/1.15 'Bowlby One',Impact,sans-serif}.cards small{display:block;font-size:17px;line-height:1.15;margin-top:4px}
-.line{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:8px;margin-top:10px}.dots{display:flex;gap:6px}.dots button{flex:1 1 0;max-width:44px;min-height:44px;padding:0}.pager{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;text-align:center}.pager button{min-height:44px;padding:0;font-size:30px}.pager b{font-weight:400;font-size:20px}#menu .line{display:grid;margin-top:8px}#menu .line input{margin:0;height:44px}#player .row{margin-top:2px}#menu #hatNote{margin:3px 0 0 66px;min-height:1.3em;font-size:17px}
-.picking #menu{padding-top:24px}@media(min-aspect-ratio:1/1){.picking #menu{left:auto;top:0;width:min(430px,58%);display:grid;align-content:center}.picking #menu>div{width:100%}}
-#dev{display:block;margin:14px auto 0;font-size:17px;color:#4d5480;text-decoration:underline;min-height:44px}#pause p{margin:0 0 10px}#pause>div{padding-bottom:max(12px,env(safe-area-inset-bottom))}
-#pause #leaving{position:static;background:none;padding:0;margin:10px 0 6px}
-#lesson{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:min(440px,100% - 132px);font:400 19px/1.25 'Patrick Hand',Barlow,sans-serif;padding:10px 15px 12px}#lesson small{font-size:15px;color:#4d5480}#lesson p{margin:1px 0 0}#lesson b{display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;border-radius:50%;font-size:14px;line-height:1}#lesson b.fire{background:#ff8f6b}#lesson b.kick{background:var(--yellow)}#lesson b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#lesson b svg .f{fill:currentColor}#lesson.won button{visibility:hidden}
-#lessonSkip{position:absolute;right:4px;top:0;min-height:36px;padding:0 12px;font-size:16px;color:#4d5480;text-decoration:underline}.learning #score{display:none}.learning #scope{top:130px}.learning #toast{top:130px}
-.hint::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:5px solid var(--cream);animation:hint 1s infinite}#stick.on.hint::after{display:none}@keyframes hint{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.18);opacity:0}}@media(prefers-reduced-motion:reduce){.hint::after{animation:none}}
-#menu input{width:100%;height:48px;border:0;border-radius:0;padding:0 14px;font:400 20px 'Patrick Hand',Barlow,sans-serif;background:none;color:var(--ink);-webkit-user-select:text;user-select:text}
-#menu .row input{flex:1 1 0;width:0}#menu #lobbyMe{flex:none;padding:0 16px}#menu #join{flex:none}#menu label{display:block}#menu input::placeholder{color:var(--ink);opacity:.55}#menu label input{margin-top:4px}#lobby p,#party p{margin:8px 0 14px;min-height:2.9em}
-#seats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}#seats button{padding:87px 0 0;min-height:112px;text-align:center;overflow:hidden}#seats .y{order:1}#seats b{display:block;font-weight:400;font-size:17px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#seats small{position:absolute;clip-path:inset(50%)}#seats .bot b{color:#4d5480}
-.main{width:100%;min-height:58px;font:400 21px/1 'Bowlby One',Impact,sans-serif}.main:disabled{opacity:.55}
-/* The line-up at the end of a match (view/screens/lineup.js). Its cards say who won what, so the list is only for screen readers */
-.awards{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.booked .corner,.booked #banner,.booked #seats,.booked #who,.booked #copy{display:none}.booked #lobby:not([hidden]){display:flex;flex-direction:column}.booked #lobby .row{order:1}.booked #menu p{margin:4px 0 12px;min-height:0}@media(min-aspect-ratio:1/1){.booked #menu{left:auto;top:0;width:min(400px,46%);display:grid;align-content:center}.booked #menu>div{width:100%}}
-#fps{position:absolute;right:10px;top:62px;z-index:3;background:#16204fcc;color:var(--cream);font:700 12px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:5px 8px;border-radius:8px;white-space:pre;text-align:right;pointer-events:none}#knob,#ballArrow,#banner,#cross{will-change:transform}
-#toast{position:absolute;z-index:3;left:50%;top:70px;transform:translateX(-50%);font:400 19px/1.25 'Patrick Hand',Barlow,sans-serif;padding:11px 20px;width:max-content;max-width:88vw;text-align:center;pointer-events:none}
-.guest #sliders label:not([for=t-shake]),.guest #reset,.guest #freezeRow,.guest #castRow{display:none}#ammo{font-style:normal;position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;border-radius:12px;background:var(--ink);color:var(--yellow);font:400 14px/24px 'Bowlby One',Impact,sans-serif}#ammo:empty{display:none}
-#plus{position:absolute;left:-30px;top:-8px;opacity:0;pointer-events:none;text-decoration:none;color:var(--yellow);font:400 21px/1 'Bowlby One',Impact,sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}
-#drop.back canvas,#drop.back #ammo{animation:jump .45s}#drop.back #plus{animation:plus .9s}@keyframes jump{0%{transform:scale(1)}18%{transform:scale(1.55) rotate(-8deg)}45%{transform:scale(.94)}100%{transform:none}}@keyframes plus{0%{opacity:0;transform:translateY(12px) scale(.4)}15%{opacity:1;transform:scale(1.35)}30%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}@media(prefers-reduced-motion:reduce){#drop.back canvas,#drop.back #ammo{animation:none}}
-.row{display:flex;gap:10px;margin-top:12px}.row button{flex:1}claude-share{flex:1;display:flex}claude-share[hidden]{display:none}
-@media(max-width:520px){#choices{grid-template-columns:1fr;gap:8px}#choices button{padding:9px 14px 9px 26px}#choices b{margin-bottom:2px}#pick{padding-inline:16px}}
-@media(max-height:600px) and (orientation:portrait){.picking #menu{padding-block:18px 10px}.picking #menu button,#menu .line input{min-height:40px;height:40px}#menu #player .line{margin-top:5px}}
-@media(max-height:480px){.line{margin-top:6px}.cards button{min-height:70px}#pause .seg{padding-top:6px}#lobby p,#party p{min-height:0}#menu{padding-block:28px 14px}#menu p{margin:6px 0 12px}#menu h1 svg{width:180px}#menu h1 small{font-size:20px;margin-top:2px}.show{height:165px;margin:-34px 0 -14px;transform:scale(.55);transform-origin:50% 97%}.logo{width:min(250px,46vh)}#loading{gap:8px;padding:10px}}
-@media(max-height:480px) and (min-aspect-ratio:1/1){#home:not([hidden]){display:grid;grid-template-columns:200px 1fr;column-gap:26px;align-items:center}#home h1{grid-row:1/4}#home #blurb{margin:0 60px 6px}#menu{padding-top:22px}#pad{bottom:6px}.sheet{padding-top:24px}.sheet .row{padding:8px 0 10px}#sliders{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}#banner{top:14%;font-size:72px}}
+/* ---------- The basics ---------- */
+:root {
+  --loud: 'Bowlby One', Impact, sans-serif;
+  --hand: 'Patrick Hand', Barlow, sans-serif;
+  --plain: Barlow, system-ui, sans-serif;
+  --cream: #fff4dc;
+  --ink: #16204f;
+  --blue: #2748e0;
+  --yellow: #ffce1f;
+  --coral: #f0653f;
+  --sky: #8fd6ea;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  color-scheme: light;
+  background: var(--sky);
+  color: var(--ink);
+  font: 600 16px/1.45 var(--plain);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+h1,
+h2,
+.big {
+  font: 400 40px/1.02 var(--loud);
+  margin: 0;
+}
+button {
+  font: 400 20px/1.1 var(--hand);
+  color: var(--ink);
+  border: 0;
+  min-height: 48px;
+  padding: 0 20px;
+  background: none;
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- The loading screen ---------- */
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  background: radial-gradient(#16204f22 1.2px, transparent 1.4px) 0 0/22px 22px var(--cream);
+  transition: opacity 0.3s;
+  text-align: center;
+  overflow: hidden;
+}
+#loading.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+#loading p {
+  margin: 0;
+  min-height: 1.45em;
+}
+#loading button {
+  background: var(--yellow);
+  border: 3px solid var(--ink);
+}
+#loading .tips,
+#loading p {
+  font-family: var(--hand);
+}
+.show {
+  position: relative;
+  width: 260px;
+  height: 190px;
+}
+.show i,
+.show em {
+  position: absolute;
+}
+.show .ground {
+  left: -100vw;
+  right: -100vw;
+  top: 160px;
+  height: 100vh;
+  --t: transparent 50%, #ff6b40 0;
+  background:
+    linear-gradient(135deg, var(--t)) 0 0/16px 9px repeat-x,
+    linear-gradient(225deg, var(--t)) 0 0/16px 9px repeat-x,
+    linear-gradient(#ff6b40, #ff6b40) 0 8px no-repeat;
+}
+.man {
+  width: 58px;
+  height: 44px;
+  bottom: 42px;
+  --a: #2748e0;
+  --d: #1d37b4;
+  --s: #fff4dc;
+}
+.man::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 40px;
+  width: 30px;
+  height: 22px;
+  background:
+    linear-gradient(var(--s) 9px, transparent 9px),
+    linear-gradient(90deg, var(--ink) 11px, transparent 11px 19px, var(--ink) 19px);
+}
+.man::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    33% 0,
+    67% 0,
+    82% 12%,
+    100% 72%,
+    86% 86%,
+    79% 74%,
+    84% 100%,
+    16% 100%,
+    21% 74%,
+    14% 86%,
+    0 72%,
+    18% 12%
+  );
+  background: var(--m), linear-gradient(100deg, var(--a) 58%, var(--d) 58%);
+}
+.man b {
+  position: absolute;
+  z-index: 1;
+  left: 11px;
+  top: -30px;
+  width: 36px;
+  height: 34px;
+  clip-path: polygon(28% 0, 72% 0, 96% 26%, 100% 62%, 78% 100%, 22% 100%, 0 62%, 4% 26%);
+  background:
+    linear-gradient(var(--h) 34%, transparent 34%), linear-gradient(100deg, var(--f) 60%, var(--g) 60%);
+}
+.man b::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  width: 7px;
+  height: 9px;
+  background: var(--ink);
+  box-shadow: 12px 0 var(--ink);
+}
+.man.b {
+  left: 82px;
+  --m: linear-gradient(52deg, transparent 44%, var(--s) 44% 58%, transparent 58%);
+  --h: #3a2418;
+  --f: #d99b6c;
+  --g: #bd8053;
+  animation: got 2.4s infinite linear;
+}
+.man.b b::after {
+  left: 12px;
+}
+.man.y {
+  left: 102px;
+  --a: #ffce1f;
+  --d: #e0ab10;
+  --s: #16204f;
+  --m: linear-gradient(transparent 50%, var(--s) 50% 68%, transparent 68%);
+  --h: #c4482a;
+  --f: #f2c29b;
+  --g: #dba67c;
+  animation: gets 2.4s infinite linear;
+}
+.man.y b::after {
+  left: 5px;
+}
+.show .ball {
+  left: 134px;
+  bottom: 30px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, var(--ink) 27%, #fff 30%);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  animation: pop 2.4s infinite linear;
+}
+.show em {
+  left: 50%;
+  top: 0;
+  margin-left: -90px;
+  width: 180px;
+  font-size: 44px;
+  font-style: normal;
+  color: var(--yellow);
+  -webkit-text-stroke: 8px var(--ink);
+  paint-order: stroke fill;
+  opacity: 0;
+  animation: bonk 2.4s infinite;
+}
+@keyframes got {
+  0%,
+  8%,
+  16%,
+  24% {
+    transform: none;
+  }
+  4%,
+  12%,
+  20%,
+  28% {
+    transform: translateY(-5px);
+  }
+  36% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
+  }
+  56% {
+    transform: translate(-90px, -95px) rotate(-300deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  76% {
+    transform: translate(-190px, 40px) rotate(-640deg);
+    opacity: 1;
+  }
+  77%,
+  90% {
+    transform: translate(-190px, 40px);
+    opacity: 0;
+  }
+  91% {
+    transform: translateY(-70px);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes gets {
+  0% {
+    transform: translateX(100vw);
+  }
+  22% {
+    transform: translate(110px);
+  }
+  35% {
+    transform: translate(12px, -6px) rotate(-62deg);
+  }
+  50% {
+    transform: translate(-14px, 8px) rotate(-88deg);
+  }
+  72% {
+    transform: translate(-14px, 8px) rotate(-88deg);
+  }
+  80% {
+    transform: none;
+  }
+  100% {
+    transform: translateX(-100vw);
+  }
+}
+@keyframes pop {
+  0%,
+  35% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
+  }
+  55% {
+    transform: translate(34px, -110px) rotate(200deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  75% {
+    transform: translate(20px) rotate(330deg);
+  }
+  84% {
+    transform: translate(8px, -18px) rotate(350deg);
+  }
+  92%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes bonk {
+  0%,
+  34% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.25) rotate(-6deg);
+  }
+  43%,
+  60% {
+    opacity: 1;
+    transform: rotate(-6deg);
+  }
+  68%,
+  100% {
+    opacity: 0;
+    transform: rotate(-6deg);
+  }
+}
+.tips {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 1.5em;
+  font-size: 18px;
+}
+.tips span {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: tip 12.5s infinite;
+}
+.tips span:nth-child(2) {
+  animation-delay: 2.5s;
+}
+.tips span:nth-child(3) {
+  animation-delay: 5s;
+}
+.tips span:nth-child(4) {
+  animation-delay: 7.5s;
+}
+.tips span:nth-child(5) {
+  animation-delay: 10s;
+}
+@keyframes tip {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  2%,
+  18% {
+    opacity: 1;
+    transform: none;
+  }
+  20%,
+  100% {
+    opacity: 0;
+  }
+}
+.logo {
+  position: relative;
+  width: min(330px, 100%, 56vh);
+  aspect-ratio: 512/264;
+}
+.logo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#loadBar,
+#loadBar > div {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#loadBar {
+  transform: translateX(-100%);
+}
+#loadBar > div {
+  transform: translateX(100%);
+}
+.sub {
+  font: 400 23px/1 var(--hand);
+  margin-top: -4px;
+}
+#loadMsg,
+#loadRetry {
+  position: relative;
+}
+#loading.failed .tips {
+  visibility: hidden;
+}
+
+/* ---------- Small screens, and less motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .show * {
+    animation: none !important;
+  }
+}
+@media (max-height: 480px) {
+  .show {
+    height: 165px;
+    margin: -34px 0 -14px;
+    transform: scale(0.55);
+    transform-origin: 50% 97%;
+  }
+  .logo {
+    width: min(250px, 46vh);
+  }
+  #loading {
+    gap: 8px;
+    padding: 10px;
+  }
+}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js","rapier":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
-<!-- Fetch everything at once, instead of finding out file by file. tests/browser.test.js checks nothing is missing. -->
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+  }
+}
+</script>
+
+<!-- Fetch everything at once, instead of finding out file by file. tests/files.test.js checks nothing is missing -->
 <link rel="preload" as="fetch" crossorigin href="https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier_wasm3d_bg.wasm">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js">
 <link rel="modulepreload" href="game.js">
-<link rel="modulepreload" href="sim.js">
 <link rel="modulepreload" href="net.js">
+<link rel="modulepreload" href="rapier.js">
+<link rel="modulepreload" href="sim.js">
 <link rel="modulepreload" href="net/input.js">
 <link rel="modulepreload" href="net/transport.js">
 <link rel="modulepreload" href="sim/arena.js">
@@ -131,153 +469,384 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-of
 <link rel="modulepreload" href="sim/rules.js">
 <link rel="modulepreload" href="sim/snapshot.js">
 <link rel="modulepreload" href="sim/twists.js">
-<link rel="modulepreload" href="view/feel/camera.js">
-<link rel="modulepreload" href="view/feel/closeup.js">
-<link rel="modulepreload" href="view/feel/draw.js">
-<link rel="modulepreload" href="view/feel/impact.js">
-<link rel="modulepreload" href="view/players/ball.js">
-<link rel="modulepreload" href="view/players/body.js">
-<link rel="modulepreload" href="view/players/loose.js">
-<link rel="modulepreload" href="view/players/ragdoll.js">
-<link rel="modulepreload" href="view/players/characters.js">
-<link rel="modulepreload" href="view/players/poses.js">
-<link rel="modulepreload" href="view/court/crowd.js">
 <link rel="modulepreload" href="view/base/ease.js">
-<link rel="modulepreload" href="view/feel/events.js">
-<link rel="modulepreload" href="view/court/fans.js">
-<link rel="modulepreload" href="view/controls/flick.js">
-<link rel="modulepreload" href="view/screens/hud.js">
-<link rel="modulepreload" href="view/screens/pick.js">
-<link rel="modulepreload" href="view/screens/arrow.js">
-<link rel="modulepreload" href="view/screens/frames.js">
-<link rel="modulepreload" href="view/controls/input.js">
-<link rel="modulepreload" href="view/controls/stick.js">
+<link rel="modulepreload" href="view/base/motion.js">
+<link rel="modulepreload" href="view/base/scene.js">
+<link rel="modulepreload" href="view/base/setup.js">
+<link rel="modulepreload" href="view/base/update.js">
 <link rel="modulepreload" href="view/controls/buttons.js">
 <link rel="modulepreload" href="view/controls/dodge.js">
+<link rel="modulepreload" href="view/controls/flick.js">
+<link rel="modulepreload" href="view/controls/input.js">
 <link rel="modulepreload" href="view/controls/keyboard.js">
-<link rel="modulepreload" href="view/players/items.js">
-<link rel="modulepreload" href="view/screens/lessons.js">
-<link rel="modulepreload" href="view/players/looks.js">
-<link rel="modulepreload" href="view/court/markers.js">
-<link rel="modulepreload" href="view/screens/menus.js">
-<link rel="modulepreload" href="view/screens/pages.js">
-<link rel="modulepreload" href="view/screens/match.js">
-<link rel="modulepreload" href="view/screens/friends.js">
-<link rel="modulepreload" href="view/screens/lobby.js">
-<link rel="modulepreload" href="view/screens/results.js">
-<link rel="modulepreload" href="view/screens/settings.js">
-<link rel="modulepreload" href="view/screens/help.js">
-<link rel="modulepreload" href="view/base/motion.js">
+<link rel="modulepreload" href="view/controls/stick.js">
 <link rel="modulepreload" href="view/court/arena.js">
+<link rel="modulepreload" href="view/court/crowd.js">
+<link rel="modulepreload" href="view/court/fans.js">
+<link rel="modulepreload" href="view/court/markers.js">
+<link rel="modulepreload" href="view/court/particles.js">
 <link rel="modulepreload" href="view/court/pitch.js">
 <link rel="modulepreload" href="view/court/places.js">
 <link rel="modulepreload" href="view/court/stands.js">
-<link rel="modulepreload" href="view/screens/paper.js">
-<link rel="modulepreload" href="view/screens/crayon.js">
-<link rel="modulepreload" href="view/screens/lineup.js">
-<link rel="modulepreload" href="view/court/particles.js">
-<link rel="modulepreload" href="view/screens/player.js">
-<link rel="modulepreload" href="view/base/scene.js">
-<link rel="modulepreload" href="view/base/setup.js">
+<link rel="modulepreload" href="view/feel/camera.js">
+<link rel="modulepreload" href="view/feel/closeup.js">
+<link rel="modulepreload" href="view/feel/draw.js">
+<link rel="modulepreload" href="view/feel/events.js">
+<link rel="modulepreload" href="view/feel/impact.js">
 <link rel="modulepreload" href="view/feel/sound.js">
-<link rel="modulepreload" href="view/base/update.js">
-<link rel="modulepreload" href="rapier.js">
-</head><body>
+<link rel="modulepreload" href="view/players/ball.js">
+<link rel="modulepreload" href="view/players/body.js">
+<link rel="modulepreload" href="view/players/characters.js">
+<link rel="modulepreload" href="view/players/items.js">
+<link rel="modulepreload" href="view/players/looks.js">
+<link rel="modulepreload" href="view/players/loose.js">
+<link rel="modulepreload" href="view/players/poses.js">
+<link rel="modulepreload" href="view/players/ragdoll.js">
+<link rel="modulepreload" href="view/screens/arrow.js">
+<link rel="modulepreload" href="view/screens/crayon.js">
+<link rel="modulepreload" href="view/screens/frames.js">
+<link rel="modulepreload" href="view/screens/friends.js">
+<link rel="modulepreload" href="view/screens/help.js">
+<link rel="modulepreload" href="view/screens/hud.js">
+<link rel="modulepreload" href="view/screens/lessons.js">
+<link rel="modulepreload" href="view/screens/lineup.js">
+<link rel="modulepreload" href="view/screens/lobby.js">
+<link rel="modulepreload" href="view/screens/match.js">
+<link rel="modulepreload" href="view/screens/menus.js">
+<link rel="modulepreload" href="view/screens/pages.js">
+<link rel="modulepreload" href="view/screens/paper.js">
+<link rel="modulepreload" href="view/screens/pick.js">
+<link rel="modulepreload" href="view/screens/player.js">
+<link rel="modulepreload" href="view/screens/results.js">
+<link rel="modulepreload" href="view/screens/settings.js">
+</head>
+<body>
 <!-- logo --><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logoBlank" viewBox="-8 -4 512 264"><g transform="translate(0 6)"><path d="M-0.8 2.4L17.6 99.2L44.4 100.8L24.8 -2.4ZM44.4 100.8L67.6 26L40.4 26L17.6 99.2ZM40.4 26L63.6 100.8L90.4 99.2L67.6 26ZM90.4 99.2L108.8 2.4L83.2 -2.4L63.6 100.8Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M-0.8 2.4L17.6 99.2L44.4 100.8L24.8 -2.4ZM44.4 100.8L67.6 26L40.4 26L17.6 99.2ZM40.4 26L63.6 100.8L90.4 99.2L67.6 26ZM90.4 99.2L108.8 2.4L83.2 -2.4L63.6 100.8Z" fill="#fffaf0"/></g><g transform="translate(117 6)"><path d="M24 89L60 89L60 63L24 63ZM24.4 115.8L55.6 13L28.4 13L-0.4 108.2ZM28.4 13L59.6 115.8L84.4 108.2L55.6 13Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M24 89L60 89L60 63L24 63ZM24.4 115.8L55.6 13L28.4 13L-0.4 108.2ZM28.4 13L59.6 115.8L84.4 108.2L55.6 13Z" fill="#fffaf0"/></g><g transform="translate(210 6)"><path d="M0 0L0 86L26 112L26 0ZM26 112L64 112L64 86L0 86Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M0 0L0 86L26 112L26 0ZM26 112L64 112L64 86L0 86Z" fill="#fffaf0"/></g><g transform="translate(283 6)"><path d="M57.8 -8L23.8 35.2L24.2 76.8L78.2 8ZM24.2 76.8L60 120.3L80 103.7L23.8 35.2ZM0 0L0 112L26 112L26 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M57.8 -8L23.8 35.2L24.2 76.8L78.2 8ZM24.2 76.8L60 120.3L80 103.7L23.8 35.2ZM0 0L0 112L26 112L26 0Z" fill="#fffaf0"/></g><g transform="translate(395 6)"><path d="M0 0L0 112L26 112L26 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M0 0L0 112L26 112L26 0Z" fill="#fffaf0"/></g><g transform="translate(430 6)"><path d="M21 5L21 112L47 112L47 5ZM0 26L68 26L68 0L0 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M21 5L21 112L47 112L47 5ZM0 26L68 26L68 0L0 0Z" fill="#fffaf0"/></g><g transform="translate(120 138)"><path d="M0 26L78 26L52 0L26 0ZM52 0L52 112L78 86L78 26ZM78 86L0 86L26 112L52 112ZM26 112L26 0L0 26L0 86Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M0 26L78 26L52 0L26 0ZM52 0L52 112L78 86L78 26ZM78 86L0 86L26 112L52 112ZM26 112L26 0L0 26L0 86Z" fill="#fffaf0"/></g><g transform="translate(207 138)"><path d="M13 69L54 69L54 43L13 43ZM62 0L26 0L0 26L62 26ZM0 26L0 112L26 112L26 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M13 69L54 69L54 43L13 43ZM62 0L26 0L0 26L62 26ZM0 26L0 112L26 112L26 0Z" fill="#fffaf0"/></g><g transform="translate(298 138) rotate(17 26 112)"><path d="M13 69L54 69L54 43L13 43ZM62 0L26 0L0 26L62 26ZM0 26L0 112L26 112L26 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M13 69L54 69L54 43L13 43ZM62 0L26 0L0 26L62 26ZM0 26L0 112L26 112L26 0Z" fill="#fffaf0"/></g></symbol><symbol id="logoCard" viewBox="-8 -4 512 264"><g transform="translate(0 6)"><path d="M-0.8 2.4L17.6 99.2L44.4 100.8L24.8 -2.4Z" fill="#1f2b66"/><path d="M44.4 100.8L67.6 26L40.4 26L17.6 99.2Z" fill="#1f2b66"/><path d="M40.4 26L63.6 100.8L90.4 99.2L67.6 26Z" fill="#1f2b66"/><path d="M90.4 99.2L108.8 2.4L83.2 -2.4L63.6 100.8Z" fill="#1f2b66"/><path d="M44.4 100.8L17.6 99.2L33.3 60.1Z" fill="#0d1538"/><path d="M40.4 26L67.6 26L54 66Z" fill="#0d1538"/><path d="M90.4 99.2L63.6 100.8L74.7 60.1Z" fill="#0d1538"/></g><g transform="translate(117 6)"><path d="M24 89L60 89L60 63L24 63Z" fill="#16204f"/><path d="M24.4 115.8L55.6 13L28.4 13L-0.4 108.2Z" fill="#1f2b66"/><path d="M28.4 13L59.6 115.8L84.4 108.2L55.6 13Z" fill="#1f2b66"/><path d="M28.4 13L55.6 13L42 53Z" fill="#0d1538"/></g><g transform="translate(210 6)"><path d="M0 0L0 86L26 112L26 0Z" fill="#1f2b66"/><path d="M26 112L64 112L64 86L0 86Z" fill="#16204f"/><path d="M26 112L0 86L26 86Z" fill="#0d1538"/></g><g transform="translate(283 6)"><path d="M57.8 -8L23.8 35.2L24.2 76.8L78.2 8Z" fill="#1f2b66"/><path d="M24.2 76.8L60 120.3L80 103.7L23.8 35.2Z" fill="#1f2b66"/><path d="M24.2 76.8L23.8 35.2L40.7 55.8Z" fill="#0d1538"/><path d="M0 0L0 112L26 112L26 0Z" fill="#1f2b66"/></g><g transform="translate(395 6)"><path d="M0 0L0 112L26 112L26 0Z" fill="#f77e57"/></g><g transform="translate(430 6)"><path d="M21 5L21 112L47 112L47 5Z" fill="#f77e57"/><path d="M0 26L68 26L68 0L0 0Z" fill="#f0653f"/></g><g transform="translate(120 138)"><path d="M0 26L78 26L52 0L26 0Z" fill="#2748e0"/><path d="M52 0L52 112L78 86L78 26Z" fill="#3558f0"/><path d="M78 86L0 86L26 112L52 112Z" fill="#2748e0"/><path d="M26 112L26 0L0 26L0 86Z" fill="#3558f0"/><path d="M0 26L26 0L26 26Z" fill="#1a34ad"/><path d="M52 0L78 26L52 26Z" fill="#1a34ad"/><path d="M78 86L52 112L52 86Z" fill="#1a34ad"/><path d="M26 112L0 86L26 86Z" fill="#1a34ad"/></g><g transform="translate(207 138)"><path d="M13 69L54 69L54 43L13 43Z" fill="#2748e0"/><path d="M62 0L26 0L0 26L62 26Z" fill="#2748e0"/><path d="M0 26L0 112L26 112L26 0Z" fill="#3558f0"/><path d="M0 26L26 0L26 26Z" fill="#1a34ad"/></g><g transform="translate(298 138) rotate(17 26 112)"><path d="M13 69L54 69L54 43L13 43Z" fill="#2748e0"/><path d="M62 0L26 0L0 26L62 26Z" fill="#2748e0"/><path d="M0 26L0 112L26 112L26 0Z" fill="#3558f0"/><path d="M0 26L26 0L26 26Z" fill="#1a34ad"/></g><g transform="translate(300 222) rotate(-24)"><path d="M-38-11H38L42-5V7L38 12H-38L-42 6V-6Z" fill="#f2c29b"/><path d="M-13-11H13V12H-13Z" fill="#dba67c"/></g></symbol></svg><!-- /logo -->
-<div id="loading" role="status"><div class="logo"><svg role="img" aria-label="Walk It Off"><use href="#logoBlank"/></svg><div id="loadBar"><div><svg aria-hidden="true"><use href="#logoCard"/></svg></div></div></div><b class="sub">(fuller contact soccer)</b><div class="show" aria-hidden="true"><i class="ground"></i><i class="man b"><b></b></i><i class="ball"></i><i class="man y"><b></b></i><em class="big">BONK</em></div>
-  <div class="tips"><span>Paying off the referees</span><span>Sharpening elbows</span><span>Loosening shoelaces</span><span>Hiding the red cards</span><span>Watering the bruises</span></div>
-  <p id="loadMsg"></p><button id="loadRetry" hidden>Try again</button></div>
+
+<!-- ---------- Loading ---------- -->
+<div id="loading" role="status">
+  <div class="logo">
+    <svg role="img" aria-label="Walk It Off"><use href="#logoBlank"/></svg>
+    <div id="loadBar">
+      <div><svg aria-hidden="true"><use href="#logoCard"/></svg></div>
+    </div>
+  </div>
+  <b class="sub">(fuller contact soccer)</b>
+  <div class="show" aria-hidden="true">
+    <i class="ground"></i>
+    <i class="man b"><b></b></i>
+    <i class="ball"></i>
+    <i class="man y"><b></b></i>
+    <em class="big">BONK</em>
+  </div>
+  <div class="tips">
+    <span>Paying off the referees</span>
+    <span>Sharpening elbows</span>
+    <span>Loosening shoelaces</span>
+    <span>Hiding the red cards</span>
+    <span>Watering the bruises</span>
+  </div>
+  <p id="loadMsg"></p>
+  <button id="loadRetry" hidden>Try again</button>
+</div>
 <script>
-// Runs before anything else has arrived. Everything that moves is CSS, so it keeps moving while the phone is busy.
+// Runs before anything else has arrived. Everything that moves is CSS, so it keeps moving while the phone is busy
 window.loading = (() => {
-  const at = id => document.getElementById(id), box = at('loading'), bar = at('loadBar'); let slow = 0;
-  // The logo gets coloured in: a window slides across it while the picture inside slides back, so it stays put
-  const to = (k, s) => { for (const [el, x] of [[bar, k - 1], [bar.firstChild, 1 - k]]) { el.style.transition = 'transform ' + s + 's cubic-bezier(.1,.6,.3,1)'; el.style.transform = 'translateX(' + x * 100 + '%)'; } };
-  const say = (text, retry) => { at('loadMsg').textContent = text; at('loadRetry').hidden = !retry; };
-  const wait = () => { clearTimeout(slow); slow = setTimeout(() => say('Slow connection. Still trying.', true), 15000); };
-  const fail = text => { clearTimeout(slow); box.classList.add('failed'); say(text || "Couldn't load. Check your connection.", true); };
-  at('loadRetry').onclick = () => location.reload();
-  addEventListener('error', e => { if (!box.hidden && (e.target === window || e.target.tagName === 'SCRIPT')) fail(); }, true);
-  void bar.offsetWidth; to(0.35, 8); wait();
-  return { to, fail, done() { clearTimeout(slow); to(1, 0.2); box.classList.add('gone'); setTimeout(() => { if (box.classList.contains('gone')) box.hidden = true; }, 350); }, again(text) { box.hidden = false; box.classList.remove('gone'); say(text); to(0.3, 0); void bar.offsetWidth; to(0.9, 8); wait(); } };
+  const SLOW = 15000; // milliseconds before it offers another go
+  const screen = document.getElementById('loading');
+  const bar = document.getElementById('loadBar');
+  const message = document.getElementById('loadMsg');
+  const retry = document.getElementById('loadRetry');
+  let slowTimer = 0;
+  let isMissingStyles = false;
+
+  // The logo gets coloured in: a window slides across it while the picture inside slides back, so it stays put.
+  // share: how much of it, from 0 to 1
+  function to(share, seconds) {
+    slide(bar, share - 1, seconds);
+    slide(bar.firstElementChild, 1 - share, seconds);
+  }
+  function slide(element, across, seconds) {
+    element.style.transition = `transform ${seconds}s cubic-bezier(.1,.6,.3,1)`;
+    element.style.transform = `translateX(${across * 100}%)`;
+  }
+  // From here to there: without looking at it in between, the browser would skip straight to the end
+  function crawl(from, share) {
+    if (from !== null) {
+      to(from, 0);
+    }
+    void bar.offsetWidth;
+    to(share, 8);
+  }
+
+  function say(text, canRetry) {
+    message.textContent = text;
+    retry.hidden = !canRetry;
+  }
+  function expectSoon() {
+    clearTimeout(slowTimer);
+    slowTimer = setTimeout(() => say('Slow connection. Still trying.', true), SLOW);
+  }
+  function fail(text = "Couldn't load. Check your connection.") {
+    clearTimeout(slowTimer);
+    screen.classList.add('failed');
+    say(text, true);
+  }
+  function done() {
+    if (isMissingStyles) {
+      return; // the game would run, but look like a mess
+    }
+    clearTimeout(slowTimer);
+    to(1, 0.2);
+    screen.classList.add('gone');
+    setTimeout(() => {
+      if (screen.classList.contains('gone')) {
+        screen.hidden = true;
+      }
+    }, 350);
+  }
+  function again(text) {
+    screen.hidden = false;
+    screen.classList.remove('gone', 'failed');
+    say(text);
+    crawl(0.3, 0.9);
+    expectSoon();
+  }
+
+  retry.onclick = () => location.reload();
+  // An error while starting, or a file that didn't arrive. The fonts come from somewhere else, and it works without
+  function onError({ target }) {
+    if (screen.hidden) {
+      return;
+    }
+    if (target !== window && target.matches('link[rel=stylesheet]:not([href^=http])')) {
+      isMissingStyles = true;
+      fail();
+    } else if (target === window || target.matches('script')) {
+      fail();
+    }
+  }
+  addEventListener('error', onError, true);
+  crawl(null, 0.35);
+  expectSoon();
+  return { to, fail, done, again };
 })();
 </script>
+
+<!-- After the loading screen, so that's on screen while these are on their way. Later ones win -->
+<link rel="stylesheet" href="view/base/page.css">
+<link rel="stylesheet" href="view/screens/menus.css">
+<link rel="stylesheet" href="view/screens/player.css">
+<link rel="stylesheet" href="view/screens/friends.css">
+<link rel="stylesheet" href="view/screens/sheets.css">
+<link rel="stylesheet" href="view/screens/lineup.css">
+<link rel="stylesheet" href="view/screens/hud.css">
+<link rel="stylesheet" href="view/screens/pick.css">
+<link rel="stylesheet" href="view/screens/lessons.css">
+<link rel="stylesheet" href="view/controls/controls.css">
+<link rel="stylesheet" href="view/feel/closeup.css">
+
+<!-- ---------- During a match ---------- -->
 <div id="game" aria-label="Soccer court"></div>
 <div id="hud" hidden>
   <div id="score" aria-live="polite"><span id="s0">0</span><span id="s1">0</span></div>
   <div id="rules"></div>
   <div id="ballArrow" hidden></div>
   <div id="stick"><div id="knob"></div></div>
-  <div id="scope" hidden><div id="cross"></div><div id="zone">MISS</div></div>
-  <div id="pad">
-    <button class="act" id="fire" aria-label="Fire"><b><svg viewBox="0 0 24 24"><path d="M5 11V7.5a1.9 1.9 0 0 1 3.8 0V6a1.9 1.9 0 0 1 3.8 0v.4a1.9 1.9 0 0 1 3.7.4v.7a1.7 1.7 0 0 1 3.2.9V14c0 3-2 5-4 6v1.5H8.500V19.500C6 18 5 15.500 5 13zM8.800 7.500V11M12.600 6.400V11M16.300 7.500V11M5 12.500c0-1 .8-1.700 1.800-1.700h5.700a1.800 1.800 0 0 1 0 3.600H10"/></svg><i>K</i></b><span></span></button><button class="act" id="kick" aria-label="Kick"><b><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path class="f" d="M12 8l3.800 2.800-1.500 4.500H9.700L8.200 10.800z"/><path d="M12 8V3M15.800 10.800l5-1.600M14.300 15.300l3 4.300M9.700 15.300l-3 4.300M8.200 10.800l-5-1.600"/></svg><i>J</i></b><span></span></button><button class="act empty" id="drop" aria-label="No character"><canvas id="dropIcon" width="96" height="96"></canvas><i>L</i><em id="ammo"></em><u id="plus" aria-hidden="true">+1</u></button>
+  <div id="scope" hidden>
+    <div id="cross"></div>
+    <div id="zone">MISS</div>
   </div>
-  <section id="pick" hidden><div><h2 id="pickTitle"></h2><span id="pickTime"></span><div id="choices"></div></div></section>
+  <div id="pad">
+    <button class="act" id="fire" aria-label="Fire">
+      <b>
+        <svg viewBox="0 0 24 24">
+          <path d="M5 11V7.5a1.9 1.9 0 0 1 3.8 0V6a1.9 1.9 0 0 1 3.8 0v.4a1.9 1.9 0 0 1 3.7.4v.7a1.7 1.7 0 0 1 3.2.9V14c0 3-2 5-4 6v1.5H8.500V19.500C6 18 5 15.500 5 13z"/>
+          <path d="M8.800 7.500V11M12.600 6.400V11M16.300 7.500V11M5 12.500c0-1 .8-1.700 1.800-1.700h5.700a1.800 1.800 0 0 1 0 3.600H10"/>
+        </svg>
+        <i>K</i>
+      </b>
+      <span></span>
+    </button>
+    <button class="act" id="kick" aria-label="Kick">
+      <b>
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/>
+          <path class="f" d="M12 8l3.800 2.800-1.500 4.500H9.700L8.200 10.800z"/>
+          <path d="M12 8V3M15.800 10.800l5-1.600M14.300 15.300l3 4.300M9.700 15.300l-3 4.300M8.200 10.800l-5-1.600"/>
+        </svg>
+        <i>J</i>
+      </b>
+      <span></span>
+    </button>
+    <button class="act empty" id="drop" aria-label="No character">
+      <canvas id="dropIcon" width="96" height="96"></canvas>
+      <i>L</i>
+      <em id="ammo"></em>
+      <u id="plus" aria-hidden="true">+1</u>
+    </button>
+  </div>
+  <section id="pick" hidden>
+    <div>
+      <h2 id="pickTitle"></h2>
+      <span id="pickTime"></span>
+      <div id="choices"></div>
+    </div>
+  </section>
 </div>
-<button class="corner" id="movesBtn" aria-label="How to play"><svg viewBox="0 0 24 24"><path d="M8 8.500a4 4 0 1 1 6 3.500c-1.400.8-2 1.600-2 3"/><path d="M12 19.500v.01"/></svg></button><button class="corner" id="pauseBtn" aria-label="Pause and settings"><svg class="bars" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="dials" viewBox="0 0 24 24"><path d="M4 8h7M17 8h3M4 16h3M13 16h7"/><circle cx="14" cy="8" r="2.500"/><circle cx="10" cy="16" r="2.500"/></svg></button>
-<div id="lesson" hidden role="status"><small id="lessonAt"></small><p id="lessonText"></p><button id="lessonSkip">Skip</button></div>
+
+<!-- ---------- On top of everything ---------- -->
+<button class="corner" id="movesBtn" aria-label="How to play">
+  <svg viewBox="0 0 24 24">
+    <path d="M8 8.500a4 4 0 1 1 6 3.500c-1.400.8-2 1.600-2 3"/>
+    <path d="M12 19.500v.01"/>
+  </svg>
+</button>
+<button class="corner" id="pauseBtn" aria-label="Pause and settings">
+  <svg class="bars" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+  <svg class="dials" viewBox="0 0 24 24">
+    <path d="M4 8h7M17 8h3M4 16h3M13 16h7"/>
+    <circle cx="14" cy="8" r="2.500"/>
+    <circle cx="10" cy="16" r="2.500"/>
+  </svg>
+</button>
+<div id="lesson" hidden role="status">
+  <small id="lessonAt"></small>
+  <p id="lessonText"></p>
+  <button id="lessonSkip">Skip</button>
+</div>
 <div id="banner" class="big"></div>
 <div id="toast" role="status" hidden></div>
 <div id="fps" hidden></div>
+
+<!-- ---------- The menu, one page of it at a time ---------- -->
 <section id="menu"><div>
   <div id="home">
-    <h1><svg role="img" aria-label="Walk It Off"><use href="#logoCard"/></svg><small>(fuller contact soccer)</small></h1>
+    <h1>
+      <svg role="img" aria-label="Walk It Off"><use href="#logoCard"/></svg>
+      <small>(fuller contact soccer)</small>
+    </h1>
     <p id="blurb">Two buttons, no refs. New here? Practice has a quick tutorial.</p>
     <button id="go" disabled>Play</button>
-    <div class="row"><button id="practice" disabled>Practice</button><button id="me" disabled>Your player</button></div>
+    <div class="row">
+      <button id="practice" disabled>Practice</button>
+      <button id="me" disabled>Your player</button>
+    </div>
   </div>
+
   <div id="modes" hidden>
     <h2 id="modesTitle">Play</h2>
-    <div class="cards"><button id="solo"><b>Single player</b><small>You and three bots</small></button><button id="friends"><b>Multiplayer</b><small>With friends, by link</small></button></div>
+    <div class="cards">
+      <button id="solo"><b>Single player</b><small>You and three bots</small></button>
+      <button id="friends"><b>Multiplayer</b><small>With friends, by link</small></button>
+    </div>
     <div class="row"><button class="home">Back</button></div>
   </div>
+
   <div id="practising" hidden>
     <h2>Practice</h2>
-    <div class="cards"><button id="learn"><b>Tutorial</b><small id="learnNote"></small></button><button id="free"><b>Mess around</b><small>Nobody fights back</small></button></div>
+    <div class="cards">
+      <button id="learn"><b>Tutorial</b><small id="learnNote"></small></button>
+      <button id="free"><b>Mess around</b><small>Nobody fights back</small></button>
+    </div>
     <div class="row"><button class="home">Back</button></div>
   </div>
+
   <div id="player" hidden>
-    <label class="line"><span>Name</span><input id="myName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Player"></label>
-    <div class="line"><span>Skin</span><div id="skins" class="dots"></div></div>
-    <div class="line"><span>Hair</span><div class="pager"><button id="hairBack" aria-label="Previous hair">&lsaquo;</button><b id="hairName" aria-live="polite"></b><button id="hairNext" aria-label="Next hair">&rsaquo;</button></div></div>
-    <div class="line"><span>Colour</span><div id="tints" class="dots"></div></div>
-    <div class="line"><span>Hat</span><div class="pager"><button id="hatBack" aria-label="Previous hat">&lsaquo;</button><b id="hatName" aria-live="polite"></b><button id="hatNext" aria-label="Next hat">&rsaquo;</button></div></div>
+    <label class="line">
+      <span>Name</span>
+      <input id="myName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Player">
+    </label>
+    <div class="line">
+      <span>Skin</span>
+      <div id="skins" class="dots"></div>
+    </div>
+    <div class="line">
+      <span>Hair</span>
+      <div class="pager">
+        <button id="hairBack" aria-label="Previous hair">&lsaquo;</button>
+        <b id="hairName" aria-live="polite"></b>
+        <button id="hairNext" aria-label="Next hair">&rsaquo;</button>
+      </div>
+    </div>
+    <div class="line">
+      <span>Colour</span>
+      <div id="tints" class="dots"></div>
+    </div>
+    <div class="line">
+      <span>Hat</span>
+      <div class="pager">
+        <button id="hatBack" aria-label="Previous hat">&lsaquo;</button>
+        <b id="hatName" aria-live="polite"></b>
+        <button id="hatNext" aria-label="Next hat">&rsaquo;</button>
+      </div>
+    </div>
     <p id="hatNote"></p>
-    <div class="row"><button id="shuffle">Surprise me</button><button id="meDone" class="y">Done</button></div>
+    <div class="row">
+      <button id="shuffle">Surprise me</button>
+      <button id="meDone" class="y">Done</button>
+    </div>
   </div>
+
   <div id="result" hidden>
-    <h2 id="title"></h2><p id="resultText"></p><div class="awards"></div>
+    <h2 id="title"></h2>
+    <p id="resultText"></p>
+    <div class="awards"></div>
     <button id="again" class="main">Rematch</button>
     <div class="row"><button class="home">Main menu</button></div>
   </div>
+
   <div id="party" hidden>
-    <h2>Multiplayer</h2><p id="partyMsg" role="status"></p>
+    <h2>Multiplayer</h2>
+    <p id="partyMsg" role="status"></p>
     <button id="make" class="main">Start a match</button>
-    <div class="row"><input id="code" maxlength="60" placeholder="Match code" aria-label="Match code" autocapitalize="off" autocomplete="off" spellcheck="false"><button id="join" class="y">Join</button></div>
+    <div class="row">
+      <input id="code" maxlength="60" placeholder="Match code" aria-label="Match code" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <button id="join" class="y">Join</button>
+    </div>
     <div class="row"><button id="partyBack">Back</button></div>
   </div>
+
   <div id="lobby" hidden>
-    <h2 id="lobbyTitle">Match</h2><p id="lobbyMsg" role="status"></p><div class="awards"></div>
-    <div class="row" id="who"><input id="nick" aria-label="Your name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Your name"><button id="lobbyMe">Your player</button></div>
+    <h2 id="lobbyTitle">Match</h2>
+    <p id="lobbyMsg" role="status"></p>
+    <div class="awards"></div>
+    <div class="row" id="who">
+      <input id="nick" aria-label="Your name" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Your name">
+      <button id="lobbyMe">Your player</button>
+    </div>
     <div id="seats"></div>
     <button id="startNet" class="main">Kick off</button>
-    <div class="row"><button id="copy">Copy link</button><claude-share hidden><button id="invite">Invite</button></claude-share><button id="leave">Leave</button></div>
+    <div class="row">
+      <button id="copy">Copy link</button>
+      <claude-share hidden><button id="invite">Invite</button></claude-share>
+      <button id="leave">Leave</button>
+    </div>
   </div>
 </div></section>
+
+<!-- ---------- Sheets that slide over it ---------- -->
 <section id="moves" class="sheet" hidden><div>
-  <h2>How to play</h2><div id="list"></div>
+  <h2>How to play</h2>
+  <div id="list"></div>
   <div class="row"><button class="shut">Back to game</button></div>
 </div></section>
+
 <section id="pause" class="sheet" hidden><div>
-  <h2 id="pauseTitle">Paused</h2><p id="pauseNote" hidden>Only for you. The match is still going.</p>
+  <h2 id="pauseTitle">Paused</h2>
+  <p id="pauseNote" hidden>Only for you. The match is still going.</p>
   <button id="resume" class="main">Resume</button>
-  <div class="row" id="leaving"><button class="alt" id="restart">Restart</button><button class="alt" id="quit">Quit</button></div>
+  <div class="row" id="leaving">
+    <button class="alt" id="restart">Restart</button>
+    <button class="alt" id="quit">Quit</button>
+  </div>
   <div class="seg" id="asRow"><span>Play as</span><button id="as"></button></div>
   <div class="seg"><span>Sound</span><button id="snd"></button></div>
   <div class="seg"><span>Camera</span><button id="view"></button></div>
   <div class="seg"><span>Impact flash</span><button id="flash"></button></div>
   <button id="dev">Dev menu</button>
 </div></section>
+
 <section id="tune" class="sheet" hidden><div>
   <h2>Dev menu</h2>
   <div class="seg"><span>Show frame rate</span><button id="fpsBtn"></button></div>
@@ -286,7 +855,12 @@ window.loading = (() => {
   <div class="seg"><span id="version">Game version</span><button id="update">Get latest</button></div>
   <div class="seg" id="castRow"><span>Your character</span><button id="cast"></button></div>
   <div id="sliders"></div>
-  <div class="row"><button class="alt" id="reset">Reset sliders</button><button id="tuneBack">Back</button></div>
+  <div class="row">
+    <button class="alt" id="reset">Reset sliders</button>
+    <button id="tuneBack">Back</button>
+  </div>
 </div></section>
+
 <script type="module" src="game.js"></script>
-</body></html>
+</body>
+</html>

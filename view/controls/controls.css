@@ -1,0 +1,244 @@
+/* What your thumbs are on: the stick and the buttons */
+
+/* ---------- The stick ---------- */
+#stick {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  margin: -70px 0 0 -70px;
+  left: 64px;
+  top: calc(100% - 76px);
+  border-radius: 50%;
+  background: #16204f40;
+  border: 4px solid #fff4dc90;
+  pointer-events: none;
+  transform: scale(0.42);
+  opacity: 0.65;
+  transition:
+    transform 0.12s ease-out,
+    opacity 0.12s;
+}
+#stick.on {
+  transform: none;
+  opacity: 1;
+}
+#stick::before {
+  content: '';
+  position: absolute;
+  inset: -22px;
+  border-radius: 50%;
+  border: 2px dashed #fff4dc80;
+  opacity: 0;
+}
+#stick.on::before {
+  opacity: 1;
+}
+#stick.run {
+  border-color: var(--yellow);
+  background: #ffce1f55;
+}
+#knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px;
+  border-radius: 50%;
+  background: var(--cream);
+  will-change: transform;
+}
+#stick.run #knob {
+  background: var(--yellow);
+}
+body:not(.touch) #stick {
+  display: none;
+}
+
+/* ---------- The round buttons ---------- */
+#pad {
+  position: absolute;
+  right: 10px;
+  bottom: 16px;
+  width: 218px;
+  height: 186px;
+  pointer-events: none;
+}
+.act {
+  position: absolute;
+  border-radius: 50%;
+  padding: 0;
+  touch-action: none;
+  pointer-events: auto;
+  font: 700 17px/1.05 var(--plain);
+  --c: 1;
+  background:
+    radial-gradient(closest-side, var(--f) 87%, transparent 88%),
+    conic-gradient(var(--cream) calc(var(--c) * 1turn), #16204f66 0);
+}
+.act b {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  font: 400 14px/1 var(--loud);
+  margin-bottom: 4px;
+}
+.act svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.act svg .f {
+  fill: currentColor;
+}
+.act span {
+  display: block;
+  white-space: pre;
+}
+.act.down {
+  transform: scale(0.92);
+}
+#fire {
+  --f: #ff8f6b;
+  right: 0;
+  top: 0;
+  width: 128px;
+  height: 128px;
+  font-size: 19px;
+}
+#kick {
+  --f: var(--yellow);
+  left: 0;
+  bottom: 0;
+  width: 98px;
+  height: 98px;
+  font-size: 16px;
+}
+#kick svg {
+  width: 25px;
+  height: 25px;
+}
+#fire.aim {
+  --f: #ff2e4d;
+  color: #fff;
+}
+.touch .act i {
+  display: none;
+}
+.act i {
+  font-style: normal;
+}
+
+/* ---------- Your character, and how many uses are left ---------- */
+#drop {
+  --f: var(--cream);
+  right: 0;
+  bottom: 0;
+  width: 52px;
+  height: 52px;
+}
+#drop canvas {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: auto;
+}
+#drop.empty {
+  background: none;
+  border: 2px dashed #fff4dc90;
+  pointer-events: none;
+}
+#drop.empty > * {
+  display: none;
+}
+#drop i {
+  position: absolute;
+  left: -4px;
+  bottom: -2px;
+  font-size: 13px;
+}
+#ammo {
+  font-style: normal;
+  position: absolute;
+  right: -7px;
+  top: -9px;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--yellow);
+  font: 400 14px/24px var(--loud);
+}
+#ammo:empty {
+  display: none;
+}
+#plus {
+  position: absolute;
+  left: -30px;
+  top: -8px;
+  opacity: 0;
+  pointer-events: none;
+  text-decoration: none;
+  color: var(--yellow);
+  font: 400 21px/1 var(--loud);
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+}
+#drop.back canvas,
+#drop.back #ammo {
+  animation: jump 0.45s;
+}
+#drop.back #plus {
+  animation: plus 0.9s;
+}
+@keyframes jump {
+  0% {
+    transform: scale(1);
+  }
+  18% {
+    transform: scale(1.55) rotate(-8deg);
+  }
+  45% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes plus {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  30%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+/* ---------- Small screens, and less motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #drop.back canvas,
+  #drop.back #ammo {
+    animation: none;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #pad {
+    bottom: 6px;
+  }
+}

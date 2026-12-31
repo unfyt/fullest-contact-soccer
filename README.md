@@ -35,7 +35,7 @@ There's no engine, no build step and no game server. It's plain JavaScript files
 - **You can always see it coming.** Big hits have a tell, and there's an answer to all of them.
 - **Losing buys you something.** Lose a round and you choose a curse for the winners or a perk for yourselves. It lasts all night.
 
-[SOUL.md](SOUL.md) says what the game is trying to be. [CLAUDE.md](CLAUDE.md) has the reason behind each decision, including the ones that didn't work.
+[SOUL.md](SOUL.md) says what the game is trying to be. [DECISIONS.md](DECISIONS.md) has the reason behind each decision, including the ones that didn't work.
 
 ### Multiplayer
 

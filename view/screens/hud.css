@@ -1,0 +1,185 @@
+/* What is on the screen during a match, apart from the controls */
+
+/* ---------- The score ---------- */
+#score {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  font: 400 28px/46px var(--loud);
+  pointer-events: none;
+}
+#score span {
+  width: 58px;
+  text-align: center;
+  position: relative;
+  line-height: 40px;
+  padding-bottom: 14px;
+}
+#s0 {
+  color: #fff;
+}
+#s1 {
+  margin-left: -5px;
+}
+#score span::after {
+  content: attr(data-pips);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  font:
+    700 11px/1 system-ui,
+    sans-serif;
+  letter-spacing: 2px;
+}
+#score.practice span {
+  line-height: 50px;
+  padding: 0;
+}
+#score.practice span::after {
+  content: none;
+}
+
+/* ---------- The corner buttons ---------- */
+.corner {
+  position: absolute;
+  top: 10px;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.corner svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#pauseBtn {
+  right: 10px;
+}
+#pauseBtn .dials {
+  stroke-width: 2.5;
+}
+#movesBtn {
+  left: 10px;
+}
+.playing .dials,
+body:not(.playing) .bars {
+  display: none;
+}
+
+/* ---------- House rules ---------- */
+#rules {
+  position: absolute;
+  left: 10px;
+  top: 66px;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  pointer-events: none;
+}
+#rules .b {
+  background: var(--blue) !important;
+  color: #fff !important;
+}
+#rules .y {
+  background: var(--yellow) !important;
+  color: var(--ink) !important;
+}
+#rules span {
+  background: var(--ink);
+  color: var(--cream);
+  font: 400 16px/1 var(--hand);
+  padding: 5px 10px;
+}
+
+/* ---------- Big words ---------- */
+#banner {
+  position: absolute;
+  inset: 22% 0 auto;
+  text-align: center;
+  pointer-events: none;
+  color: var(--cream);
+  -webkit-text-stroke: 8px var(--ink);
+  paint-order: stroke fill;
+  font-size: clamp(54px, 17vw, 120px);
+  opacity: 0;
+  transform: scale(0.4);
+  will-change: transform;
+}
+#banner.on {
+  opacity: 1;
+  transform: none;
+  transition: transform 0.18s cubic-bezier(0.2, 2, 0.5, 1);
+}
+#banner.place {
+  top: 56%;
+  font-size: clamp(44px, 13vw, 96px);
+}
+
+/* ---------- The arrow to what is off screen ---------- */
+#ballArrow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border: 13px solid transparent;
+  border-left: 22px solid var(--cream);
+  border-right: 0;
+  margin: -13px 0 0 -11px;
+  filter: drop-shadow(0 0 2px var(--ink));
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* ---------- A short message ---------- */
+#toast {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 70px;
+  transform: translateX(-50%);
+  font: 400 19px/1.25 var(--hand);
+  padding: 11px 20px;
+  width: max-content;
+  max-width: 88vw;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ---------- The frame rate ---------- */
+#fps {
+  position: absolute;
+  right: 10px;
+  top: 62px;
+  z-index: 3;
+  background: #16204fcc;
+  color: var(--cream);
+  font:
+    700 12px/1.35 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  padding: 5px 8px;
+  border-radius: 8px;
+  white-space: pre;
+  text-align: right;
+  pointer-events: none;
+}
+
+/* ---------- Small screens, and less motion ---------- */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #banner {
+    top: 14%;
+    font-size: 72px;
+  }
+}

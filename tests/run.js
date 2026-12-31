@@ -81,18 +81,21 @@ const TOUCHES = [
   [/^view\/court\/particles\.js$/, ['page:effects', 'stress']],
   [/^view\/(feel\/events|feel\/sound|court\/crowd)\.js$/, ['page:effects', 'page:match', 'stress']],
   [
-    /^view\/(court\/(arena|pitch|places|stands)|feel\/(camera|closeup|draw|impact))\.js$/,
+    /^view\/(court\/(arena|pitch|places|stands)|feel\/(camera|closeup|draw|impact))\.(js|css)$/,
     ['page:menus', 'page:effects', 'page:ending', 'page:touch', 'page:twists', 'stress'],
   ],
   [
-    /^view\/screens\/(menus|pages|match|friends|lobby|results|settings|help|paper|crayon|player)\.js$/,
+    /^view\/screens\/(menus|pages|match|friends|lobby|results|settings|sheets|help|paper|crayon|player)\.(js|css)$/,
     ['page:menus', 'page:ending', 'page:characters', 'page:twists', 'page:online'],
   ],
-  [/^view\/(players\/looks|screens\/lineup)\.js$/, ['page:menus', 'page:ending', 'page:online', 'stress']],
-  [/^view\/screens\/lessons\.js$/, ['lessons', 'page:menus']],
-  [/^view\/controls\/\w+\.js$/, ['flick', 'page:menus', 'page:touch', 'page:characters']],
   [
-    /^view\/screens\/(hud|pick|arrow|frames)\.js$/,
+    /^view\/(players\/looks|screens\/lineup)\.(js|css)$/,
+    ['page:menus', 'page:ending', 'page:online', 'stress'],
+  ],
+  [/^view\/screens\/lessons\.(js|css)$/, ['lessons', 'page:menus']],
+  [/^view\/controls\/\w+\.(js|css)$/, ['flick', 'page:menus', 'page:touch', 'page:characters']],
+  [
+    /^view\/screens\/(hud|pick|arrow|frames)\.(js|css)$/,
     ['page:characters', 'page:touch', 'page:twists', 'page:effects', 'page:online'],
   ],
   [/^view\/base\/motion\.js$/, ['page:match', 'page:online', 'page:characters']],

@@ -9,8 +9,9 @@ const inArtifact = !!window.claude; // there, updates are handled for us
 const isOurs = (address) => address.startsWith(location.origin);
 
 function ourFiles() {
-  const preloaded = [...document.querySelectorAll('link[rel=modulepreload]')].map((link) => link.href);
-  return [location.pathname, 'game.js', 'p2p.js', 'config.js', ...preloaded.filter(isOurs)];
+  const links = document.querySelectorAll('link[rel=modulepreload], link[rel=stylesheet]');
+  const linked = [...links].map((link) => link.href);
+  return [location.pathname, 'game.js', 'p2p.js', 'config.js', ...linked.filter(isOurs)];
 }
 
 // When the live version was deployed, or 0 if we can't tell
@@ -76,7 +77,7 @@ export async function updating(asking = asked) {
 
 function anyFromCache() {
   const files = performance.getEntriesByType('resource');
-  return files.some((file) => isOurs(file.name) && file.name.endsWith('.js') && !file.transferSize);
+  return files.some((file) => isOurs(file.name) && /\.(js|css)$/.test(file.name) && !file.transferSize);
 }
 
 // ---------- In the dev menu ----------

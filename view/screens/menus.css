@@ -1,0 +1,142 @@
+/* The menu: the front page, and the pages of cards to choose from */
+
+/* ---------- The menu ---------- */
+#menu {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 46px 24px max(26px, env(safe-area-inset-bottom));
+  max-height: 100%;
+  overflow-y: auto;
+}
+#menu > div {
+  max-width: 560px;
+  margin: auto;
+}
+#menu p {
+  margin: 10px 0 20px;
+  max-width: 46ch;
+}
+#menu h2 {
+  font-size: 32px;
+}
+#menu .row button {
+  padding: 0 8px;
+}
+
+/* ---------- The front page ---------- */
+#home h1,
+#home #blurb {
+  text-align: center;
+}
+#home #blurb {
+  margin-inline: auto;
+}
+#menu h1 svg {
+  display: block;
+  margin: auto;
+  width: min(300px, 100%);
+  aspect-ratio: 512/264;
+}
+#menu h1 small {
+  display: block;
+  font: 400 24px/1.1 var(--hand);
+  margin-top: 6px;
+}
+#go {
+  width: 100%;
+  min-height: 58px;
+  font: 400 23px/1 var(--loud);
+}
+#go:disabled {
+  opacity: 0.6;
+}
+
+/* ---------- Cards to choose from ---------- */
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.cards button {
+  text-align: start;
+  padding: 14px 10px 12px 22px;
+  min-height: 92px;
+  display: grid;
+  align-content: start;
+}
+.cards b {
+  display: block;
+  font: 400 min(18px, 4.8vw)/1.15 var(--loud);
+}
+.cards small {
+  display: block;
+  font-size: 17px;
+  line-height: 1.15;
+  margin-top: 4px;
+}
+
+/* ---------- Typing ---------- */
+#menu input {
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 14px;
+  font: 400 20px var(--hand);
+  background: none;
+  color: var(--ink);
+  -webkit-user-select: text;
+  user-select: text;
+}
+#menu .row input {
+  flex: 1 1 0;
+  width: 0;
+}
+#menu label {
+  display: block;
+}
+#menu input::placeholder {
+  color: var(--ink);
+  opacity: 0.55;
+}
+#menu label input {
+  margin-top: 4px;
+}
+
+/* ---------- Small screens, and less motion ---------- */
+@media (max-height: 480px) {
+  .cards button {
+    min-height: 70px;
+  }
+  #menu {
+    padding-block: 28px 14px;
+  }
+  #menu p {
+    margin: 6px 0 12px;
+  }
+  #menu h1 svg {
+    width: 180px;
+  }
+  #menu h1 small {
+    font-size: 20px;
+    margin-top: 2px;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #home:not([hidden]) {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    column-gap: 26px;
+    align-items: center;
+  }
+  #home h1 {
+    grid-row: 1/4;
+  }
+  #home #blurb {
+    margin: 0 60px 6px;
+  }
+  #menu {
+    padding-top: 22px;
+  }
+}

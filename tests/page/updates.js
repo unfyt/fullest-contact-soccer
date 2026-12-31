@@ -25,6 +25,23 @@ export default function addSteps(page, step) {
     await until(() => document.querySelector('#loading').hidden, 'the loading screen to go');
   });
 
+  step("and if only the styles don't arrive, it doesn't show the game without them", async () => {
+    await cdp('Network.setBlockedURLs', { urls: ['*hud.css*'] });
+    await cdp('Page.navigate', { url: url + '?unstyled' });
+    await until(() => location.search === '?unstyled' && !!window.__game, 'the page to load');
+    await page.ready();
+    await wait(500); // it takes 350 ms to go away
+    assert.equal(await page.isHidden('#loading'), false);
+    assert.equal(await page.isHidden('#loadRetry'), false);
+
+    await cdp('Network.setBlockedURLs', { urls: [] });
+    page.problems.length = 0;
+    await cdp('Page.navigate', { url });
+    await until(() => !location.search && !!window.__game, 'the page to load again');
+    await page.ready();
+    await until(() => document.querySelector('#loading').hidden, 'the loading screen to go');
+  });
+
   // Files are dated and cached the way GitHub Pages does it
   const deploy = (version) => Object.assign(site, { version, stamp: FIRST_DEPLOY + version * MINUTE });
   async function visit() {

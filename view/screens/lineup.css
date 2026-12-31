@@ -1,0 +1,44 @@
+/* The menu while the line-up stands behind it at the end of a match. Its cards say who won what */
+
+/* ---------- The list, only for screen readers ---------- */
+.awards {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Room for the line-up ---------- */
+.booked .corner,
+.booked #banner,
+.booked #seats,
+.booked #who,
+.booked #copy {
+  display: none;
+}
+.booked #lobby:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.booked #lobby .row {
+  order: 1;
+}
+.booked #menu p {
+  margin: 4px 0 12px;
+  min-height: 0;
+}
+
+/* ---------- Small screens, and less motion ---------- */
+@media (min-aspect-ratio: 1/1) {
+  .booked #menu {
+    left: auto;
+    top: 0;
+    width: min(400px, 46%);
+    display: grid;
+    align-content: center;
+  }
+  .booked #menu > div {
+    width: 100%;
+  }
+}

@@ -1,0 +1,62 @@
+/* Playing online: starting or joining a match, and the lobby */
+
+/* ---------- Both pages ---------- */
+/* What's going on. The room for a second line is always there, so nothing jumps when it gets one */
+#party p,
+#lobby p {
+  margin: 8px 0 14px;
+  min-height: 2.9em;
+}
+
+/* ---------- The page to start or join ---------- */
+#menu #join {
+  flex: none;
+}
+
+/* ---------- The lobby ---------- */
+#menu #lobbyMe {
+  flex: none;
+  padding: 0 16px;
+}
+
+/* ---------- Seats ---------- */
+#seats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+#seats button {
+  padding: 87px 0 0;
+  min-height: 112px;
+  text-align: center;
+  overflow: hidden;
+}
+#seats .y {
+  order: 1;
+}
+#seats b {
+  display: block;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#seats small {
+  position: absolute;
+  clip-path: inset(50%);
+}
+#seats .bot b {
+  color: #4d5480;
+}
+
+/* ---------- Small screens, and less motion ---------- */
+@media (max-height: 480px) {
+  #party p,
+  #lobby p {
+    margin: 6px 0 12px;
+    min-height: 0;
+  }
+}

@@ -1,197 +1,188 @@
 // Draws the logo and writes it into index.html, so the loading screen has it before anything else arrives,
-// and into docs/ for the readme. After changing it: node tools/logo.js The letters are folded from one strip
-// of card. At each corner the strip turns over, which cuts the corner off and leaves a darker triangle.
+// and into docs/ for the readme. It draws the tab icon too. After changing either: node tools/logo.js
+// The letters are folded from one strip of card. At each corner the strip turns over, which cuts the corner
+// off and leaves a darker triangle.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-// half the strip's width, then the middle line, the bottom line and the height
-const HALF = 13;
-const MID = 56;
+// ---------- The letters ----------
+const HALF = 13; // half the strip's width
+// How far down things are: the middle line, the bottom line, and the bottom of the letter
+const MIDDLE = 56;
 const LOW = 99;
-const H = 112;
-// Each letter: how wide, then its strips, back to front
+const HEIGHT = 112;
+const GAP = 9; // between letters
+
+// Each strip is the points it goes through, back to front. closed: it ends where it began
 const LETTERS = {
-  W: [
-    108,
-    [
-      [12, 0],
-      [31, 100],
-      [54, 26],
-      [77, 100],
-      [96, 0],
-    ],
-  ],
-  A: [
-    84,
-    [
-      [24, 76],
-      [60, 76],
-    ],
-    [
-      [12, H],
-      [42, 13],
-      [72, H],
-    ],
-  ],
-  L: [
-    64,
-    [
-      [13, 0],
-      [13, LOW],
-      [64, LOW],
-    ],
-  ],
-  K: [
-    76,
-    [
-      [68, 0],
-      [24, MID],
-      [70, H],
-    ],
-    [
-      [13, 0],
-      [13, H],
-    ],
-  ],
-  I: [
-    26,
-    [
-      [13, 0],
-      [13, H],
-    ],
-  ],
-  T: [
-    68,
-    [
-      [34, 5],
-      [34, H],
-    ],
-    [
-      [0, 13],
-      [68, 13],
-    ],
-  ],
-  F: [
-    62,
-    [
-      [13, MID],
-      [54, MID],
-    ],
-    [
-      [62, 13],
-      [13, 13],
-      [13, H],
-    ],
-  ],
-  O: [78, [[13, 13], [65, 13], [65, LOW], [13, LOW], 'round']],
+  W: { width: 108, strips: [{ points: '12,0 31,100 54,26 77,100 96,0' }] },
+  A: { width: 84, strips: [{ points: '24,76 60,76' }, { points: `12,${HEIGHT} 42,13 72,${HEIGHT}` }] },
+  L: { width: 64, strips: [{ points: `13,0 13,${LOW} 64,${LOW}` }] },
+  K: { width: 76, strips: [{ points: `68,0 24,${MIDDLE} 70,${HEIGHT}` }, { points: `13,0 13,${HEIGHT}` }] },
+  I: { width: 26, strips: [{ points: `13,0 13,${HEIGHT}` }] },
+  T: { width: 68, strips: [{ points: `34,5 34,${HEIGHT}` }, { points: '0,13 68,13' }] },
+  F: { width: 62, strips: [{ points: `13,${MIDDLE} 54,${MIDDLE}` }, { points: `62,13 13,13 13,${HEIGHT}` }] },
+  O: { width: 78, strips: [{ points: `13,13 65,13 65,${LOW} 13,${LOW}`, closed: true }] },
 };
-// upright, lying flat, folded over
-const TONES = {
-  ink: ['#1f2b66', '#16204f', '#0d1538'],
-  blue: ['#3558f0', '#2748e0', '#1a34ad'],
-  coral: ['#f77e57', '#f0653f', '#c84a28'],
-};
-const r = (n) => Math.round(n * 10) / 10;
-const path = (pts) => `M${pts.map((p) => p.map(r).join(' ')).join('L')}Z`;
-const poly = (pts, tone) => `<path d="${path(pts)}" fill="${tone}"/>`;
-const toward = (a, b) => {
-  const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  return [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
+const INK = '#16204f';
+const PAPER = '#fff4dc';
+const COLORS = {
+  ink: { upright: '#1f2b66', flat: INK, fold: '#0d1538' },
+  blue: { upright: '#3558f0', flat: '#2748e0', fold: '#1a34ad' },
+  coral: { upright: '#f77e57', flat: '#f0653f', fold: '#c84a28' },
 };
 
-function strip(points, [upright, flat, over], out, shape) {
-  const closed = points.at(-1) === 'round';
-  const p = closed ? points.slice(0, -1) : points;
-  const n = p.length;
-  const folds = [];
-  const flaps = [];
-  for (let i = closed ? 0 : 1; i < (closed ? n : n - 1); i++) {
-    const [x, y] = p[i];
-    const u = toward(p[i], p[(i + n - 1) % n]);
-    const v = toward(p[i], p[(i + 1) % n]);
-    const m = Math.hypot(u[0] + v[0], u[1] + v[1]);
-    const b = [(u[0] + v[0]) / m, (u[1] + v[1]) / m];
-    const half = Math.acos(u[0] * v[0] + u[1] * v[1]) / 2;
-    const e = HALF / Math.cos(half);
-    const k = Math.min(HALF / Math.sin(half), 40);
-    const fold = [
-      [x - b[1] * e, y + b[0] * e],
-      [x + b[1] * e, y - b[0] * e],
-    ];
-    folds[i] = fold;
-    flaps.push([...fold, [x + b[0] * k, y + b[1] * k]]);
-  }
-  for (let i = 0; i < (closed ? n : n - 1); i++) {
-    const a = p[i];
-    const c = p[(i + 1) % n];
-    const d = toward(a, c);
-    const q = [-d[1] * HALF, d[0] * HALF];
-    const end = (P, f) =>
-      !f
-        ? [
-            [P[0] + q[0], P[1] + q[1]],
-            [P[0] - q[0], P[1] - q[1]],
-          ]
-        : (f[0][0] - P[0]) * q[0] + (f[0][1] - P[1]) * q[1] > 0
-          ? f
-          : [f[1], f[0]];
-    const [a1, a2] = end(a, folds[i]);
-    const [c1, c2] = end(c, folds[(i + 1) % n]);
-    shape.push([a1, c1, c2, a2]);
-    out.push(poly([a1, c1, c2, a2], Math.abs(d[1]) < 0.3 ? flat : upright));
-  }
-  for (const f of flaps) {
-    out.push(poly(f, over));
-  }
-}
-// blank is the outline, before it's coloured in
-function letter(ch, tone, x, y, blank, turn = 0) {
-  const out = [];
-  const shape = [];
-  for (const s of LETTERS[ch].slice(1)) {
-    strip(s, TONES[tone], out, shape);
-  }
-  const d = shape.map(path).join('');
-  return `<g transform="translate(${r(x)} ${r(y)})${turn ? ` rotate(${turn} 26 ${H})` : ''}">${blank ? `<path d="${d}" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="${d}" fill="#fffaf0"/>` : out.join('')}</g>`;
-}
-const word = (text, tone, x, y, blank) =>
-  [...text]
-    .map((c) => {
-      const s = letter(c, tone, x, y, blank);
-      x += LETTERS[c][0] + 9;
-      return s;
-    })
-    .join('');
-const plaster = (x, y, turn) =>
-  `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M-38-11H38L42-5V7L38 12H-38L-42 6V-6Z" fill="#f2c29b"/><path d="M-13-11H13V12H-13Z" fill="#dba67c"/></g>`;
-const logo = (blank) =>
-  word('WALK', 'ink', 0, 6, blank) +
-  word('IT', 'coral', 395, 6, blank) +
-  word('OF', 'blue', 120, 138, blank) +
-  letter('F', 'blue', 298, 138, blank, 17) +
-  (blank ? '' : plaster(300, 222, -24)); // the last F has seen better days
+// ---------- Drawing with points, which are [x, y] ----------
+const round = (number) => Math.round(number * 10) / 10;
+const readPoints = (text) => text.split(' ').map((point) => point.split(',').map(Number));
+const pathThrough = (points) => `M${points.map((point) => point.map(round).join(' ')).join('L')}Z`;
+const fill = (points, color) => `<path d="${pathThrough(points)}" fill="${color}"/>`;
 
-const symbol = (id, blank) => `<symbol id="${id}" viewBox="-8 -4 512 264">${logo(blank)}</symbol>`;
-const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -12 140 140"><path d="M-34-12H106V128H-34Z" fill="#fff4dc"/>${letter('F', 'blue', 0, 0, false, 12)}${plaster(28, 88, -24)}</svg>`;
-const file = new URL('../index.html', import.meta.url);
-const page = readFileSync(file, 'utf8');
-const swap = (text, name, inside) => {
-  const re = new RegExp(`(<!-- ${name} -->)[^]*?(<!-- /${name} -->)`);
-  if (!re.test(text)) {
+// From a point, some distance in a direction
+const move = ([x, y], [wayX, wayY], distance) => [x + wayX * distance, y + wayY * distance];
+const turnLeft = ([wayX, wayY]) => [-wayY, wayX];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+function lengthOne([x, y]) {
+  const length = Math.hypot(x, y);
+  return [x / length, y / length];
+}
+const directionTo = (from, to) => lengthOne([to[0] - from[0], to[1] - from[1]]);
+
+// ---------- Folding ----------
+// Where the strip turns over at a corner. crease: both ends of the fold. flap: the triangle it leaves
+function foldAt(corner, before, after) {
+  const back = directionTo(corner, before);
+  const on = directionTo(corner, after);
+  const inward = lengthOne([back[0] + on[0], back[1] + on[1]]);
+  const halfAngle = Math.acos(dot(back, on)) / 2;
+  const reach = HALF / Math.cos(halfAngle);
+  const depth = Math.min(HALF / Math.sin(halfAngle), 40);
+  const crease = [move(corner, turnLeft(inward), reach), move(corner, turnLeft(inward), -reach)];
+  return { crease, flap: [...crease, move(corner, inward, depth)] };
+}
+
+// The two corners at one end of a piece, left one first: along its fold, or cut straight across
+function endOf(point, way, fold) {
+  const left = turnLeft(way);
+  if (!fold) {
+    return [move(point, left, HALF), move(point, left, -HALF)];
+  }
+  const [first, second] = fold.crease;
+  const isLeft = dot([first[0] - point[0], first[1] - point[1]], left) > 0;
+  return isLeft ? [first, second] : [second, first];
+}
+
+// The pieces of card in one strip, and the flaps where it folds
+function foldStrip({ points: text, closed }) {
+  const points = readPoints(text);
+  const count = points.length;
+  const isCorner = (i) => closed || (i > 0 && i < count - 1);
+  const folds = points.map(
+    (point, i) => isCorner(i) && foldAt(point, points[(i + count - 1) % count], points[(i + 1) % count]),
+  );
+  const pieces = [];
+  for (let i = 0; i < (closed ? count : count - 1); i++) {
+    const next = (i + 1) % count;
+    const way = directionTo(points[i], points[next]);
+    const [startLeft, startRight] = endOf(points[i], way, folds[i]);
+    const [endLeft, endRight] = endOf(points[next], way, folds[next]);
+    pieces.push({
+      corners: [startLeft, endLeft, endRight, startRight],
+      isFlat: Math.abs(way[1]) < 0.3,
+    });
+  }
+  return { pieces, flaps: folds.filter(Boolean).map((fold) => fold.flap) };
+}
+
+function drawInColor(strips, { upright, flat, fold }) {
+  const drawStrip = ({ pieces, flaps }) => [
+    ...pieces.map(({ corners, isFlat }) => fill(corners, isFlat ? flat : upright)),
+    ...flaps.map((flap) => fill(flap, fold)),
+  ];
+  return strips.flatMap(drawStrip).join('');
+}
+// Before it's coloured in: white, with an outline
+function drawBlank(strips) {
+  const pieces = strips.flatMap((strip) => strip.pieces);
+  const path = pieces.map(({ corners }) => pathThrough(corners)).join('');
+  return (
+    `<path d="${path}" fill="none" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>` +
+    `<path d="${path}" fill="#fffaf0"/>`
+  );
+}
+
+// ---------- The logo ----------
+// tilt: in degrees, round its bottom left corner
+function drawLetter(name, { color, x, y, isBlank = false, tilt = 0 }) {
+  const strips = LETTERS[name].strips.map(foldStrip);
+  const inside = isBlank ? drawBlank(strips) : drawInColor(strips, COLORS[color]);
+  const tilted = tilt ? ` rotate(${tilt} 26 ${HEIGHT})` : '';
+  return `<g transform="translate(${round(x)} ${round(y)})${tilted}">${inside}</g>`;
+}
+function drawWord(word, { x, ...rest }) {
+  let across = x;
+  let drawn = '';
+  for (const name of word) {
+    drawn += drawLetter(name, { x: across, ...rest });
+    across += LETTERS[name].width + GAP;
+  }
+  return drawn;
+}
+const drawPlaster = (x, y, tilt) =>
+  `<g transform="translate(${x} ${y}) rotate(${tilt})">` +
+  '<path d="M-38-11H38L42-5V7L38 12H-38L-42 6V-6Z" fill="#f2c29b"/>' +
+  '<path d="M-13-11H13V12H-13Z" fill="#dba67c"/></g>';
+
+function drawLogo(isBlank) {
+  const words =
+    drawWord('WALK', { color: 'ink', x: 0, y: 6, isBlank }) +
+    drawWord('IT', { color: 'coral', x: 395, y: 6, isBlank }) +
+    drawWord('OF', { color: 'blue', x: 120, y: 138, isBlank });
+  // The last F has seen better days
+  const lastLetter = drawLetter('F', { color: 'blue', x: 298, y: 138, isBlank, tilt: 17 });
+  return words + lastLetter + (isBlank ? '' : drawPlaster(300, 222, -24));
+}
+
+// ---------- Where it goes ----------
+const svg = (viewBox, inside) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${inside}</svg>`;
+const symbol = (id, inside) => `<symbol id="${id}" viewBox="-8 -4 512 264">${inside}</symbol>`;
+
+function drawIcon() {
+  const paper = `<path d="M-34-12H106V128H-34Z" fill="${PAPER}"/>`;
+  const letter = drawLetter('F', { color: 'blue', x: 0, y: 0, tilt: 12 });
+  return svg('-34 -12 140 140', paper + letter + drawPlaster(28, 88, -24));
+}
+
+// Replaces what's between <!-- name --> and <!-- /name -->
+function putBetween(page, name, inside) {
+  const place = new RegExp(`(<!-- ${name} -->)[^]*?(<!-- /${name} -->)`);
+  if (!place.test(page)) {
     throw new Error(`index.html has no place for the ${name}`);
   }
-  return text.replace(re, (_, a, b) => a + inside + b);
-};
-// on its own piece of paper, so it reads on GitHub's dark theme too
-mkdirSync(new URL('../docs/', import.meta.url), { recursive: true });
-writeFileSync(
-  new URL('../docs/logo.svg', import.meta.url),
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -44 616 344"><path d="M-60-38L120-44L330-39L556-44L551 120L556 296L300 300L90 295L-56 300L-60 130Z" fill="#fff4dc"/>${logo(false)}</svg>\n`,
-);
-writeFileSync(
-  file,
-  swap(
-    swap(page, 'icon', `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(icon)}">`),
-    'logo',
-    `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${symbol('logoBlank', true)}${symbol('logoCard', false)}</svg>`,
-  ),
-);
+  return page.replace(place, (_, start, end) => start + inside + end);
+}
+
+function writeIntoPage() {
+  const file = new URL('../index.html', import.meta.url);
+  const icon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(drawIcon())}">`;
+  const symbols = symbol('logoBlank', drawLogo(true)) + symbol('logoCard', drawLogo(false));
+  const logo = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${symbols}</svg>`;
+  let page = readFileSync(file, 'utf8');
+  page = putBetween(page, 'icon', icon);
+  page = putBetween(page, 'logo', logo);
+  writeFileSync(file, page);
+}
+
+// On its own piece of paper, so it reads on GitHub's dark theme too
+function writeForReadme() {
+  const edge = 'M-60-38L120-44L330-39L556-44L551 120L556 296L300 300L90 295L-56 300L-60 130Z';
+  const paper = `<path d="${edge}" fill="${PAPER}"/>`;
+  mkdirSync(new URL('../docs/', import.meta.url), { recursive: true });
+  writeFileSync(
+    new URL('../docs/logo.svg', import.meta.url),
+    svg('-60 -44 616 344', paper + drawLogo(false)) + '\n',
+  );
+}
+
+writeIntoPage();
+writeForReadme();
