@@ -89,7 +89,7 @@ const TOUCHES = [
   [/^view\/court\/particles\.js$/, ['page:effects', 'stress']],
   [/^view\/(feel\/events|feel\/sound|court\/crowd)\.js$/, ['page:effects', 'page:match', 'stress']],
   [
-    /^view\/(court\/(arena|pitch|places|stands)|feel\/camera)\.js$/,
+    /^view\/(court\/(arena|pitch|places|stands)|feel\/(camera|closeup|draw|impact))\.js$/,
     ['page:menus', 'page:effects', 'page:ending', 'page:touch', 'page:twists', 'stress'],
   ],
   [
@@ -98,7 +98,7 @@ const TOUCHES = [
   ],
   [/^view\/(players\/looks|screens\/lineup)\.js$/, ['page:menus', 'page:ending', 'page:online', 'stress']],
   [/^view\/screens\/lessons\.js$/, ['lessons', 'page:menus']],
-  [/^view\/(controls\/input|controls\/flick)\.js$/, ['flick', 'page:menus', 'page:touch', 'page:characters']],
+  [/^view\/controls\/\w+\.js$/, ['flick', 'page:menus', 'page:touch', 'page:characters']],
   [
     /^view\/screens\/hud\.js$/,
     ['page:characters', 'page:touch', 'page:twists', 'page:effects', 'page:online'],

@@ -1,63 +1,84 @@
 // Every sound is made on the spot from tones and noise, so there are no audio files.
 import { app } from '../base/setup.js';
 
-let ac;
-let noise;
+let audio; // the browser's sound system
+let noise; // a second of it, played over and over
+const SILENT = 0.001; // fades can't reach 0
+
+// Browsers stay silent until you've touched the page, so this is called when you do
 export function wake() {
   try {
-    ac ??= new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state !== 'running') {
-      ac.resume();
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') {
+      audio.resume();
     }
-    if (!noise) {
-      noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-      const d = noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) {
-        d[i] = Math.random() * 2 - 1;
-      }
-    }
+    noise ??= makeNoise();
   } catch {}
 }
-export function tone(f0, f1, dur, vol, type = 'sine', at = 0) {
-  if (!ac || app.muted) {
+
+function makeNoise() {
+  const buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) {
+    samples[i] = Math.random() * 2 - 1;
+  }
+  return buffer;
+}
+
+const isSilent = () => !audio || app.muted;
+
+// A note sliding from one pitch to another
+//   from, to   in hertz
+//   length     in seconds
+//   type       'sine' is soft, then 'triangle', 'square' and 'sawtooth'
+//   delay      seconds before it starts
+export function tone(from, to, length, volume, type = 'sine', delay = 0) {
+  if (isSilent()) {
     return;
   }
-  const t = ac.currentTime + at;
-  const o = ac.createOscillator();
-  const g = ac.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(ac.destination);
-  o.start(t);
-  o.stop(t + dur);
+  const start = audio.currentTime + delay;
+  const end = start + length;
+  const note = audio.createOscillator();
+  const gain = audio.createGain();
+  note.type = type;
+  note.frequency.setValueAtTime(from, start);
+  note.frequency.exponentialRampToValueAtTime(to, end);
+  gain.gain.setValueAtTime(volume, start);
+  gain.gain.exponentialRampToValueAtTime(SILENT, end);
+  note.connect(gain).connect(audio.destination);
+  note.start(start);
+  note.stop(end);
 }
-export function hiss(freq, dur, vol, attack = 0.005) {
-  if (!ac || app.muted) {
+
+// A rush of air: a low pitch for a thud, a high one for a swish
+//   attack   seconds until it's at its loudest
+export function hiss(pitch, length, volume, attack = 0.005) {
+  if (isSilent()) {
     return;
   }
-  const t = ac.currentTime;
-  const s = ac.createBufferSource();
-  const f = ac.createBiquadFilter();
-  const g = ac.createGain();
-  s.buffer = noise;
-  s.loop = true;
-  f.type = 'bandpass';
-  f.frequency.value = freq;
-  f.Q.value = 0.7;
-  g.gain.setValueAtTime(0.001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + attack);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f).connect(g).connect(ac.destination);
-  s.start(t);
-  s.stop(t + dur);
+  const start = audio.currentTime;
+  const end = start + length;
+  const source = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const gain = audio.createGain();
+  source.buffer = noise;
+  source.loop = true;
+  filter.type = 'bandpass';
+  filter.frequency.value = pitch;
+  filter.Q.value = 0.7;
+  gain.gain.setValueAtTime(SILENT, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + attack);
+  gain.gain.exponentialRampToValueAtTime(SILENT, end);
+  source.connect(filter).connect(gain).connect(audio.destination);
+  source.start(start);
+  source.stop(end);
 }
-export const buzz = (ms) => {
+
+// pattern: milliseconds, or a list of on, off, on. iPhones don't do it
+export function buzz(pattern) {
   try {
     if (!app.muted) {
-      navigator.vibrate?.(ms);
+      navigator.vibrate?.(pattern);
     }
   } catch {}
-};
+}

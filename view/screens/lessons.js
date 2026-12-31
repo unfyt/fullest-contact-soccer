@@ -3,7 +3,7 @@ import { createLesson } from '../../sim/lessons.js';
 import { $, app, sim, store } from '../base/setup.js';
 import { tone } from '../feel/sound.js';
 import { fitRange } from '../controls/flick.js';
-import { lastFlick } from '../controls/input.js';
+import { lastFlick } from '../controls/buttons.js';
 
 export const isLearned = () => store.get('fcs-learned') === true;
 let finish = () => {};
