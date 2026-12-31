@@ -41,7 +41,7 @@ for (let i = 0; i < 60 * 60 * MINUTES; i++) {
 assert(goals[0] + goals[1] > MINUTES, 'bots should score more than once a minute');
 assert(longestIdle < 60 * 10, 'the ball should not get stuck');
 // Some moves only come up once or twice in that time, so play on until each has been seen
-const EVERY = ['crate', 'pickup', 'lift', 'lariat', 'heft', 'parry', 'reverse', 'swap', 'levitate', 'fling', 'escape', 'quake', 'blink', 'barge', 'rodeo', 'hat', 'sub', 'blow', 'punt', 'fanout', 'sorry'], missing = () => EVERY.filter(k => !counts[k]);
+const EVERY = ['crate', 'pickup', 'lift', 'lariat', 'heft', 'parry', 'reverse', 'swap', 'levitate', 'fling', 'escape', 'quake', 'blink', 'barge', 'rodeo', 'hat', 'sub', 'smack', 'punt', 'fanout', 'sorry'], missing = () => EVERY.filter(k => !counts[k]);
 for (let i = 0; i < 60 * 60 * 120 && missing().length; i++) { if (live.phase === 'over') live.newMatch(); live.step(); for (const e of live.events.splice(0)) counts[e.type] = (counts[e.type] || 0) + 1; }
 assert.deepEqual(missing(), [], 'bots never did these');
 assert(mostLoot <= MAX_LOOT, `${mostLoot} crates and characters in play at once`);

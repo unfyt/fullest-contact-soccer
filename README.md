@@ -73,7 +73,7 @@ Question mark bubbles turn you into someone else until you run out or get floore
 |---|---|---|---|
 | **Luchador** | Parry: slam whoever hits you | Lariat: scoop up a person or the ball, then throw | An elbow drop that shakes everyone nearby |
 | **Cowboy** | Hold to aim | Hip shot | A lasso, dragging them behind you |
-| **Coach** | Call a fan out of the crowd to play for you | A whistle that staggers everyone in front of you | Sending them into the stands |
+| **Coach** | Call a fan out of the crowd to play for you | A clipboard to the head, without slowing down | Sending them into the stands |
 | **Magician** (rare) | Lift the ball from a distance, then flick it any way you like | Swap places, and take the ball | Coming out behind them with the ball |
 
 First to three goals takes the round, and first to three rounds takes the night. Awards at the end unlock hats, mostly for doing badly.

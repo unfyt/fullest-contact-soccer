@@ -10,7 +10,7 @@ export const ITEMS = {
   gun: { ammo: 3, ranged: true, far: true, moves: { still: 'Hold to aim', jog: 'Hip shot', sprint: 'Lasso', ball: 'Rodeo' } },
   luchador: { ammo: 3, pace: 0.9, moves: { still: 'Parry', jog: 'Lariat', sprint: 'Elbow drop', ball: 'Overhead' } },
   magician: { ammo: 3, rare: true, far: true, moves: { still: 'Levitate', jog: 'Swap', sprint: 'Blink', ball: 'Under the hat' } },
-  coach: { ammo: 2, moves: { still: "You're in!", jog: 'Whistle', sprint: 'Take a lap!', ball: 'Punt' } },
+  coach: { ammo: 2, moves: { still: "You're in!", jog: 'Smack', sprint: 'Take a lap!', ball: 'Punt' } },
 };
 export const ITEM_IDS = Object.keys(ITEMS);
 const COMMON = ITEM_IDS.filter(id => !ITEMS[id].rare), RARE = ITEM_IDS.filter(id => ITEMS[id].rare);

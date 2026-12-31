@@ -1,4 +1,4 @@
-// The coach: a fan off the stands to play for you, a whistle, a tackle that puts them in the stands, and a very high kick.
+// The coach: a fan off the stands to play for you, a smack with a clipboard, a tackle that puts them in the stands, and a very high kick.
 // A fan is not a fifth player. Like the dog, he's a few numbers in sim.fans that run about and can be hit, so everything else can go on counting to four.
 // team and k (0 or 1) say who he is, by whose idea it was, now what he's doing (see NOW), t how long he's been doing it, sx which side he came from.
 // kick and bump are waits, before he can touch the ball again and before he can walk into someone again.
@@ -6,7 +6,7 @@ import { BARGE, DIVE, G, PITCH, STAND_Y, STEP, clamp, mix, wrap } from './rules.
 
 export const NOW = { climb: 0, play: 1, flat: 2, home: 3 };          // over the boards, playing, knocked over, going home
 export const FAN = { max: 2, climb: 0.9, lasts: 10, tired: 2, speed: 6, puffed: 1.6, home: 4.5, flat: 1.7, wide: 1.1, hit: 1.5, kick: 15, wild: 0.9, sorry: 0.4 };      // max: on each team. wild: how far off his kicks can be, in radians. sorry: how long he staggers you for
-export const WHISTLE = { dur: 0.58, ready: 0.32, reach: 4.5, cone: 0.95, cost: 0.4, dmg: 5 }, SUB = 0.7;      // SUB: how long he holds the sign up
+export const SMACK = { ready: 0.18, swing: 0.24, lunge: 12, reach: 1.9, cone: 1.2, dmg: 12, cost: 0.3 }, SUB = 0.7;      // SUB: how long he holds the sign up
 export const PUNT = { ready: 0.35, air: 1.55, far: 15, wide: 1.4, dmg: 35 };
 export const OFF = { fly: 0.6, sit: 0.6, back: 0.5, ko: 0.6, out: 1.2 };      // being sent off: seconds over, sitting there and climbing back, longer if it was a knockout. out: how far behind the boards
 
@@ -15,11 +15,23 @@ export function createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act
   const full = p => mine(p.team).length >= FAN.max;
 
   // ---------- His moves ----------
-  function sub(p) { if (full(p)) { blow(p); return; } p.cdFire = 1; act(p, 'sub', SUB); emit('signal', at(p), { by: p.id }); }
-  function blow(p) {
-    if (p.spent || p.wind < WHISTLE.cost) { p.cdFire = 0.2; emit('nope', at(p), { by: p.id, n: WHISTLE.cost }); return; }
-    const q = at(p), near = players.filter(v => v.team !== p.team && v.state !== 'down' && flat(at(v), q) < WHISTLE.reach && Math.abs(wrap(angTo(p, v) - p.face)) < 1.2);      // between them, so it catches both
-    if (near.length) { const a = near.map(v => angTo(p, v)); p.face = Math.atan2(a.reduce((s, t) => s + Math.sin(t), 0), a.reduce((s, t) => s + Math.cos(t), 0)); } tire(p, WHISTLE.cost); p.cdFire = 1.2; act(p, 'blow', WHISTLE.dur); emit('inhale', at(p), { by: p.id });
+  function sub(p) { if (full(p)) { smack(p); return; } p.cdFire = 1; act(p, 'sub', SUB); emit('signal', at(p), { by: p.id }); }
+  function smack(p) {                                  // the clipboard, wound up behind him while he keeps running, then round in front
+    const v = pick(p, p.face, 0.9, 4.5), f = !v && fanNear(p), q = at(p), u = p.body.linvel(); if (v) p.face = angTo(p, v, 1 / SMACK.lunge); else if (f) p.face = Math.atan2(f.x - q.x, f.z - q.z);
+    p.cdFire = 0.9; act(p, 'smack', SMACK.ready + SMACK.swing); p.act.n = Math.min(SMACK.lunge, Math.max(tune.speed * 0.85, Math.hypot(u.x, u.z))); emit('backswing', q, { by: p.id });      // n: how fast he was going
+  }
+  function smacking(p) {
+    const A = p.act, q = at(p), fx = Math.sin(p.face), fz = Math.cos(p.face), swing = A.t <= SMACK.swing, sp = swing ? SMACK.lunge : A.n; go(p, fx * sp, fz * sp);
+    if (swing && !A.header) { A.header = true; emit('swipe', q, { by: p.id }); }
+    if (swing) for (const v of players) {
+      if (v.team === p.team || A.hits.has(v) || v.state === 'down' || v.state === 'held' || flat(at(v), q) > SMACK.reach || Math.abs(wrap(angTo(p, v) - p.face)) > SMACK.cone) continue; const had = sim.owner === v; A.hits.add(v);
+      if (stun(v, fz * 0.8 + fx * 0.3, -fx * 0.8 + fz * 0.3, p, SMACK.dmg, { t: 0.65, push: 9, stop: 0.06 })) {      // knocked aside, so they aren't in his way
+        A.landed = true; p.miss = 0; emit('smack', at(v), { by: p.id, victim: v.id });
+        if (had) { ball.setTranslation({ x: clamp(q.x + fx * 1.3, sim.ballR - w / 2, w / 2 - sim.ballR), y: sim.ballR, z: clamp(q.z + fz * 1.3, sim.ballR - l / 2, l / 2 - sim.ballR) }, true); ball.setLinvel({ x: fx * 9, y: 1, z: fz * 9 }, true); p.noGrab = 0; }      // out in front, to run on to
+      }
+      if (p.act !== A) return;
+    }
+    if (A.t > 0) return; const { landed } = A; p.state = 'up'; p.act = null; if (landed) go(p, fx * tune.speed, fz * tune.speed); else miss(p, 0.5, SMACK.cost);
   }
   function punt(p) { p.cdFire = 1; p.sprint = 0; act(p, 'punt', PUNT.ready); emit('crouch', at(p), { by: p.id }); }
   function come(p) {                                   // the nearest side, a bit ahead of him
@@ -33,14 +45,11 @@ export function createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act
     sim.owner = null; sim.hot = null; sim.lastTouch = p; p.noGrab = 0.8; p.kickAnim = 0.3; sim.lob = { x, z, vx: (x - bx) / PUNT.air, vz: (z - bz) / PUNT.air, t: 0, by: p.id }; emit('punt', q, { by: p.id, dx: fx, dz: fz });
   }
   function coaching(p) {
-    const A = p.act, q = at(p); if (A.kind === 'punt') steer(p, tune.speed * 0.4); else { const v = p.body.linvel(); go(p, v.x * 0.75, v.z * 0.75); }
+    if (p.act.kind === 'smack') { smacking(p); return; }
+    const A = p.act; if (A.kind === 'punt') steer(p, tune.speed * 0.4); else { const v = p.body.linvel(); go(p, v.x * 0.75, v.z * 0.75); }
     if (A.kind === 'punt' && sim.owner !== p) { p.state = 'up'; p.act = null; p.slow = 0.3; return; }
-    if (A.kind === 'blow' && !A.header && A.t <= WHISTLE.dur - WHISTLE.ready) {
-      A.header = true; emit('blow', q, { by: p.id, dx: Math.sin(p.face), dz: Math.cos(p.face) });
-      for (const v of players) { const u = at(v), d = flat(u, q) || 1; if (v.team !== p.team && v.state !== 'held' && d < WHISTLE.reach && Math.abs(wrap(angTo(p, v) - p.face)) < WHISTLE.cone && stun(v, (u.x - q.x) / d, (u.z - q.z) / d, p, WHISTLE.dmg, { t: 0.6, push: 8 })) A.landed = true; }
-    }
-    if (A.t > 0) return; const { kind, landed } = A; p.state = 'up'; p.act = null;
-    if (kind === 'sub') come(p); else if (kind === 'punt') boot(p); else if (!landed) miss(p, 0.4, 0);      // the breath is already gone
+    if (A.t > 0) return; const { kind } = A; p.state = 'up'; p.act = null;
+    if (kind === 'sub') come(p); else boot(p);
   }
   // Take a lap: over the boards, a moment to think about it, and back over. It's how his dive ends
   function sendOff(p, v) {
@@ -67,7 +76,7 @@ export function createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act
 
   // ---------- The fan ----------
   function flatten(f, dx, dz, by) { f.now = NOW.flat; f.t = 0; f.vx = dx * 10; f.vz = dz * 10; emit('fanout', { x: f.x, y: 1, z: f.z }, { by: by ? by.id : -1, dx, dz }); }
-  const swinging = { dive: DIVE.dur, barge: BARGE.dur, punch: 9, lariat: 9 };      // from when in each move you'd hit him
+  const swinging = { dive: DIVE.dur, barge: BARGE.dur, punch: 9, lariat: 9, smack: SMACK.swing };      // from when in each move you'd hit him
   function struck(f) {                                 // by anything that would floor a player, whoever's it is
     const b = ball.translation();
     for (const p of players) {
@@ -105,5 +114,5 @@ export function createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act
   }
   // One of theirs in front of you, for turning a punch toward
   const fanNear = (p, r = 2.4) => sim.fans.find(f => f.now === NOW.play && f.team !== p.team && flat(f, at(p)) < r && Math.abs(wrap(Math.atan2(f.x - at(p).x, f.z - at(p).z) - p.face)) < 1.2);
-  return { updateFans, coaching, lap, sendOff, fanNear, full, COACH: { still: sub, jog: blow, ball: punt } };
+  return { updateFans, coaching, lap, sendOff, fanNear, full, COACH: { still: sub, jog: smack, ball: punt } };
 }

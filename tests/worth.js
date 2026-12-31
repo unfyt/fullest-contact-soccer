@@ -20,4 +20,4 @@ for (const team of [0, 1]) {
 }
 const n = goals[0] + goals[1], share = goals[0] / n, per = k => +((count[k] || 0) / minutes).toFixed(2);
 console.log(`${id.padEnd(9)} their team scores ${(share * 100).toFixed(0)}% (give or take ${(100 * Math.sqrt(share * (1 - share) / n)).toFixed(0)}), ${(n / minutes).toFixed(1)} goals a minute, worn ${(100 * worn / ticks).toFixed(0)}% of the time`);
-if (['coach', 'fan'].includes(id)) console.log('  a minute:', Object.fromEntries(['fan kick', 'sub', 'blow', 'punt', 'hit lap', 'hit bonk', 'sorry', 'fanout'].map(k => [k, per(k)])), `one fan on ${(100 * on[1] / ticks).toFixed(0)}% of the time, two ${(100 * on[2] / ticks).toFixed(0)}%`);
+if (['coach', 'fan'].includes(id)) console.log('  a minute:', Object.fromEntries(['fan kick', 'sub', 'smack', 'punt', 'hit lap', 'hit bonk', 'sorry', 'fanout'].map(k => [k, per(k)])), `one fan on ${(100 * on[1] / ticks).toFixed(0)}% of the time, two ${(100 * on[2] / ticks).toFixed(0)}%`);

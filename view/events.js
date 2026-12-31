@@ -8,7 +8,6 @@ import { burst, counting, pickupWords, say, special, tally, trail, wave, words }
 import { boom, punch } from './camera.js';
 import { banner, rewarded, showScore, toast } from './hud.js';
 import { KIT } from './items.js';
-import { blow } from './fans.js';
 import { refuse } from './markers.js';
 import { buzz, hiss, tone } from './sound.js';
 
@@ -98,10 +97,11 @@ const ON = {
   dizzy(e, me, near) { say(special.dizzy, e.x, e.z); burst(e.x, 2, e.z, 10, [0xffe36b, 0xffffff], 3, 0.16, 0.6); if (near) [600, 500, 600, 400].forEach((f, k) => tone(f, f * 0.8, 0.12, me ? 0.2 : 0.07, 'triangle', k * 0.12)); if (me) { shake(0.25); buzz([30, 40, 30]); } },
   rodeo(e, me, near) { burst(e.x, 0.3, e.z, 8, [0xd9a860, 0xfff4dc], 3, 0.16, 0.4); if (near) [0, 0.57, 1.14].forEach(t => hiss(900, 0.3, me ? 0.25 : 0.08, t)); if (me) buzz(25); },      // once round, whoosh
   // The coach
-  signal(e, me, near) { if (near) [523, 659].forEach((f, k) => tone(f, f, 0.1, me ? 0.18 : 0.06, 'square', k * 0.12)); if (me) buzz(15); },
+  signal(e, me, near) { if (near) for (const f of [2350, 2480]) for (const t of [0, 0.16]) tone(f, f * 0.98, t ? 0.3 : 0.1, me ? 0.08 : 0.04, 'square', t); if (me) buzz(15); },      // his whistle
   sub(e, me, near) { fx.hype = Math.max(fx.hype, 0.6); if (near) hiss(700, 0.6, me ? 0.3 : 0.12); burst(e.x, 1.4, e.z, 14, [TEAM[chars[e.by].p.team], 0xfff4dc], 4, 0.2, 0.6); if (me) buzz(20); },
-  inhale(e, me, near) { if (near) hiss(1800, 0.25, me ? 0.12 : 0.04); },
-  blow(e, me, near) { blow(e); say(special.tweet, e.x + e.dx * 1.5, e.z + e.dz * 1.5); if (near) for (const f of [2350, 2480]) tone(f, f * 0.97, 0.4, me ? 0.1 : 0.05, 'square'); if (me) { shake(0.35); buzz(30); } },
+  backswing(e, me, near) { if (near) tone(260, 420, 0.14, me ? 0.12 : 0.04, 'triangle'); },
+  swipe(e, me, near) { if (near) hiss(900, 0.2, me ? 0.35 : 0.12); },
+  smack(e, me, near) { say(special.smack, e.x, e.z); burst(e.x, 1.5, e.z, 14, [0xfffaf0, 0xfffaf0, 0x8a5a34], 5, 0.22, 0.7); if (near) { hiss(2600, 0.08, me ? 0.7 : 0.25); thump(me ? 0.7 : 0.25); } if (me) { shake(0.5); buzz(40); } },      // paper everywhere
   punt(e, me, near) { say(special.punt, e.x, e.z); burst(e.x, 0.2, e.z, 14, [0xfff4dc], 5, 0.18, 0.4); if (near) { thump(me ? 0.7 : 0.3); tone(250, 900, 0.5, me ? 0.2 : 0.08, 'triangle'); } if (me) { shake(0.35); buzz(30); } },
   thud(e, me, near) { burst(e.x, 0.1, e.z, 16, [0xfff4dc], 6, 0.2, 0.5); wave(e.x, e.z, 3); if (near) thump(0.4); },
   fanout(e, me, near) { burst(e.x, 1, e.z, 20, [0xf0453a, 0x5a3320, 0xfffaf0], 7, 0.2, 0.6); wave(e.x, e.z, 3); say(words[wordNo++ % words.length], e.x, e.z); if (near) thump(me ? 0.9 : 0.35); if (me) { shake(0.5); buzz(40); } },

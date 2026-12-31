@@ -557,7 +557,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (A.kind === 'carry') { carry(p); return; }
     if (A.kind === 'barge') { charging(p); return; }
     if (A.kind in READY) { holding(p); return; }
-    if (['sub', 'blow', 'punt'].includes(A.kind)) { coaching(p); return; }
+    if (['sub', 'smack', 'punt'].includes(A.kind)) { coaching(p); return; }
     if (A.kind === 'cast') { go(p, vel.x * 0.7, vel.z * 0.7); if (A.n && p.buf?.b === 'dodge') p.buf.t = 0.16; if (A.t <= 0) { p.state = 'up'; p.act = null; if (A.n) levitate(p); else swap(p, [...A.hits][0]); } return; }      // an early flick waits for the ball
     if (A.kind === 'levitate') { hover(p); return; }
     if (A.kind === 'drag') { drag(p); return; }

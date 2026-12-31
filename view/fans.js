@@ -1,6 +1,6 @@
-// The coach's things: the fans who play for him, the sign he holds up, the whistle's blast and the ring where a punt will land. sim/coach.js decides what they do.
+// The coach's things: the fans who play for him, the sign he holds up, the clipboard's swish and the ring where a punt will land. sim/coach.js decides what they do.
 import { PITCH } from '../sim/rules.js';
-import { FAN, NOW, PUNT } from '../sim/coach.js';
+import { FAN, NOW, PUNT, SMACK } from '../sim/coach.js';
 import { T, TEAM, app, sim } from './setup.js';
 import { canvasTex, fuse, jointed, mesh, scene } from './scene.js';
 import { burst } from './particles.js';
@@ -27,8 +27,7 @@ const fans = [0, 1].flatMap(team => [0, 1].map(k => build(team, k)));
 const flat = (geo, color, opacity, y) => { const m = mesh(geo, new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: T.DoubleSide }), 0, y, 0, scene, false); m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.visible = false; return m; };
 const clocks = fans.map((f, i) => flat(new T.RingGeometry(0.62, 0.8, 24), TEAM[i >> 1], 0.85, 0.035));      // how long he's got left
 const spot = flat(new T.CircleGeometry(PUNT.wide * 0.8, 12), NAVY, 0.4, 0.03), ring = flat(new T.RingGeometry(PUNT.wide - 0.22, PUNT.wide, 12), 0xff2e4d, 0.9, 0.036);
-const waves = [0, 1, 2].map(() => flat(new T.RingGeometry(0.86, 1, 10, 1, Math.PI / 2 - 0.75, 1.5), 0xfffaf0, 0.9, 0.7)); let blast = null;
-export const blow = e => { blast = { x: e.x, z: e.z, dx: e.dx, dz: e.dz, t: 0 }; };
+const swish = flat(new T.RingGeometry(1.05, 1.75, 14, 1, 0, 2.2), 0xfffaf0, 0.7, 1.1);
 const signs = chars.map(() => { const g = new T.Group(); scene.add(g); g.visible = false; g.rotation.x = -0.5; return g; }), paint = new T.MeshBasicMaterial({ map: canvasTex(320, 170, c => { c.fillStyle = '#1f8a4c'; c.fillRect(0, 0, 320, 170); c.fillStyle = '#fffaf0'; c.font = "118px 'Bowlby One',Impact,sans-serif"; c.textAlign = 'center'; c.fillText('IN', 160, 128); }) });
 for (const g of signs) { mesh(box(1.7, 0.95, 0.1), NAVY, 0, 0, -0.06, g, false); mesh(new T.PlaneGeometry(1.6, 0.85), paint, 0, 0, 0.01, g, false); }
 
@@ -46,6 +45,6 @@ export function updateFans(dt) {
     if (f.now === NOW.play) { clock.visible = true; clock.position.x = p.x; clock.position.z = p.z; clock.geometry.setDrawRange(0, Math.max(0, Math.ceil(24 * (1 - f.t / FAN.lasts))) * 6); }
   });
   const L = sim.lob; spot.visible = ring.visible = !!L; if (L) { const k = Math.min(1, L.t / PUNT.air); for (const m of [spot, ring]) { m.position.x = L.x; m.position.z = L.z; } spot.scale.setScalar(0.35 + k * 0.65); ring.scale.setScalar(1.6 - k * 0.6); }
-  waves.forEach((m, i) => { const k = blast ? blast.t * 2.6 - i * 0.22 : 0; m.visible = k > 0 && k < 1; if (!m.visible) return; m.position.set(blast.x + blast.dx * 0.4, 1, blast.z + blast.dz * 0.4); m.rotation.y = Math.atan2(blast.dx, blast.dz) + Math.PI; m.scale.setScalar(0.8 + k * 3.7); m.material.opacity = 1 - k * 0.8; }); if (blast && (blast.t += dt) > 0.7) blast = null;
+  const hit = chars.find(c => c.p.act?.kind === 'smack' && c.p.act.header); swish.visible = !!hit; if (hit) { const k = 1 - hit.p.act.t / SMACK.swing, q = hit.root.position; swish.position.x = q.x; swish.position.z = q.z; swish.rotation.y = hit.p.face + Math.PI - 2.37 + k * 2.4; swish.material.opacity = 0.75 * (1 - k * 0.7); }
   signs.forEach((g, i) => { const c = chars[i]; g.visible = c.p.act?.kind === 'sub' && c.p.state === 'act'; if (g.visible) g.position.set(c.root.position.x, 3, c.root.position.z); });
 }
