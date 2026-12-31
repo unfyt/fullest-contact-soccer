@@ -23,6 +23,7 @@ const TOUCHES = [
   [/^(sim|sim\/(rules|snapshot))\.js$/, [...RULES, 'page:match']],
   [/^net\.js$/, ['net', 'page:online']],
   [/^view\/(items|fans)\.js$/, ['page:characters', 'page:effects', 'stress']],
+  [/^view\/poses\.js$/, ['moves', 'page:characters', 'page:effects', 'page:ending', 'stress']],
   [/^view\/characters\.js$/, ['page:characters', 'page:effects', 'page:ending', 'stress']],
   [/^view\/markers\.js$/, ['page:characters', 'page:effects', 'page:touch', 'stress']],
   [/^view\/particles\.js$/, ['page:effects', 'stress']],

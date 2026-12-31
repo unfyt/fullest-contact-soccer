@@ -1,13 +1,11 @@
 // The ball and the four players: models, animation, ragdolls and flying hats.
 import { BALL_R } from '../sim.js';
 import { ITEMS } from '../sim/items.js';
-import { BARGE, DIVE, KICK, partyOf } from '../sim/rules.js';
+import { DIVE, KICK, partyOf } from '../sim/rules.js';
 import { T, TEAM, app, rand, sim } from './setup.js';
 import { SHIRT, canvasTex, cloth, decal, folded, fuse, jointed, mesh, scene, tint } from './scene.js';
 import { KIT } from './items.js';
-import { SMACK } from '../sim/characters/coach.js';
-import { RODEO } from '../sim/characters/cowboy.js';
-import { HAT } from '../sim/characters/magician.js';
+import { DIVES, PARTIES, POSES, PROPS } from './poses.js';
 import { burst } from './particles.js';
 
 // Twelve navy panels and twenty cream ones, each a single flat piece of card
@@ -117,7 +115,7 @@ export const chars = sim.players.map((p, i) => {
   const head = new T.Group(), hat = new T.Group(); const skull = new T.Group(); hat.name = 'hat'; const hair = new T.Group(); head.position.y = HEAD_Y; skull.scale.setScalar(SKULL); top.add(head); head.add(skull); skull.add(hat); hat.add(hair);      // head turns with the neck, skull slides into the collar
   const limb = (x, y, parent, name) => { const g = new T.Group(); g.name = name; g.position.set(x, y, 0); parent.add(g); return g; }, arms = [-1, 1].map(s => limb(s * 0.41, 0.6, top, 'arm' + s)), legs = [-1, 1].map(s => limb(s * 0.17, -0.29, body, 'leg' + s)), cuffs = arms.map(g => limb(0, -ELBOW, g, 'cuff')), fists = cuffs.map(g => limb(0, FIST_Y, g, 'fist')), hem = limb(0, 0.1, top, 'hem');
   const face = y => { const g = limb(0, y, skull, 'face'); g.position.z = 0.35; return g; }, brows = face(0.19); const looks = Object.fromEntries(EYES.map(k => [k, face(0.04)]));
-  const kit = Object.entries(KIT).map(([id, k]) => { const parts = [k.worn(skull), k.belt?.(top, p.team), k.held?.(fists[0])].filter(Boolean); for (const m of parts) m.name = 'kit-' + id; return { id, parts }; });
+  const kit = Object.entries(KIT).map(([id, k]) => { const worn = k.worn(skull), belt = k.belt?.(top, p.team), held = k.held?.(fists[0]), parts = [worn, belt, held].filter(Boolean); for (const m of parts) m.name = 'kit-' + id; return { id, worn, belt, held, parts }; });
   const tell = new T.Sprite(bangMat); tell.scale.set(0.9, 1.35, 1); tell.renderOrder = 9; tell.visible = false; scene.add(tell);
   const me = { p, root, body, top, head, hat, hair, extra: null, wearing: '', kit, skull, looks, brows, cuffs, fists, hem, arms, legs, tuck: 0, tuckV: 0, downT: 0, tell, tag: tagFor(), name: '', err: new T.Vector3(), rag: null, hatFly: null, dust: 0, phase: 0, prev: new T.Vector3(), cur: new T.Vector3(), q0: new T.Quaternion(), q1: new T.Quaternion(), face: p.face, up: 1 };
   restyle(me, BASE[i]); return me;
@@ -171,8 +169,6 @@ export function pose(c, face = 'eyes') {
 
 // Only one pair of eyes at a time: the others shrink to nothing. A mask pushes them out a little
 function stare(c, look, lift) { for (const k of EYES) c.looks[k].scale.setScalar(k === look ? 1 : 0.001); if (look === 'blink') c.looks.eyes.scale.set(1, 0.12, 1); c.brows.position.y = 0.19 + lift; const out = c.p.item === 'luchador' && !app.preview ? 0.4 : 0.35; for (const k of EYES) c.looks[k].position.z = out; c.brows.position.z = out; c.brows.scale.setScalar(look === 'cross' ? 0.001 : 1); }
-// How big the fists get, and how far they shoot out of the sleeves
-const FISTS = { punch: [1.9, 0.3], parry: [1.5, 0.12], slam: [1.8, 0.2], lariat: [1.7, 0.2], carry: [1.35, 0.12], cast: [1.35, 0.12], levitate: [1.35, 0.12], drag: [1.3, 0.1], barge: [1.5, 0.12], rodeo: [1.5, 0.15], hat: [1.35, 0.12], sub: [1.35, 0.12], smack: [1.4, 0.12], punt: [1.35, 0.12], dive: [0.8, -0.12] };
 const wind = new T.Vector3(), aq = new T.Quaternion();
 // Everything that hangs loose: sleeves, hem, and the head going in and out of the collar like a tortoise
 function loose(c, dt, { down, ready, near, hit, S, run }) {
@@ -184,7 +180,7 @@ function loose(c, dt, { down, ready, near, hit, S, run }) {
   c.skull.position.y = -0.46 * c.tuck; c.skull.scale.setScalar(SKULL * (1 - 0.12 * Math.max(0, c.tuck)));
   const pull = flat || A === 'roll' ? Math.max(0, c.tuck) : 0; c.legs.forEach(g => { g.position.y = -0.29 + pull * 0.07; }); if (flat) c.root.position.y += 0.1 * pull;
   // Sleeves: crisp while a move needs them, otherwise blown back by the run and pulled down
-  const [size, out] = down ? [0.9, -0.05] : FISTS[A] || (p.tell > 0 && S < 0.5 ? [1.6, 0.12] : [1, 0]), stiff = !down && (A in FISTS && A !== 'dive' || p.state === 'aim' || p.tell > 0);
+  const [size, out] = down ? [0.9, -0.05] : POSES[A]?.fists || (p.tell > 0 && S < 0.5 ? [1.6, 0.12] : [1, 0]), stiff = !down && (POSES[A]?.fists && A !== 'dive' || p.state === 'aim' || p.tell > 0);
   c.arms.forEach((g, i) => {
     const swing = A === 'punch' && Math.min(p.act.n, 1) !== i, s = swing ? 1 : size * (A === 'punch' && p.act.n === 2 ? 1.4 : 1), o = swing ? 0 : out, f = c.fists[i], q = s > f.scale.x ? k : slow;
     f.scale.setScalar(f.scale.x + (s - f.scale.x) * q); f.position.y += (FIST_Y - o - f.position.y) * q;
@@ -203,16 +199,7 @@ function loose(c, dt, { down, ready, near, hit, S, run }) {
 
 // ---------- Animation ----------
 const cursed = (p, id) => sim.twists.some(t => t.id === id && t.team === p.team);      // on their team alone. Shared ones show on the court instead
-// Celebrations. x, z and y tip and turn the whole body, lift moves it off the ground. g is seconds in. The names are in sim/rules.js
-const PARTIES = {
-  fish: g => ({ x: 1.5, z: Math.sin(g * 19) * 0.45, lift: -0.42 + Math.abs(Math.sin(g * 9.5)) * 0.45, limbs(e, [aL, aR], [lL, lR], top) { const w = Math.sin(g * 19) * 0.5; e(aL, 'x', 0.1); e(aR, 'x', 0.1); e(aL, 'z', -0.35 + w * 0.4); e(aR, 'z', 0.35 + w * 0.4); e(lL, 'x', w); e(lR, 'x', w); e(top, 'x', -w * 0.7); } }),
-  slide: () => ({ x: -0.25, z: 0, lift: -0.42, limbs(e, [aL, aR], [lL, lR], top) { e(aL, 'x', -2.3); e(aR, 'x', -2.3); e(aL, 'z', -0.8); e(aR, 'z', 0.8); e(lL, 'x', 1.55); e(lR, 'x', 1.55); e(top, 'x', -0.35); } }),
-  spin: g => ({ x: 3.05, y: g * 15, z: 0, lift: 0.22, limbs(e, [aL, aR], [lL, lR], top) { e(aL, 'x', -2.6); e(aR, 'x', -2.6); e(aL, 'z', -0.7); e(aR, 'z', 0.7); e(lL, 'z', -1); e(lR, 'z', 1); e(top, 'x', 0); } }),
-  robot: g => { const q = Math.floor(g * 4.5), s = q % 2 ? 1 : -1; return { x: 0, z: 0, lift: 0, limbs(e, [aL, aR], [lL, lR], top) { e(aL, 'x', s > 0 ? -1.57 : 0); e(aR, 'x', s > 0 ? 0 : -1.57); e(aL, 'z', q % 4 === 1 ? -1.4 : 0); e(aR, 'z', q % 4 === 2 ? 1.4 : 0); e(top, 'y', s * 0.6); e(top, 'x', q % 4 === 3 ? 0.6 : 0); e(lL, 'x', s * 0.3); e(lR, 'x', -s * 0.3); } }; },
-  bump: g => { const j = g < 0.55 ? 0 : Math.abs(Math.sin((g - 0.55) / 0.55 * Math.PI)); return { x: 0, z: 0, lift: j * 0.95, out: j * 0.32, limbs(e, [aL, aR], [lL, lR], top) { e(top, 'x', -0.45 * j); e(aL, 'x', -0.6 - j * 2); e(aR, 'x', -0.6 - j * 2); e(aL, 'z', -0.7); e(aR, 'z', 0.7); e(lL, 'x', j * 0.9); e(lR, 'x', j * 0.9); } }; },
-  row: g => { const w = Math.sin(g * 5.5); return { x: 0, z: 0, lift: -0.5, limbs(e, [aL, aR], [lL, lR], top) { e(top, 'x', w * 0.55); e(aL, 'x', -1.3 + w * 0.7); e(aR, 'x', -1.3 + w * 0.7); e(aL, 'z', -0.2); e(aR, 'z', 0.2); e(lL, 'x', -1.5); e(lR, 'x', -1.5); } }; },
-  five: g => ({ x: 0, z: 0, lift: 0, limbs(e, [aL, aR], [lL, lR], top) { const w = Math.min(1, g / 0.75), go = g > 0.85; e(aR, 'x', go ? -1.8 : -3.1 * w - 0.4); e(aR, 'z', 0.2); e(aL, 'x', 0.4); e(aL, 'z', -0.3); e(top, 'y', go ? 0.7 : -0.7 * w); e(top, 'x', go ? 0.4 : -0.35 * w); e(lL, 'x', -0.4); e(lR, 'x', 0.4); } }),
-};
+// One frame of one player. The poses themselves are in poses.js
 export function animateChar(c, a, dt) {
   const p = c.p, v = p.body.linvel(), sp = Math.hypot(v.x, v.z), down = p.state === 'down', A = p.act?.kind, S = p.sprint;
   c.root.position.lerpVectors(c.prev, c.cur, a);
@@ -228,6 +215,7 @@ export function animateChar(c, a, dt) {
   c.phase += sp * dt * 1.7;
   const run = Math.min(1, sp / 6), sw = Math.sin(c.phase) * run, [aL, aR] = c.arms, [lL, lR] = c.legs, k = Math.min(1, dt * 22);
   const ease = (o, ax, t) => { o.rotation[ax] += (t - o.rotation[ax]) * k; };
+  const move = POSES[A], J = { p, act: p.act, kind: A, ease, root: c.root.position, top: c.top, arms: c.arms, legs: c.legs, aL, aR, lL, lR, sw, k, dt, ready, fun, time: app.time, team: TEAM[p.team], ball: ballMesh.position, burst };      // what a pose gets to work with
   const hit = p.stop > 0;                              // frozen on impact: the victim squashes and rattles
   c.root.scale.set(1 + (hit && down ? 0.22 : 0), 1 - (hit && down ? 0.2 : 0), 1 + (hit && down ? 0.22 : 0));
   if (hit && down) { c.root.position.x += rand(-0.1, 0.1); c.root.position.z += rand(-0.1, 0.1); }
@@ -239,23 +227,12 @@ export function animateChar(c, a, dt) {
   else {
     if (c.rag) c.rag = null;
     hatStep(c, dt); c.head.position.lerp(tv.set(0, HEAD_Y, 0), k); c.head.quaternion.slerp(tq.identity(), k);
-    for (const m of [...c.arms, ...c.legs]) ease(m, 'y', 0); if (A !== 'punch' && !fun) ease(c.top, 'y', 0);
-    if (fun) { ease(c.top, 'z', 0); fun.limbs(ease, c.arms, c.legs, c.top); if (dt && Math.random() < dt * 14) burst(c.root.position.x, 0.1, c.root.position.z, 1, [0xfff4dc, TEAM[p.team]], 2, 0.15, 0.4); }
-    else if (ready) { ease(c.top, 'x', 0.95); ease(aL, 'x', 1.3); ease(aR, 'x', 1.3); ease(lL, 'x', -0.9); ease(lR, 'x', 0.6); c.root.position.y -= 0.22; }
+    for (const m of [...c.arms, ...c.legs]) ease(m, 'y', 0); if (!move?.turns) ease(c.top, 'y', 0);
+    if (fun) move.pose(J);
     else if (p.state === 'stun') { ease(c.top, 'x', -0.4); ease(c.top, 'z', Math.sin(app.time * 26) * 0.4); [aL, aR].forEach((m, i) => { ease(m, 'x', 0.6); ease(m, 'z', i ? 1.1 : -1.1); }); }
     else if (p.state === 'aim') { ease(aL, 'x', -1.57); ease(aL, 'z', 0.1); ease(aR, 'x', -1.2); ease(aR, 'z', -0.5); ease(lL, 'x', -0.45); ease(lR, 'x', 0.45); ease(c.top, 'x', 0.08); ease(c.top, 'z', 0); }
-    else if (A === 'roll') { for (const m of c.arms) ease(m, 'x', -1.9); for (const m of c.legs) ease(m, 'x', -1.8); ease(c.top, 'x', 0.9); c.root.position.y -= Math.sin(p.act.t / p.act.dur * Math.PI) * 0.3; }
-    else if (A === 'hop') { ease(c.top, 'x', 0.7); ease(aL, 'z', -0.9); ease(aR, 'z', 0.9); for (const m of c.legs) ease(m, 'x', -0.7); c.root.position.y += Math.sin(p.act.t / p.act.dur * Math.PI) * 0.35; }
-    else if (A === 'step') { const s = Math.sin(p.act.n - p.face); ease(c.top, 'z', s * -0.5); ease(c.top, 'x', Math.cos(p.act.n - p.face) * 0.4); ease(aL, 'z', -1); ease(aR, 'z', 1); ease(lL, 'z', s * 0.5); ease(lR, 'z', s * 0.5); }
     else if (held) { const w = app.time * 22; ease(c.top, 'x', Math.sin(w) * 0.25); [aL, aR, lL, lR].forEach((m, i) => { ease(m, 'x', Math.sin(w + i * 2) * 1.2); ease(m, 'z', i % 2 ? 0.5 : -0.5); }); }
-    else if (A === 'carry') { ease(aL, 'x', -3); ease(aR, 'x', -3); ease(aL, 'z', 0.1); ease(aR, 'z', -0.1); ease(c.top, 'x', -0.1); ease(lL, 'x', -sw * 1.2); ease(lR, 'x', sw * 1.2); ease(lL, 'z', -0.2); ease(lR, 'z', 0.2); }
-    else if (A === 'parry') { ease(aL, 'x', -1.45); ease(aR, 'x', -1.75); ease(aL, 'z', 0.95); ease(aR, 'z', -0.95); ease(c.top, 'x', 0.15); ease(lL, 'x', 0); ease(lR, 'x', 0); ease(lL, 'z', -0.45); ease(lR, 'z', 0.45); c.root.position.y -= 0.08; }
-    else if (A === 'slam') { const k2 = 1 - p.act.t / p.act.dur; ease(aL, 'x', -1.5 - k2 * 2.4); ease(aR, 'x', -1.5 - k2 * 2.4); ease(aL, 'z', 0); ease(aR, 'z', 0); ease(c.top, 'x', 0.4 - k2 * 1.3); ease(lL, 'x', 0); ease(lR, 'x', 0); }
-    else if (A === 'lariat') { ease(aL, 'x', 0); ease(aR, 'x', 0); ease(aL, 'z', -1.55); ease(aR, 'z', 1.55); ease(c.top, 'x', 0.3); ease(lL, 'x', 1); ease(lR, 'x', -0.9); }
-    else if (A === 'cast') { ease(aL, 'x', -2.7); ease(aR, 'x', -0.6); ease(aR, 'z', 0.7); ease(c.top, 'x', -0.2); ease(lL, 'x', 0); ease(lR, 'x', 0); if (dt) burst(c.root.position.x, 2.4, c.root.position.z, 1, [0xb06bff, 0xffe36b], 1.5, 0.14, 0.4); }
-    else if (A === 'levitate') { const w = Math.sin(app.time * 9) * 0.12; ease(aL, 'x', -2.2 + w); ease(aR, 'x', -2.2 - w); ease(aL, 'z', -0.35); ease(aR, 'z', 0.35); ease(c.top, 'x', -0.2); ease(lL, 'x', 0); ease(lR, 'x', 0); if (dt) burst(ballMesh.position.x, ballMesh.position.y - 0.3, ballMesh.position.z, 1, [0xb06bff, 0xffe36b], 1.5, 0.15, 0.4); }
-    else if (A === 'dive') { ease(aL, 'x', 1.25); ease(aR, 'x', 1.25); ease(aL, 'z', -0.7); ease(aR, 'z', 0.7); ease(lL, 'x', 0.3); ease(lR, 'x', -0.1); ease(c.top, 'x', 0); }
-    else if (A === 'punch') { const n = p.act.n; ease(aL, 'x', n ? 0.7 + n * 0.2 : -2); ease(aR, 'x', n === 0 ? 0.7 : n === 2 ? -2.25 : -2); ease(aL, 'z', n ? -0.6 : 0.1); ease(aR, 'z', n ? -0.1 : 0.5); ease(c.top, 'y', n === 2 ? 0.15 : n ? 0.5 : -0.5); ease(lL, 'x', 0.9); ease(lR, 'x', -0.6); ease(c.top, 'x', 0.55); }
+    else if (move && !move.over) move.pose(J);
     else if (p.state === 'up' && p.charge > KICK.wait) { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(aL, 'x', -1.4); ease(aR, 'x', 1.3); ease(c.top, 'x', -0.55); c.root.position.x += rand(-0.03, 0.03); }
     else if (p.tell > 0 && S < 0.5) { ease(aL, 'x', ITEMS[p.item]?.ranged ? -1.57 : 1.1); ease(aR, 'x', 1.1); ease(c.top, 'x', -0.35); }
     else {
@@ -272,18 +249,9 @@ export function animateChar(c, a, dt) {
   }
   // A hint of what's wrong with them: frost at the feet, chips off a glass jaw
   if (dt && !down && Math.random() < dt * 9) { const q = c.root.position; if (run > 0.3 && cursed(p, 'ice')) burst(q.x, 0.1, q.z, 1, [0x9be8ff, 0xffffff], 1, 0.17, 0.5); if (cursed(p, 'fists') && Math.random() < 0.4) burst(q.x, 1.9, q.z, 1, [0xffffff, 0xc9f1ff], 1.6, 0.11, 0.5); }
-  if (A === 'barge') { const go = p.act.t < BARGE.dur; ease(c.top, 'x', go ? 0.75 : 0.35); ease(c.top, 'y', go ? 0.9 : -0.6); ease(aL, 'x', go ? -0.5 : 0.6); ease(aR, 'x', 0.8); ease(aL, 'z', -0.2); ease(aR, 'z', 0.7); if (!go) c.root.position.y -= 0.18; }      // shoulder first
-  if (A === 'rodeo') { const w = p.act.t * RODEO.spin; ease(aR, 'x', -3 + Math.sin(w) * 0.3); ease(aR, 'z', Math.cos(w) * 0.3); ease(aL, 'x', 0.2); ease(aL, 'z', -1); ease(c.top, 'z', Math.sin(w) * 0.12); }
-  if (A === 'sub') { ease(aL, 'x', -3); ease(aR, 'x', -3); ease(aL, 'z', -0.25); ease(aR, 'z', 0.25); ease(c.top, 'x', -0.12); }      // holding the sign up
-  { const m = c.kit.find(q => q.id === 'coach').parts[2], on = A === 'smack'; if (on || m.scale.x > 1.001) m.scale.setScalar(m.scale.x + ((on ? 2 : 1) - m.scale.x) * k); }      // big enough to see coming
-  if (A === 'smack') { const go = p.act.header, u = go ? 1 - p.act.t / SMACK.swing : 0; ease(aL, 'x', -0.25); ease(aL, 'z', -1.6); ease(aR, 'x', 0.7); ease(aR, 'z', 0.7); ease(c.top, 'x', 0.25); ease(lL, 'x', -sw * 1.2); ease(lR, 'x', sw * 1.2); if (go) c.top.rotation.y = -0.9 + Math.min(1, u * 1.7) * 2.9; else ease(c.top, 'y', -0.9); }
-  if (A === 'punt') { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(c.top, 'x', -0.45); ease(aL, 'x', -1.4); ease(aR, 'x', 1.2); }
-  if (A === 'hat') { ease(aR, 'x', -2.9); ease(aR, 'z', -0.35); }      // holding it on
-  { const h = c.kit.find(k => k.id === 'magician').parts[0], on = A === 'hat' && p.act.t < HAT.hold ? 1 : 0; if (on || h.scale.x > 1.001) {      // the ball's in there
-    const j = Math.sin(app.time * 17) * 0.09 * on, to = 1 + on * 0.65 + j; h.scale.x += (to - h.scale.x) * k; h.scale.z = h.scale.x; h.scale.y += (1 + on * 0.75 - j - h.scale.y) * k; h.rotation.z = Math.sin(app.time * 12) * 0.16 * on; if (!on && h.scale.x < 1.01) h.scale.setScalar(1);
-  } }
-  if (A === 'drag') { ease(aL, 'x', 1.5); ease(aR, 'x', 1.2); ease(c.top, 'x', 0.55); }
-  if (A === 'dive' && p.item === 'luchador') { ease(aL, 'x', -1.2); ease(aL, 'z', -1.3); }      // leading with the elbow
+  if (move?.over) move.pose(J);
+  if (A === 'dive') DIVES[p.item]?.(J);
+  for (const m of c.kit) PROPS[m.id]?.(m, J);
   const near = !down && sim.players.some(o => o.team !== p.team && (o.aim?.v === p || o.act?.kind === 'dive' && Math.hypot(chars[o.id].cur.x - c.cur.x, chars[o.id].cur.z - c.cur.z) < 3.5));
   loose(c, dt, { down, ready, near, hit, S, run });
   c.tag.visible = !!c.name && !!app.net; if (c.tag.visible) c.tag.position.set(c.root.position.x, 2.85, c.root.position.z);
