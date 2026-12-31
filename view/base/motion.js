@@ -6,7 +6,8 @@
 import { BALL_R } from '../../sim.js';
 import { HAT } from '../../sim/characters/magician.js';
 import { T, sim } from './setup.js';
-import { ballMesh, chars } from '../players/characters.js';
+import { ballMesh } from '../players/ball.js';
+import { chars } from '../players/characters.js';
 
 const TOO_FAR = 3; // metres in a tick. Any more and it was put there, so don't slide it across
 const TOO_WRONG = 5; // metres. A correction bigger than this just jumps
@@ -28,7 +29,7 @@ const moved = new T.Vector3(); // scratch
 export function capture() {
   remember(ball, sim.ball);
   for (const char of chars) {
-    remember(char, char.p.body);
+    remember(char, char.player.body);
   }
 }
 
@@ -56,7 +57,7 @@ export function beforeCorrection() {
 
 export function afterCorrection() {
   for (const char of chars) {
-    const { body } = char.p;
+    const { body } = char.player;
     correct(char, body.translation());
     char.q0.copy(body.rotation());
     char.q1.copy(body.rotation());

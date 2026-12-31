@@ -94,7 +94,7 @@ function write(card, name, award, you, won) {
   }
   if (award) {
     const n = parseInt(award.count);
-    const [one, many] = CHARGES[LOOKS[award.id].award[1]];
+    const [one, many] = CHARGES[LOOKS[award.id].award.stat];
     g.fillStyle = won ? '#2748e0' : '#e0482a';
     g.font = "104px 'Bowlby One',Impact,sans-serif";
     g.fillText(n, W / 2, 152);
@@ -126,8 +126,8 @@ export function lineUp({ list, fresh, names, winner }) {
   app.lineup = set.visible = true;
   chars.forEach((c, i) => {
     const a = got[i];
-    const up = c.p.team === winner;
-    const second = chars.findIndex((o) => o.p.team === c.p.team) !== i;
+    const up = c.player.team === winner;
+    const second = chars.findIndex((o) => o.player.team === c.player.team) !== i;
     spots[i] = {
       x: second ? -0.92 : 0.92,
       y: up ? 1.77 : 0,

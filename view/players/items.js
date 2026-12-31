@@ -1,114 +1,129 @@
-// How each character looks, sounds and is explained. The rules for them are in sim/characters/.
+// How each character looks, sounds and is explained, and the bubbles they come in. The rules for them are in
+// sim/characters/.
 import { T, TEAM } from '../base/setup.js';
-import { canvasTex, cloth, fuse, mesh, onShirt, decal, folds } from '../base/scene.js';
+import { addPainted, canvasTex, cloth, decal, folds, fuse, mesh, onShirt } from '../base/scene.js';
 
-const cyl = (a, b, h, n = 7) => new T.CylinderGeometry(a, b, h, n);
-const box = (x, y, z) => new T.BoxGeometry(x, y, z);
 const CREAM = 0xfff4dc;
 const NAVY = 0x16204f;
-const PI = Math.PI;
-// Garments go over the shirt and keep it mostly in team colour. No shadows of their own: the shirt's is the
-// same shape
-const wear = (make) => (parent, team) => {
-  const g = new T.Group();
-  parent.add(g);
-  make(g, TEAM[team], team);
-  fuse(g);
-  for (const f of g.children) {
-    if (f.isGroup) {
-      fuse(f);
-    }
-  }
-  g.traverse((o) => {
-    o.castShadow = false;
-  });
-  return g;
-};
-// swings from here as you run
-const flap = (g, y, z) => {
-  const f = new T.Group();
-  f.name = 'flap';
-  f.position.set(0, y, z);
-  g.add(f);
-  return f;
-};
+const GOLD = 0xffce1f;
+const RED = 0xff2e4d;
+const ORANGE = 0xf0653f;
+const PURPLE = 0xb06bff;
+const DARK_WOOD = 0x3a2418;
+const WOOD = 0x8a5a34;
+const FULL_TURN = Math.PI * 2;
+
+// ---------- What costumes are built with ----------
+const disc = (radius, height, sides) => new T.CylinderGeometry(radius, radius, height, sides);
+const box = (width, height, depth) => new T.BoxGeometry(width, height, depth);
+
+// Something worn on the head or held. make adds its pieces to a group
 const build = (make) => (parent) => {
-  const g = new T.Group();
-  parent.add(g);
-  make(g);
-  return fuse(g);
+  const group = new T.Group();
+  parent.add(group);
+  make(group);
+  return fuse(group);
 };
 
-// One flat panel of an icon: x, y, x, y...
-const poly = (g, tone, ...p) => {
-  g.fillStyle = tone;
-  g.beginPath();
-  for (let i = 0; i < p.length; i += 2) {
-    g[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]);
+// A garment goes over the shirt and keeps it mostly in team colour. No shadows of its own: the shirt's is the
+// same shape
+const wear = (make) => (parent, team) => {
+  const group = new T.Group();
+  parent.add(group);
+  make(group, TEAM[team]);
+  fuse(group);
+  for (const child of group.children) {
+    if (child.isGroup) {
+      fuse(child);
+    }
   }
-  g.closePath();
-  g.fill();
+  group.traverse((piece) => {
+    piece.castShadow = false;
+  });
+  return group;
 };
-// The coach: a jacket that goes past the shirt, a moustache, a whistle and a clipboard
-const jacket = (g, tone, { low, off, rows }) =>
-  mesh(
-    cloth(
-      14,
-      rows,
-      (i, j) => {
-        const y = 0.72 + ((low - 0.72) * j) / rows;
-        const p = onShirt((Math.PI * 2 * i) / 14, Math.max(0.02, y), off);
-        p[1] = y;
-        return p;
-      },
-      tone,
-      { closed: true, both: true },
-    ),
-    0xffffff,
-    0,
-    0,
-    0,
-    g,
-  );
-const tache = (g, tone, k) => {
-  for (const s of [-1, 1]) {
-    mesh(box(0.24 * k, 0.12 * k, 0.08), tone, s * 0.1 * k, -0.13, 0.41, g).rotation.z = -s * 0.3;
+
+// Whatever's in this swings from here as you run. See flapCostume in loose.js
+const flap = (group, y, z) => {
+  const hinge = new T.Group();
+  hinge.name = 'flap';
+  hinge.position.set(0, y, z);
+  group.add(hinge);
+  return hinge;
+};
+
+// One flat panel of a picture: x, y, x, y...
+const panel = (pen, color, ...points) => {
+  pen.fillStyle = color;
+  pen.beginPath();
+  pen.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) {
+    pen.lineTo(points[i], points[i + 1]);
+  }
+  pen.closePath();
+  pen.fill();
+};
+
+// ---------- The coach's things ----------
+// It hangs down past the shirt
+const JACKET = { sides: 14, rows: 7, top: 0.72, bottom: 0.06, off: 0.06, stripe: 3 };
+const jacket = (group, team) => {
+  const { sides, rows, top, bottom, off, stripe } = JACKET;
+  const at = (col, row) => {
+    const y = top + ((bottom - top) * row) / rows;
+    const [x, , z] = onShirt((FULL_TURN * col) / sides, Math.max(0.02, y), off);
+    return [x, y, z];
+  };
+  const paint = (col, row) => (row === stripe ? CREAM : team);
+  addPainted(cloth(sides, rows, at, paint, { closed: true, both: true }), group);
+};
+const moustache = (group) => {
+  for (const side of [-1, 1]) {
+    mesh(box(0.24, 0.12, 0.08), DARK_WOOD, side * 0.1, -0.13, 0.41, group).rotation.z = -side * 0.3;
   }
 };
-const whistle = (g) => {
-  for (const s of [-1, 1]) {
-    mesh(box(0.035, 0.4, 0.03), 0xf0453a, s * 0.1, 0.62, 0.54, g).rotation.set(-0.2, 0, s * 0.45);
+const whistle = (group) => {
+  for (const side of [-1, 1]) {
+    const string = mesh(box(0.035, 0.4, 0.03), 0xf0453a, side * 0.1, 0.62, 0.54, group);
+    string.rotation.set(-0.2, 0, side * 0.45);
   }
-  mesh(box(0.17, 0.13, 0.13), 0xffce1f, 0, 0.44, 0.62, g);
-  mesh(box(0.08, 0.06, 0.1), 0xffce1f, 0.11, 0.47, 0.62, g);
+  mesh(box(0.17, 0.13, 0.13), GOLD, 0, 0.44, 0.62, group);
+  mesh(box(0.08, 0.06, 0.1), GOLD, 0.11, 0.47, 0.62, group);
 };
-const clip = build((g) => {
-  mesh(box(0.36, 0.48, 0.05), 0x8a5a34, 0, -0.16, 0.1, g);
-  mesh(box(0.3, 0.38, 0.03), 0xfffaf0, 0, -0.18, 0.14, g);
-  mesh(box(0.14, 0.07, 0.05), 0x16204f, 0, 0.05, 0.14, g);
+const clipboard = build((group) => {
+  mesh(box(0.36, 0.48, 0.05), WOOD, 0, -0.16, 0.1, group);
+  mesh(box(0.3, 0.38, 0.03), 0xfffaf0, 0, -0.18, 0.14, group);
+  mesh(box(0.14, 0.07, 0.05), NAVY, 0, 0.05, 0.14, group);
   for (const y of [-0.1, -0.18, -0.26]) {
-    mesh(box(0.2, 0.025, 0.01), 0x2748e0, 0, y, 0.16, g);
+    mesh(box(0.2, 0.025, 0.01), 0x2748e0, 0, y, 0.16, group);
   }
 });
-const coachIcon = (g) => {
-  poly(g, '#d8d0b8', 24, 12, 72, 12, 72, 88, 24, 88);
-  poly(g, '#8a5a34', 18, 8, 78, 8, 78, 90, 18, 90);
-  poly(g, '#fffaf0', 26, 20, 70, 20, 70, 82, 26, 82);
-  poly(g, '#16204f', 38, 4, 58, 4, 58, 18, 38, 18);
-  poly(g, '#e0482a', 34, 34, 40, 28, 62, 56, 56, 62);
-  poly(g, '#e0482a', 56, 28, 62, 34, 40, 62, 34, 56);
+const coachIcon = (pen) => {
+  panel(pen, '#d8d0b8', 24, 12, 72, 12, 72, 88, 24, 88);
+  panel(pen, '#8a5a34', 18, 8, 78, 8, 78, 90, 18, 90);
+  panel(pen, '#fffaf0', 26, 20, 70, 20, 70, 82, 26, 82);
+  panel(pen, '#16204f', 38, 4, 58, 4, 58, 18, 38, 18);
+  panel(pen, '#e0482a', 34, 34, 40, 28, 62, 56, 56, 62);
+  panel(pen, '#e0482a', 56, 28, 62, 34, 40, 62, 34, 56);
 };
-// worn goes on the head and replaces the player's own hair or hat. held goes in the left hand, belt around
-// the waist; both are optional. icon draws on a 96 by 96 card for the reel, in flat panels, light on the
-// left.
+
+// ---------- The characters ----------
+//   name     on the help screen and the reel
+//   word     what goes up over your head when you become them
+//   jingle   three notes for the same moment
+//   worn     goes on the head, and replaces the player's own hair or hat
+//   held     goes in the left hand (optional)
+//   belt     goes over the shirt (optional)
+//   icon     draws on a 96 by 96 card for the reel, in flat panels, light on the left
+//   help     a title, and how to play them
 export const KIT = {
   gun: {
     name: 'Cowboy',
     word: 'YEEHAW',
     jingle: [523, 659, 784],
-    worn: build((g) => {
-      // the crown is pinched at the top, and the brim is bent up at the sides
-      mesh(
+    worn: build((group) => {
+      // The crown is pinched at the top, and the brim is bent up at the sides
+      addPainted(
         folds(
           [
             [0.5, 0],
@@ -116,15 +131,11 @@ export const KIT = {
             [0.4, 0.325],
             [0.29, 0.35],
           ],
-          [0x2c1a10, 0x4a2d1c, 0xf0653f],
+          [0x2c1a10, 0x4a2d1c, ORANGE],
         ),
-        0xffffff,
-        0,
-        0,
-        0,
-        g,
+        group,
       );
-      mesh(
+      addPainted(
         folds(
           [
             [0.29, 0.33],
@@ -134,56 +145,45 @@ export const KIT = {
           {
             n: 8,
             both: true,
-            at: ([x, y, z], i, j) => [x, j ? y + (0.19 * x * x) / 0.33 - (0.05 * z * z) / 0.33 : y, z],
+            at: ([x, y, z], col, row) => {
+              const isEdge = row > 0;
+              return [x, isEdge ? y + (0.19 * x * x) / 0.33 - (0.05 * z * z) / 0.33 : y, z];
+            },
           },
         ),
-        0xffffff,
-        0,
-        0,
-        0,
-        g,
+        group,
       );
     }),
-    held: build((g) => {
-      mesh(box(0.16, 0.7, 0.18), 0x3d4a86, 0, -0.32, 0.06, g);
-      mesh(box(0.11, 0.14, 0.26), 0x8a5a34, 0, -0.02, -0.06, g);
+    held: build((group) => {
+      mesh(box(0.16, 0.7, 0.18), 0x3d4a86, 0, -0.32, 0.06, group);
+      mesh(box(0.11, 0.14, 0.26), WOOD, 0, -0.02, -0.06, group);
     }),
-    // a poncho in team colours, with points front and back
-    belt: wear((g, team) => {
-      const N = 24;
-      const low = (i) => {
-        const k = Math.cos((i / N) * PI * 2);
-        return 0.42 - (k > 0 ? 0.2 : 0.34) * Math.abs(k) ** 1.5;
+    // A poncho in team colours, with points front and back
+    belt: wear((group, team) => {
+      // Lower in the middle than at the sides, and lowest at the back
+      const sides = 24;
+      const top = 0.8;
+      const bottomAt = (col) => {
+        const front = Math.cos((col / sides) * FULL_TURN);
+        const drop = front > 0 ? 0.2 : 0.34;
+        return 0.42 - drop * Math.abs(front) ** 1.5;
       };
-      const ys = [0, 0.4, 0.62, 0.76, 0.9, 1];
-      mesh(
-        cloth(
-          N,
-          5,
-          (i, j) => {
-            const top = 0.8;
-            const y = top + (low(i) - top) * ys[j];
-            const p = onShirt((i / N) * PI * 2, Math.min(y, 0.74), 0.05 + ys[j] * 0.06);
-            p[1] = y;
-            return p;
-          },
-          (i, j) => [team, team, 0x8a5a34, CREAM, i % 2 ? 0xf0653f : 0x8a5a34][j],
-          { closed: true, both: true },
-        ),
-        0xffffff,
-        0,
-        0,
-        0,
-        g,
-      );
+      const rows = [0, 0.4, 0.62, 0.76, 0.9, 1]; // how far down each one is
+      const at = (col, row) => {
+        const y = top + (bottomAt(col) - top) * rows[row];
+        const [x, , z] = onShirt((col / sides) * FULL_TURN, Math.min(y, 0.74), 0.05 + rows[row] * 0.06);
+        return [x, y, z];
+      };
+      const paint = (col, row) => [team, team, WOOD, CREAM, col % 2 ? ORANGE : WOOD][row];
+      addPainted(cloth(sides, rows.length - 1, at, paint, { closed: true, both: true }), group);
     }),
-    icon(g) {
-      poly(g, '#5a3622', 31, 60, 34, 26, 48, 34, 48, 60);
-      poly(g, '#3a2418', 48, 34, 62, 26, 65, 60, 48, 60);
-      poly(g, '#f0653f', 31, 50, 48, 50, 48, 61, 30, 61);
-      poly(g, '#c94a2a', 48, 50, 64, 50, 66, 61, 48, 61);
-      poly(g, '#5a3622', 6, 50, 30, 60, 48, 60, 48, 74, 28, 73);
-      poly(g, '#3a2418', 90, 50, 66, 60, 48, 60, 48, 74, 68, 73);
+    icon(pen) {
+      panel(pen, '#5a3622', 31, 60, 34, 26, 48, 34, 48, 60);
+      panel(pen, '#3a2418', 48, 34, 62, 26, 65, 60, 48, 60);
+      panel(pen, '#f0653f', 31, 50, 48, 50, 48, 61, 30, 61);
+      panel(pen, '#c94a2a', 48, 50, 64, 50, 66, 61, 48, 61);
+      panel(pen, '#5a3622', 6, 50, 30, 60, 48, 60, 48, 74, 28, 73);
+      panel(pen, '#3a2418', 90, 50, 66, 60, 48, 60, 48, 74, 68, 73);
     },
     help: [
       'The cowboy',
@@ -194,94 +194,64 @@ export const KIT = {
     name: 'Luchador',
     word: 'LUCHA',
     jingle: [392, 392, 587],
-    worn: build((g) => {
-      mesh(new T.IcosahedronGeometry(0.385, 1), 0xff2e4d, 0, 0.01, 0, g);
-      // a crest, front to back
-      for (let k = 0; k < 4; k++) {
-        mesh(
-          new T.ConeGeometry(0.13, 0.3 - Math.abs(k - 1) * 0.05, 4),
-          0xffce1f,
-          0,
-          [0.4, 0.45, 0.4, 0.26][k],
-          0.18 - k * 0.17,
-          g,
-        ).rotation.x = 0.35 - k * 0.42;
-      }
-      for (const s of [-1, 1]) {
-        mesh(
-          decal(CREAM, 0.25, 0.26, s * 0.14, 0.05, 0.032, { r: 0.385, tilt: s * 0.3 }),
-          0xffffff,
-          0,
-          0,
-          0,
-          g,
-        );
+    worn: build((group) => {
+      mesh(new T.IcosahedronGeometry(0.385, 1), RED, 0, 0.01, 0, group);
+      // A crest, front to back
+      [0.4, 0.45, 0.4, 0.26].forEach((y, i) => {
+        const spike = new T.ConeGeometry(0.13, 0.3 - Math.abs(i - 1) * 0.05, 4);
+        mesh(spike, GOLD, 0, y, 0.18 - i * 0.17, group).rotation.x = 0.35 - i * 0.42;
+      });
+      // White round the eyes
+      for (const side of [-1, 1]) {
+        addPainted(decal(CREAM, 0.25, 0.26, side * 0.14, 0.05, 0.032, { r: 0.385, tilt: side * 0.3 }), group);
       }
       for (let i = 0; i < 3; i++) {
-        mesh(box(0.3 - i * 0.05, 0.05, 0.06), 0xfff4dc, 0, 0.14 - i * 0.13, -0.35, g);
+        mesh(box(0.3 - i * 0.05, 0.05, 0.06), CREAM, 0, 0.14 - i * 0.13, -0.35, group);
       }
-      mesh(box(0.06, 0.4, 0.05), 0xfff4dc, 0, 0.01, -0.36, g); // laced up the back
+      mesh(box(0.06, 0.4, 0.05), CREAM, 0, 0.01, -0.36, group); // laced up the back
     }),
-    // a singlet's straps, the champion's belt, and a cape in team colour with a gold edge
-    belt: wear((g, team) => {
-      mesh(
+    // A singlet's straps, the champion's belt, and a cape in team colour with a gold edge
+    belt: wear((group, team) => {
+      addPainted(
         cloth(
           24,
           1,
-          (i, j) => onShirt((i / 24) * PI * 2, j ? 0.13 : 0.27, 0.035),
-          () => 0x3a2418,
+          (col, row) => onShirt((col / 24) * FULL_TURN, row ? 0.13 : 0.27, 0.035),
+          () => DARK_WOOD,
           { closed: true, both: true },
         ),
-        0xffffff,
-        0,
-        0,
-        0,
-        g,
+        group,
       );
-      mesh(cyl(0.2, 0.2, 0.07, 8), 0xffce1f, 0, 0.2, 0.515, g).rotation.x = PI / 2;
-      mesh(cyl(0.1, 0.1, 0.1, 5), 0xff2e4d, 0, 0.2, 0.525, g).rotation.x = PI / 2;
-      for (const s of [-1, 1]) {
-        mesh(
+      mesh(disc(0.2, 0.07, 8), GOLD, 0, 0.2, 0.515, group).rotation.x = Math.PI / 2;
+      mesh(disc(0.1, 0.1, 5), RED, 0, 0.2, 0.525, group).rotation.x = Math.PI / 2;
+      for (const side of [-1, 1]) {
+        addPainted(
           cloth(
             1,
             4,
-            (i, j) => onShirt(s * (0.42 - j * 0.03) + (i - 0.5) * 0.3, 0.7 - j * 0.12, 0.03),
-            () => 0xff2e4d,
+            (col, row) => onShirt(side * (0.42 - row * 0.03) + (col - 0.5) * 0.3, 0.7 - row * 0.12, 0.03),
+            () => RED,
           ),
-          0xffffff,
-          0,
-          0,
-          0,
-          g,
+          group,
         );
       }
-      const f = flap(g, 0.76, -0.42);
-      mesh(
-        cloth(
-          8,
-          5,
-          (i, j) => {
-            const x = (i / 4 - 1) * (0.4 + j * 0.05);
-            return [x, -j * 0.155, -0.08 - j * 0.045 + x * x * 0.35 + ((i % 2) * 0.035 * j) / 5];
-          },
-          (i, j) => (i < 1 || i > 6 || j > 3 ? 0xffce1f : team),
-          { both: true },
-        ).rotateY(0),
-        0xffffff,
-        0,
-        0,
-        0,
-        f,
-      );
+      const cape = flap(group, 0.76, -0.42);
+      const at = (col, row) => {
+        const x = (col / 4 - 1) * (0.4 + row * 0.05);
+        const pleat = ((col % 2) * 0.035 * row) / 5;
+        return [x, -row * 0.155, -0.08 - row * 0.045 + x * x * 0.35 + pleat];
+      };
+      const paint = (col, row) => (col < 1 || col > 6 || row > 3 ? GOLD : team);
+      addPainted(cloth(8, 5, at, paint, { both: true }), cape);
     }),
-    icon(g) {
-      poly(g, '#ffce1f', 40, 22, 48, 5, 56, 22);
-      poly(g, '#ff2e4d', 48, 16, 24, 28, 21, 58, 36, 82, 48, 86);
-      poly(g, '#c81d3a', 48, 16, 72, 28, 75, 58, 60, 82, 48, 86);
-      for (const s of [-1, 1]) {
-        const x = (v) => 48 + s * v;
-        poly(g, '#fff4dc', x(3), 47, x(22), 36, x(24), 56, x(7), 60);
-        poly(g, '#16204f', x(8), 47, x(17), 43, x(17), 57, x(8), 58);
+    icon(pen) {
+      panel(pen, '#ffce1f', 40, 22, 48, 5, 56, 22);
+      panel(pen, '#ff2e4d', 48, 16, 24, 28, 21, 58, 36, 82, 48, 86);
+      panel(pen, '#c81d3a', 48, 16, 72, 28, 75, 58, 60, 82, 48, 86);
+      for (const side of [-1, 1]) {
+        const x = (out) => 48 + side * out;
+        panel(pen, '#fff4dc', x(3), 47, x(22), 36, x(24), 56, x(7), 60);
+        panel(pen, '#16204f', x(8), 47, x(17), 43, x(17), 57, x(8), 58);
       }
     },
     help: [
@@ -293,9 +263,9 @@ export const KIT = {
     name: 'Magician',
     word: 'TA-DA',
     jingle: [659, 880, 1175],
-    worn: build((g) => {
-      // someone sat on it
-      mesh(
+    worn: build((group) => {
+      // Someone sat on it
+      addPainted(
         folds(
           [
             [0.86, 0, 0.13],
@@ -304,15 +274,11 @@ export const KIT = {
             [0.4, 0.3, 0.01],
             [0.28, 0.31],
           ],
-          [0x24306a, NAVY, NAVY, 0xb06bff],
+          [0x24306a, NAVY, NAVY, PURPLE],
         ),
-        0xffffff,
-        0,
-        0,
-        0,
-        g,
+        group,
       );
-      mesh(
+      addPainted(
         folds(
           [
             [0.28, 0.3],
@@ -321,74 +287,59 @@ export const KIT = {
           [NAVY],
           { both: true },
         ),
-        0xffffff,
-        0,
-        0,
-        0,
-        g,
+        group,
       );
     }),
-    // a tailcoat: lapels, a bow tie and two long tails. The back stays in team colour
-    belt: wear((g) => {
-      for (const s of [-1, 1]) {
-        mesh(
+    // A tailcoat: lapels, a bow tie and two long tails. The back stays in team colour
+    belt: wear((group) => {
+      for (const side of [-1, 1]) {
+        addPainted(
           cloth(
             2,
             5,
-            (i, j) => onShirt(s * (0.2 + i * 0.22 + j * 0.05), 0.7 - j * 0.12, 0.035),
+            (col, row) => onShirt(side * (0.2 + col * 0.22 + row * 0.05), 0.7 - row * 0.12, 0.035),
             () => NAVY,
             { both: true },
           ),
-          0xffffff,
-          0,
-          0,
-          0,
-          g,
+          group,
         );
-        mesh(new T.ConeGeometry(0.13, 0.2, 4), 0xb06bff, s * 0.1, 0.7, 0.475, g).rotation.z = (s * PI) / 2;
+        mesh(new T.ConeGeometry(0.13, 0.2, 4), PURPLE, side * 0.1, 0.7, 0.475, group).rotation.z =
+          (side * Math.PI) / 2;
       }
-      mesh(
+      addPainted(
         cloth(
           4,
           4,
-          (i, j) => onShirt((i - 2) * 0.11, 0.68 - j * 0.125, 0.03),
+          (col, row) => onShirt((col - 2) * 0.11, 0.68 - row * 0.125, 0.03),
           () => CREAM,
         ),
-        0xffffff,
-        0,
-        0,
-        0,
-        g,
+        group,
       );
-      const f = flap(g, 0.12, -0.44);
-      for (const s of [-1, 1]) {
-        mesh(
+      const tails = flap(group, 0.12, -0.44);
+      for (const side of [-1, 1]) {
+        addPainted(
           cloth(
             2,
             3,
-            (i, j) => [s * (0.09 + i * (0.2 - j * 0.035)), -j * 0.17, -0.09 - j * 0.03],
+            (col, row) => [side * (0.09 + col * (0.2 - row * 0.035)), -row * 0.17, -0.09 - row * 0.03],
             () => NAVY,
             { both: true },
           ),
-          0xffffff,
-          0,
-          0,
-          0,
-          f,
+          tails,
         );
       }
     }),
-    held: build((g) => {
-      mesh(box(0.07, 0.62, 0.07), 0x16204f, 0, -0.24, 0.05, g);
-      mesh(box(0.09, 0.14, 0.09), 0xfff4dc, 0, -0.58, 0.05, g);
+    held: build((group) => {
+      mesh(box(0.07, 0.62, 0.07), NAVY, 0, -0.24, 0.05, group);
+      mesh(box(0.09, 0.14, 0.09), CREAM, 0, -0.58, 0.05, group);
     }),
-    icon(g) {
-      poly(g, '#33407e', 27, 66, 24, 18, 46, 12, 46, 66);
-      poly(g, '#16204f', 46, 12, 72, 22, 67, 66, 46, 66);
-      poly(g, '#b06bff', 26, 53, 46, 53, 46, 66, 27, 66);
-      poly(g, '#8a45dc', 46, 53, 68, 53, 67, 66, 46, 66);
-      poly(g, '#33407e', 8, 66, 46, 64, 46, 80, 22, 77);
-      poly(g, '#16204f', 46, 64, 88, 66, 74, 77, 46, 80);
+    icon(pen) {
+      panel(pen, '#33407e', 27, 66, 24, 18, 46, 12, 46, 66);
+      panel(pen, '#16204f', 46, 12, 72, 22, 67, 66, 46, 66);
+      panel(pen, '#b06bff', 26, 53, 46, 53, 46, 66, 27, 66);
+      panel(pen, '#8a45dc', 46, 53, 68, 53, 67, 66, 46, 66);
+      panel(pen, '#33407e', 8, 66, 46, 64, 46, 80, 22, 77);
+      panel(pen, '#16204f', 46, 64, 88, 66, 74, 77, 46, 80);
     },
     help: [
       'The magician',
@@ -399,8 +350,8 @@ export const KIT = {
     name: 'Coach',
     word: 'HUSTLE',
     jingle: [784, 784, 1047],
-    worn: build((g) => {
-      mesh(
+    worn: build((group) => {
+      addPainted(
         folds(
           [
             [0.18, 0.42],
@@ -411,24 +362,20 @@ export const KIT = {
           [0xf0453a, 0xd8382e, 0xf0453a],
           { n: 8, both: true },
         ),
-        0xffffff,
-        0,
-        0,
-        0,
-        g,
+        group,
       );
-      mesh(box(0.52, 0.05, 0.34), CREAM, 0, 0.2, 0.52, g).rotation.x = 0.18;
-      for (const s of [-1, 1]) {
-        mesh(box(0.25, 0.17, 0.05), NAVY, s * 0.15, 0.05, 0.4, g);
+      mesh(box(0.52, 0.05, 0.34), CREAM, 0, 0.2, 0.52, group).rotation.x = 0.18;
+      for (const side of [-1, 1]) {
+        mesh(box(0.25, 0.17, 0.05), NAVY, side * 0.15, 0.05, 0.4, group);
       }
-      mesh(box(0.7, 0.04, 0.04), 0xffce1f, 0, 0.12, 0.4, g);
-      tache(g, 0x3a2418, 1);
+      mesh(box(0.7, 0.04, 0.04), GOLD, 0, 0.12, 0.4, group);
+      moustache(group);
     }),
-    held: clip,
-    belt: wear((g, team) => {
-      jacket(g, (i, j) => (j === 3 ? CREAM : team), { low: 0.06, off: 0.06, rows: 7 });
-      mesh(box(0.05, 0.62, 0.03), CREAM, 0, 0.4, 0.56, g).rotation.x = -0.12;
-      whistle(g);
+    held: clipboard,
+    belt: wear((group, team) => {
+      jacket(group, team);
+      mesh(box(0.05, 0.62, 0.03), CREAM, 0, 0.4, 0.56, group).rotation.x = -0.12;
+      whistle(group);
     }),
     icon: coachIcon,
     help: [
@@ -437,57 +384,58 @@ export const KIT = {
     ],
   },
 };
-// Cards for the reel over your head. Rare ones are gold.
-export const cards = Object.fromEntries(
-  Object.entries(KIT).map(([id, k]) => [
-    id,
-    (rare) =>
-      canvasTex(128, 128, (g) => {
-        const [face, lit, dim] = rare ? ['#ffce1f', '#ffdf6b', '#d9a400'] : ['#fff4dc', '#fffaf0', '#dccba4'];
-        // a dark sheet behind it, so it stands out from the court without an outline
-        poly(g, '#16204f', 16, 4, 128, 4, 128, 108, 112, 128, 4, 128, 4, 18);
-        poly(g, face, 14, 0, 122, 0, 122, 104, 108, 120, 0, 120, 0, 14);
-        poly(g, lit, 14, 0, 58, 0, 28, 120, 0, 120, 0, 14);
-        poly(g, dim, 122, 104, 108, 120, 106, 102);
-        g.translate(4, 4);
-        g.scale(1.18, 1.18);
-        k.icon(g);
-      }),
-  ]),
-);
-// What they come in: see-through, and one flat picture each, so they're easy to ignore and cheap to draw.
-// Folded tracing paper, a little gem with a question in it
-const paper = (rgb, k = 1, size = 128, c = size / 2) =>
-  new T.SpriteMaterial({
-    transparent: true,
-    depthWrite: false,
-    map: canvasTex(size, size, (g) => {
-      const part = (pts, a) => {
-        g.fillStyle = `rgba(${rgb},${Math.min(1, a * k)})`;
-        g.beginPath();
-        pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](c + x, c + y));
-        g.closePath();
-        g.fill();
-      };
-      const at = (i, r) => {
-        const a = (i / 6) * Math.PI * 2;
-        return [Math.sin(a) * r, -Math.cos(a) * r];
-      };
-      for (let i = 0; i < 6; i++) {
-        part([at(i, 60), at(i + 1, 60), at(i + 1, 36), at(i, 36)], [0.6, 0.38, 0.5, 0.66, 0.46, 0.3][i]);
-        part([[0, 0], at(i, 36), at(i + 1, 36)], 0.2);
-      }
-      g.font = "56px 'Bowlby One',Impact,sans-serif";
-      g.textAlign = 'center';
-      g.fillStyle = 'rgba(255,248,232,.95)';
-      g.fillText('?', c, 84);
-    }),
+
+// ---------- The reel over your head ----------
+// Cards by character. Rare ones are gold
+export const cards = Object.fromEntries(Object.keys(KIT).map((id) => [id, (rare) => drawCard(id, rare)]));
+
+function drawCard(id, rare) {
+  const [face, light, dark] = rare ? ['#ffce1f', '#ffdf6b', '#d9a400'] : ['#fff4dc', '#fffaf0', '#dccba4'];
+  return canvasTex(128, 128, (pen) => {
+    // A dark sheet behind it, so it stands out from the court without an outline
+    panel(pen, '#16204f', 16, 4, 128, 4, 128, 108, 112, 128, 4, 128, 4, 18);
+    panel(pen, face, 14, 0, 122, 0, 122, 104, 108, 120, 0, 120, 0, 14);
+    panel(pen, light, 14, 0, 58, 0, 28, 120, 0, 120, 0, 14);
+    panel(pen, dark, 122, 104, 108, 120, 106, 102); // a folded corner
+    pen.translate(4, 4);
+    pen.scale(1.18, 1.18);
+    KIT[id].icon(pen);
   });
-const float = (material) => (parent) => {
-  const s = new T.Sprite(material);
-  s.scale.set(0.95, 0.95, 1);
-  s.position.y = 0.05;
-  parent.add(s);
-  return s;
+}
+
+// ---------- Bubbles ----------
+// What they come in: see-through, and one flat picture each, so they're easy to ignore and cheap to draw.
+// Folded tracing paper, a little gem with a question in it. thickness makes it easier to see
+const SIZE = 128;
+const SHADES = [0.6, 0.38, 0.5, 0.66, 0.46, 0.3]; // of the six sides, as if lit from one of them
+function tracingPaper(rgb, thickness = 1) {
+  const middle = SIZE / 2;
+  const at = (corner, radius) => {
+    const angle = (corner / 6) * FULL_TURN;
+    return [middle + Math.sin(angle) * radius, middle - Math.cos(angle) * radius];
+  };
+  const map = canvasTex(SIZE, SIZE, (pen) => {
+    const shade = (alpha) => `rgba(${rgb},${Math.min(1, alpha * thickness)})`;
+    SHADES.forEach((alpha, i) => {
+      panel(pen, shade(alpha), ...at(i, 60), ...at(i + 1, 60), ...at(i + 1, 36), ...at(i, 36));
+      panel(pen, shade(0.2), middle, middle, ...at(i, 36), ...at(i + 1, 36));
+    });
+    pen.font = "56px 'Bowlby One',Impact,sans-serif";
+    pen.textAlign = 'center';
+    pen.fillStyle = 'rgba(255,248,232,.95)';
+    pen.fillText('?', middle, 84);
+  });
+  return new T.SpriteMaterial({ transparent: true, depthWrite: false, map });
+}
+
+const bubble = (material) => (parent) => {
+  const sprite = new T.Sprite(material);
+  sprite.scale.set(0.95, 0.95, 1);
+  sprite.position.y = 0.05;
+  parent.add(sprite);
+  return sprite;
 };
-export const CRATE = { box: float(paper('120,214,255')), gold: float(paper('255,236,70', 1.45)) };
+export const CRATE = {
+  box: bubble(tracingPaper('120,214,255')),
+  gold: bubble(tracingPaper('255,236,70', 1.45)),
+};

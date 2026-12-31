@@ -159,7 +159,7 @@ $('drop').addEventListener('pointerup', () => {
 const inSteps = (k) => (Math.round(k * 12) / 12).toFixed(2);
 // fx, fz: where the camera is looking
 export function updateHud({ fx, fz }) {
-  const pm = chars[app.meId].p;
+  const pm = chars[app.meId].player;
   const fl = flip();
   const side = app.view === 'side';
   const s = [sim.score, sim.rounds, sim.twists.map((t) => t.id + t.team)].join('|');
@@ -259,14 +259,14 @@ function findTarget() {
   const me = chars[app.meId];
   const my = me.root.position;
   const threat = chars.find(
-    ({ p, root }) =>
-      p.team !== me.p.team &&
-      p.state !== 'down' &&
+    ({ player, root }) =>
+      player.team !== me.player.team &&
+      player.state !== 'down' &&
       offScreen(root.position) &&
-      (p.aim?.v === me.p ||
-        ((p.sprint > 0.5 || p.tell > 0) &&
+      (player.aim?.v === me.player ||
+        ((player.sprint > 0.5 || player.tell > 0) &&
           root.position.distanceTo(my) < 12 &&
-          Math.cos(p.face - Math.atan2(my.x - root.position.x, my.z - root.position.z)) > 0.8)),
+          Math.cos(player.face - Math.atan2(my.x - root.position.x, my.z - root.position.z)) > 0.8)),
   );
   if (threat) {
     return { at: threat.root.position, color: '#ff2e4d' };
@@ -274,9 +274,9 @@ function findTarget() {
   if (offScreen(eye())) {
     return { at: eye(), color: app.lesson?.spot ? 'var(--yellow)' : '' };
   }
-  const mate = chars.find((c) => c.p.team === me.p.team && c !== me);
-  return sim.owner === me.p && mate.p.state !== 'down' && offScreen(mate.root.position)
-    ? { at: mate.root.position, color: me.p.team ? 'var(--yellow)' : '#8fb0ff' }
+  const mate = chars.find((c) => c.player.team === me.player.team && c !== me);
+  return sim.owner === me.player && mate.player.state !== 'down' && offScreen(mate.root.position)
+    ? { at: mate.root.position, color: me.player.team ? 'var(--yellow)' : '#8fb0ff' }
     : null;
 }
 function pointTo(target, fx, fz, fl, side) {

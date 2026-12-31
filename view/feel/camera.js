@@ -1,7 +1,8 @@
 // Following the action, camera punches, the impact frame, and the close-up while aiming.
 import { $, T, app, calm, fx, rand, sim, tune } from '../base/setup.js';
 import { baseFov, cam, mesh, renderer, scene, stage, sun } from '../base/scene.js';
-import { STUDIO, ballMesh, chars, eye } from '../players/characters.js';
+import { ballMesh } from '../players/ball.js';
+import { STUDIO, chars, eye } from '../players/characters.js';
 import { lasers } from '../court/markers.js';
 import { flip } from '../controls/input.js';
 import { tone } from './sound.js';
@@ -99,7 +100,7 @@ export function moveCamera(raw) {
     cam.clearViewOffset();
   }
   const me = chars[app.meId];
-  const pm = me.p;
+  const pm = me.player;
   const fl = app.playing ? flip() : 1;
   const soft = Math.min(raw, 0.033);
   // Camera: behind blue, always looking up the pitch, pulled between player and ball (or whatever a lesson is
@@ -175,7 +176,7 @@ export function draw(raw) {
   } else {
     renderer.render(scene, cam);
   }
-  drawScope(raw, chars[app.meId].p);
+  drawScope(raw, chars[app.meId].player);
 }
 // Impact frame: for an instant the world drops out, leaving ink silhouettes on a burst
 const star = (() => {

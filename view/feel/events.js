@@ -3,7 +3,8 @@
 import { judge } from '../court/arena.js';
 import { TWISTS } from '../../sim/twists.js';
 import { CSS, T, TEAM, app, fx, rand, store } from '../base/setup.js';
-import { chars, knockHat } from '../players/characters.js';
+import { chars } from '../players/characters.js';
+import { knockHat } from '../players/ragdoll.js';
 import { burst, counting, pickupWords, say, special, tally, trail, wave, words } from '../court/particles.js';
 import { boom, punch } from './camera.js';
 import { banner, rewarded, showScore, toast } from '../screens/hud.js';
@@ -519,7 +520,7 @@ const ON = {
     if (near) {
       hiss(700, 0.6, me ? 0.3 : 0.12);
     }
-    burst(e.x, 1.4, e.z, 14, [TEAM[chars[e.by].p.team], 0xfff4dc], 4, 0.2, 0.6);
+    burst(e.x, 1.4, e.z, 14, [TEAM[chars[e.by].player.team], 0xfff4dc], 4, 0.2, 0.6);
     if (me) {
       buzz(20);
     }
@@ -594,7 +595,7 @@ const ON = {
     }
   },
   fling(e, me, near) {
-    const west = chars[e.by].p.item === 'gun';
+    const west = chars[e.by].player.item === 'gun';
     burst(
       e.x,
       e.y,
@@ -729,7 +730,7 @@ const ON = {
   },
   party(e, me, near) {
     fx.hype = 1;
-    burst(e.x, 1.4, e.z, 26, [TEAM[chars[e.by].p.team], 0xfff4dc, 0xffce1f], 6, 0.22, 0.9);
+    burst(e.x, 1.4, e.z, 26, [TEAM[chars[e.by].player.team], 0xfff4dc, 0xffce1f], 6, 0.22, 0.9);
     if (near) {
       (TUNES[e.name] || TUNES.robot).forEach((f, k) => tone(f, f * 0.98, 0.1, 0.13, 'square', k * 0.12));
     }

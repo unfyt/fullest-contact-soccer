@@ -6,7 +6,8 @@ import { SPIN, eligible } from '../../sim/items.js';
 import { ITEMS, ITEM_IDS } from '../../sim/items.js';
 import { CRATE, KIT, cards } from '../players/items.js';
 import { tone } from '../feel/sound.js';
-import { ballMesh, chars } from '../players/characters.js';
+import { ballMesh } from '../players/ball.js';
+import { chars } from '../players/characters.js';
 import { burst, line } from './particles.js';
 
 // Your ring is also your breath: it empties as you sprint
@@ -193,8 +194,8 @@ const bars = chars.map(() => {
 function updateBars() {
   chars.forEach((c, i) => {
     const { back, fill } = bars[i];
-    const k = c.p.hp / HP;
-    back.visible = fill.visible = k < 0.999 && !c.p.roll;
+    const k = c.player.hp / HP;
+    back.visible = fill.visible = k < 0.999 && !c.player.roll;
     if (!back.visible) {
       return;
     }
@@ -229,7 +230,7 @@ const across = new T.Vector3();
 function updateReels() {
   chars.forEach((c, i) => {
     const { slots } = reels[i];
-    const p = c.p;
+    const p = c.player;
     const on = p.roll > 0;
     for (const s of slots) {
       s.visible = on;
@@ -271,7 +272,7 @@ const ropes = chars.map(() => {
 });
 function updateRopes() {
   chars.forEach((c, i) => {
-    const A = c.p.act;
+    const A = c.player.act;
     const v = A?.kind === 'drag' && [...A.hits][0];
     const spin = A?.kind === 'rodeo';
     ropes[i].visible = !!v || spin;
@@ -340,7 +341,7 @@ export function updateMarkers(dt) {
   updateReels();
   updateRopes();
   const me = chars[app.meId];
-  const pm = me.p;
+  const pm = me.player;
   pellets.forEach((m, i) => {
     const s = sim.shots[i];
     m.visible = !!s;
@@ -388,15 +389,15 @@ export function updateMarkers(dt) {
   mark.visible = false;
   chars.forEach((c, i) => {
     // everyone can see who is being aimed at
-    const A = c.p.aim;
+    const A = c.player.aim;
     const m = lasers[i];
     m.visible = !!A?.v;
     if (!m.visible) {
       return;
     }
     const t = chars[A.v.id].root.position;
-    const dx = Math.sin(c.p.face);
-    const dz = Math.cos(c.p.face);
+    const dx = Math.sin(c.player.face);
+    const dz = Math.cos(c.player.face);
     line(
       m,
       tv.set(c.root.position.x + dx * 0.9 + dz * -0.4, 1.25, c.root.position.z + dz * 0.9 + dx * 0.4),
@@ -409,7 +410,7 @@ export function updateMarkers(dt) {
   // who a magician's spell is about to land on: yours, or you
   const trick =
     (pm.act?.kind === 'cast' && [...pm.act.hits][0]) ||
-    (chars.find((c) => c.p.act?.kind === 'cast' && c.p.act.hits.has(pm)) && pm);
+    (chars.find((c) => c.player.act?.kind === 'cast' && c.player.act.hits.has(pm)) && pm);
   if (trick && !mark.visible) {
     const t = chars[trick.id].root.position;
     mark.visible = true;

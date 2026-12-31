@@ -1,7 +1,8 @@
 // Your player: name, skin, hair and hat, with them standing there while you choose. Saved in this browser and
 // used everywhere.
 import { $, app, store } from '../base/setup.js';
-import { SKINS, STYLES, TINTS, chars, restyle } from '../players/characters.js';
+import { SKINS, STYLES, TINTS, restyle } from '../players/body.js';
+import { chars } from '../players/characters.js';
 import { LOOKS, dress, face, owns, saveFace, wear, worn } from '../players/looks.js';
 
 const NAMES = Object.keys(STYLES);
@@ -61,7 +62,7 @@ function draw() {
   $('hairName').textContent = STYLES[NAMES[f.hair]].name;
   $('hatName').textContent = hat ? hat.name : 'No hat';
   $('hatNote').textContent = !got
-    ? `Locked. Win it: ${hat.award[0].toLowerCase()}`
+    ? `Locked. Win it: ${hat.award.title.toLowerCase()}`
     : hat && !hat.hair
       ? 'Covers your hair'
       : '';

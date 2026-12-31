@@ -200,19 +200,19 @@ export function updateFans(dt) {
     spot.scale.setScalar(0.35 + k * 0.65);
     ring.scale.setScalar(1.6 - k * 0.6);
   }
-  const hit = chars.find((c) => c.p.act?.kind === 'smack' && c.p.act.header);
+  const hit = chars.find((c) => c.player.act?.kind === 'smack' && c.player.act.header);
   swish.visible = !!hit;
   if (hit) {
-    const k = 1 - hit.p.act.t / SMACK.swing;
+    const k = 1 - hit.player.act.t / SMACK.swing;
     const q = hit.root.position;
     swish.position.x = q.x;
     swish.position.z = q.z;
-    swish.rotation.y = hit.p.face + Math.PI - 2.37 + k * 2.4;
+    swish.rotation.y = hit.player.face + Math.PI - 2.37 + k * 2.4;
     swish.material.opacity = 0.75 * (1 - k * 0.7);
   }
   signs.forEach((g, i) => {
     const c = chars[i];
-    g.visible = c.p.act?.kind === 'sub' && c.p.state === 'act';
+    g.visible = c.player.act?.kind === 'sub' && c.player.state === 'act';
     if (g.visible) {
       g.position.set(c.root.position.x, 3, c.root.position.z);
     }

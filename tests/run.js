@@ -81,7 +81,10 @@ const TOUCHES = [
   [/^net(\.js|\/\w+\.js)$/, ['net', 'page:online']],
   [/^view\/(players\/items|court\/fans)\.js$/, ['page:characters', 'page:effects', 'stress']],
   [/^view\/players\/poses\.js$/, ['moves', 'page:characters', 'page:effects', 'page:ending', 'stress']],
-  [/^view\/players\/characters\.js$/, ['page:characters', 'page:effects', 'page:ending', 'stress']],
+  [
+    /^view\/players\/(ball|body|loose|ragdoll|characters)\.js$/,
+    ['page:characters', 'page:effects', 'page:ending', 'stress'],
+  ],
   [/^view\/court\/markers\.js$/, ['page:characters', 'page:effects', 'page:touch', 'stress']],
   [/^view\/court\/particles\.js$/, ['page:effects', 'stress']],
   [/^view\/(feel\/events|feel\/sound|court\/crowd)\.js$/, ['page:effects', 'page:match', 'stress']],

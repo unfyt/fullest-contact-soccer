@@ -88,7 +88,7 @@ let landed = false;
 const at = new T.Vector3();
 export function updateCrowd(dt) {
   for (const c of chars) {
-    if (c.p.wet > 0 && c.p.state === 'up' && dt && Math.random() < dt * 20) {
+    if (c.player.wet > 0 && c.player.state === 'up' && dt && Math.random() < dt * 20) {
       burst(c.root.position.x, 0.1, c.root.position.z, 1, [0x5a3320, 0x9be8ff], 1.5, 0.13, 0.35);
     }
   }

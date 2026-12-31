@@ -81,6 +81,9 @@ export const mesh = (shape, look, x = 0, y = 0, z = 0, parent = scene, shadow = 
   return made;
 };
 
+// A shape with its own colours painted on, like the ones cloth, folds and decal make
+export const addPainted = (shape, parent) => mesh(shape, painted, 0, 0, 0, parent);
+
 // A picture drawn in code. draw gets the canvas to draw on
 export const canvasTex = (width, height, draw) => {
   const canvas = document.createElement('canvas');
