@@ -62,7 +62,7 @@ const CLOCKS = [
 export function createUpdate(sim, kit) {
   const { players, tune } = sim;
   const { emit, attack, at, mateOf, on, flat, go, cast, dropItem, wearIt, runOut } = kit;
-  const { stand, tire, gait, doing, settled, bowl, fresh, dodge, charge, doKick, doFire } = kit;
+  const { stand, coast, tire, gait, doing, settled, bowl, fresh, dodge, charge, doKick, doFire } = kit;
 
   function updatePlayer(player) {
     if (player.stop > 0) {
@@ -260,8 +260,7 @@ export function createUpdate(sim, kit) {
   }
 
   function stagger(player) {
-    const { x, z } = player.body.linvel();
-    go(player, x * 0.9, z * 0.9);
+    coast(player, 0.9);
     player.t -= STEP;
     if (player.t <= 0) {
       player.state = 'up';

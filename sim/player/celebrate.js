@@ -3,7 +3,7 @@
 import { DUO, PARTY, SOLO, heading, partyOf, wrap } from '../rules.js';
 
 export function createCelebrate(sim, kit) {
-  const { rnd, emit, at, flat, mateOf, go, act, angTo, knock } = kit;
+  const { rnd, emit, at, flat, mateOf, go, coast, act, finish, angTo, knock } = kit;
 
   function celebrate(player) {
     if (!kit.canParty(player) || player.state !== 'up') {
@@ -43,8 +43,7 @@ export function createCelebrate(sim, kit) {
     const [mate] = move.hits;
     const mateWasFlattened = mate && mate.act?.kind !== 'party';
     if (move.t <= 0 || mateWasFlattened) {
-      player.state = 'up';
-      player.act = null;
+      finish(player);
       return;
     }
     const { dx, dz } = heading(player.face);
@@ -58,8 +57,7 @@ export function createCelebrate(sim, kit) {
       joinIn(player, mate, name);
       return;
     }
-    const { x, z } = player.body.linvel();
-    go(player, x * 0.8, z * 0.8);
+    coast(player, 0.8);
     if (name === 'five' && move.n < 30 && elapsed > 0.95) {
       slap(player, mate, dx, dz);
     }

@@ -49,7 +49,7 @@ const TOUCHES = [
     /^sim\/items\.js$/,
     ['moves', 'characters', 'coach', 'combat', 'lessons', 'sim', 'save', 'page:characters'],
   ],
-  [/^sim\/characters\/coach\.js$/, ['moves', 'coach', 'sim', 'save', 'page:characters']],
+  [/^sim\/characters\/(coach|fans)\.js$/, ['moves', 'coach', 'sim', 'save', 'page:characters']],
   [/^sim\/characters\//, ['moves', 'characters', 'sim', 'save', 'page:characters']],
   [/^sim\/crowd\.js$/, ['crowd', 'moves', 'sim', 'save', 'page:match']],
   [/^sim\/bots\.js$/, ['combat', 'sim', 'lessons', 'page:match']],

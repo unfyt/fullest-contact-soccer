@@ -75,7 +75,7 @@ const FRESH = {
 
 export function createPlayers(sim, R, kit) {
   const { players, world } = sim;
-  const { emit, at, flat, mateOf } = kit;
+  const { emit, at, flat, go, mateOf } = kit;
 
   const noStats = () => Object.fromEntries(STATS.map((name) => [name, 0]));
 
@@ -137,6 +137,18 @@ export function createPlayers(sim, R, kit) {
   function act(player, kind, seconds, hits = []) {
     player.state = 'act';
     player.act = { kind, n: 0, t: seconds, dur: seconds, hits: new Set(hits) };
+  }
+
+  // Done with it, and back on your feet
+  function finish(player) {
+    player.state = 'up';
+    player.act = null;
+  }
+
+  // Slow down by yourself. keep is how much of your speed is left after each tick
+  function coast(player, keep) {
+    const { x, z } = player.body.linvel();
+    go(player, x * keep, z * keep);
   }
 
   // Use some breath. Run out, and there's no sprinting until you ease off and get some back
@@ -248,7 +260,21 @@ export function createPlayers(sim, R, kit) {
     return !!doing(player).flick || aboutToLevitate;
   }
 
-  Object.assign(kit, { noStats, stand, reset, act, tire, pick, angTo, gait, atPeel, doing, settled });
+  Object.assign(kit, {
+    noStats,
+    stand,
+    reset,
+    act,
+    finish,
+    coast,
+    tire,
+    pick,
+    angTo,
+    gait,
+    atPeel,
+    doing,
+    settled,
+  });
   // Characters are made below, but getting hit has to ask the luchador
   kit.parried = (...args) => WORN.luchador.parried(...args);
   Object.assign(kit, createHits(sim, kit));

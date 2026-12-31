@@ -7,7 +7,25 @@ const PUNCH = { dur: 0.2, speed: 14, reach: 1.25 };
 
 export function createFire(sim, kit) {
   const { players, ball, tune } = sim;
-  const { emit, at, flat, go, drop, shoot, act, tire, pick, angTo, atPeel, slipped, knock, stun, miss } = kit;
+  const {
+    emit,
+    at,
+    flat,
+    go,
+    coast,
+    drop,
+    shoot,
+    act,
+    finish,
+    tire,
+    pick,
+    angTo,
+    atPeel,
+    slipped,
+    knock,
+    stun,
+    miss,
+  } = kit;
 
   function doFire(player, speed) {
     if (kit.canParty(player)) {
@@ -32,11 +50,6 @@ export function createFire(sim, kit) {
   // How far someone is from just in front of you
   function gapInFront(from, { dx, dz }, target) {
     return Math.hypot(target.x - from.x - dx * 0.7, target.z - from.z - dz * 0.7);
-  }
-
-  function finish(player) {
-    player.state = 'up';
-    player.act = null;
   }
 
   // ---------- Punch ----------
@@ -148,8 +161,7 @@ export function createFire(sim, kit) {
     const move = player.act;
     const from = at(player);
     if (move.t > DIVE.dur) {
-      const { x, z } = player.body.linvel();
-      go(player, x * 0.93, z * 0.93); // still crouching
+      coast(player, 0.93); // still crouching
       return;
     }
     if (move.t + STEP > DIVE.dur) {
@@ -284,8 +296,7 @@ export function createFire(sim, kit) {
       return;
     }
     if (move.t > BARGE.dur) {
-      const { x, z } = player.body.linvel();
-      go(player, x * 0.8, z * 0.8); // still crouching
+      coast(player, 0.8); // still crouching
       return;
     }
     const from = at(player);

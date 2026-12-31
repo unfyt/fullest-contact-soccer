@@ -11,7 +11,7 @@ Read `SOUL.md` before designing anything new. It says what the game is trying to
 - **Anything you can see gets mocked first.** Two to four options as screenshots from the real game, one recommended, then build only what was picked. Mocks live outside this folder.
 - **Then it goes live.** Finished, tested work is pushed to `main` without asking, because it gets tried on a phone from the live page. So say what to look for on a phone.
 - **Look at the screenshots yourself before calling it done**, at 390x780, 320x454 and sideways. The tests have passed with a headless crowd and with a camera pointing at the floor.
-- **Write code for a person to read.** One step per line, real names (`player` and `victim`, not `p` and `v`), and short functions that each do one thing. Comments go above what they describe. All of it used to be squashed onto a few long lines, and nobody could follow it. `npm run format` does the spacing, and the tests fail without it, but only you can do the names. Copy the style of `sim/player/`, `sim/ball.js` and `sim/match.js`. The rest still has one-letter names and gets fixed a few files at a time: characters and bots next, then the rest of `sim/`, `net.js` and `game.js`, then `view/`, then the tests. The names of fields on a player (`cdFire`, `act.t`) are used everywhere, so they stay until that's done.
+- **Write code for a person to read.** One step per line, real names (`player` and `victim`, not `p` and `v`), and short functions that each do one thing. Comments go above what they describe. All of it used to be squashed onto a few long lines, and nobody could follow it. `npm run format` does the spacing, and the tests fail without it, but only you can do the names. Copy the style of `sim/player/`, `sim/characters/`, `sim/bots.js`, `sim/ball.js` and `sim/match.js`. The rest still has one-letter names and gets fixed a few files at a time: the rest of `sim/`, `net.js` and `game.js` next, then `view/`, then the tests. The names of fields on a player (`cdFire`, `act.t`) are used everywhere, so they stay until that's done.
 - **Write down why** in "Design decisions" when something is chosen or turned down, and in `SOUL.md` when it says something about taste.
 
 ## Files
@@ -27,11 +27,11 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `sim/arena.js`: walls, goals, and whether the ball is in one.
 - `sim/match.js`: kickoffs, what a goal is worth, rounds, house rules and who wins.
 - `sim/rules.js`: shared numbers and small maths.
-- `sim/characters/`: a file for each character: their numbers, their moves, and what bots do with them. The coach's also has the fans who play for him, the punt, and being sent into the stands.
+- `sim/characters/`: a file for each character: their numbers, their moves, and what bots do with them. The coach's also has the punt and being sent into the stands, and the fans who play for him are in `fans.js`.
 - `sim/items.js`: the list of characters, crates, and picking up, running out of and dropping a character.
 - `sim/twists.js`: the house rules losers pick from, and which team each one lands on.
 - `sim/crowd.js`: what the crowd joins in with: a banana peel, a spilled drink, a dog.
-- `sim/bots.js`: how bots choose their input.
+- `sim/bots.js`: how bots choose their input. `think` is a list of things to do, most urgent first, and the rest is one function for each.
 - `sim/lessons.js`: the tutorial, as steps that wait for you to do the thing.
 - `sim/snapshot.js`: `save` and `load`.
 

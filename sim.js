@@ -47,9 +47,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     prank: null,
     prankT: PRANK.first,
   };
-  // What the files lend each other. Each adds its own, so one made earlier has to ask for a later one's as
-  // kit.name() when it needs it Seeded, and part of the saved state, so a guest replaying the same moment
-  // gets the same bounce
+  // Seeded, and part of the saved state, so a guest replaying the same moment gets the same bounce
   const rnd = () => {
     let t = (sim.rng = (sim.rng + 0x6d2b79f5) | 0);
     t = Math.imul(t ^ (t >>> 15), 1 | t);
@@ -64,6 +62,8 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   const on = (id, team = -1) => sim.twists.some((t) => t.id === id && (t.team === team || t.team < 0));
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const go = (p, x, z) => p.body.setLinvel({ x, y: p.body.linvel().y, z }, true);
+  // What the files lend each other. Each adds its own, so one made earlier has to ask for a later one's as
+  // kit.name() when it needs it
   const kit = { rnd, emit, attack, at, mateOf, on, flat, go };
   // Walls, ball, then players: the physics depends on the order they're made in
   Object.assign(kit, createArena(sim, R, kit));

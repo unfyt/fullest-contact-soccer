@@ -4,7 +4,7 @@ import { RODEO } from '../characters/cowboy.js';
 
 export function createShared(sim, kit) {
   const { tune } = sim;
-  const { emit, attack, at, go, goalAt, drop, fling, spend, act, settled, interrupt } = kit;
+  const { emit, attack, at, go, goalAt, drop, fling, spend, act, finish, settled, interrupt } = kit;
 
   // ---------- People ----------
   // Put someone here, but never in a wall
@@ -64,8 +64,7 @@ export function createShared(sim, kit) {
   // The start of every tick of one: false if that's over, because they lost the ball or sent it
   function kept(player, numbers) {
     if (sim.owner !== player) {
-      player.state = 'up';
-      player.act = null;
+      finish(player);
       return false;
     }
     steer(player, tune.speed * numbers.pace);

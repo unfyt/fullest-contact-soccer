@@ -360,6 +360,7 @@ export function createBall(sim, R, kit) {
 
   return {
     fat,
+    putInside,
     fitBall,
     setBounce,
     spot,

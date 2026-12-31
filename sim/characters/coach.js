@@ -1,36 +1,17 @@
 // The coach: a fan off the stands to play for you, a smack with a clipboard, a tackle that puts them in the
-// stands, and a very high kick. A fan is not a fifth player. Like the dog, he's a few numbers in sim.fans
-// that run about and can be hit, so everything else can go on counting to four. team and k (0 or 1) say who
-// he is, by whose idea it was, now what he's doing (see NOW), t how long he's been doing it, sx which side he
-// came from. kick and bump are waits, before he can touch the ball again and before he can walk into someone
-// again.
-import { G, PITCH, STAND_Y, STEP, clamp, mix, wrap } from '../rules.js';
+// stands, and a very high kick. The fans themselves are in fans.js.
+import { G, PITCH, STAND_Y, STEP, ZERO, clamp, heading, mix, wrap } from '../rules.js';
+import { NOW, createFans } from './fans.js';
 
-// over the boards, playing, knocked over, going home
-export const NOW = { climb: 0, play: 1, flat: 2, home: 3 };
-// max: on each team. wild: how far off his kicks can be, in radians. sorry: how long he staggers you for
-export const FAN = {
-  max: 2,
-  climb: 0.9,
-  lasts: 10,
-  tired: 2,
-  speed: 6,
-  puffed: 1.6,
-  home: 4.5,
-  flat: 1.7,
-  wide: 1.1,
-  hit: 1.5,
-  kick: 15,
-  wild: 0.9,
-  sorry: 0.4,
-};
-// SUB: how long he holds the sign up
+export const SUB = 0.7; // how long he holds the sign up
 export const SMACK = { ready: 0.18, swing: 0.24, lunge: 12, reach: 1.9, cone: 1.2, dmg: 12, cost: 0.3 };
-export const SUB = 0.7;
+// air: seconds until it lands. far: how many metres it goes. wide: how close to where it lands floors you
 export const PUNT = { ready: 0.35, air: 1.55, far: 15, wide: 1.4, dmg: 35 };
-// being sent off: seconds over, sitting there and climbing back, longer if it was a knockout. out: how far
+// Being sent off: seconds going over, sitting there and climbing back, and extra for a knockout. out: how far
 // behind the boards
 export const OFF = { fly: 0.6, sit: 0.6, back: 0.5, ko: 0.6, out: 1.2 };
+const HALF_W = PITCH.w / 2;
+const HALF_L = PITCH.l / 2;
 
 export const coach = {
   ammo: 2,
@@ -38,480 +19,332 @@ export const coach = {
   create,
 };
 
-function create(
-  sim,
-  {
-    at,
-    attack,
-    flat,
-    emit,
-    rnd,
-    knock,
-    stun,
-    act,
-    go,
-    tire,
-    miss,
-    spend,
-    regain,
-    slipped,
-    parried,
-    pick,
-    angTo,
-    steer,
-    stand,
-  },
-) {
+function create(sim, kit) {
   const { players, ball, tune } = sim;
-  const { w, l } = PITCH;
-  const mine = (team) => sim.fans.filter((f) => f.team === team && f.now < NOW.flat);
-  const full = (p) => mine(p.team).length >= FAN.max;
+  const { at, flat, emit, go, coast, act, finish, stand, steer, pick, angTo } = kit;
+  const { knock, stun, miss, regain, slipped, parried, putInside } = kit;
+  const { benchFull, callFan, runFans, flatten, fanNear } = createFans(sim, kit);
 
-  // ---------- His moves ----------
-  function sub(p) {
-    if (full(p)) {
-      smack(p);
+  // ---------- Standing: call a fan ----------
+  function signal(player) {
+    if (benchFull(player)) {
+      smack(player);
       return;
     }
-    p.cdFire = 1;
-    act(p, 'sub', SUB);
-    emit('signal', at(p), { by: p.id });
+    player.cdFire = 1;
+    act(player, 'sub', SUB);
+    emit('signal', at(player), { by: player.id });
   }
-  // the clipboard, wound up behind him while he keeps running, then round in front
-  function smack(p) {
-    const v = pick(p, p.face, 0.9, 4.5);
-    const f = !v && fanNear(p);
-    const q = at(p);
-    const u = p.body.linvel();
-    if (v) {
-      p.face = angTo(p, v, 1 / SMACK.lunge);
-    } else if (f) {
-      p.face = Math.atan2(f.x - q.x, f.z - q.z);
+
+  function signalling(player) {
+    coast(player, 0.75);
+    if (player.act.t <= 0) {
+      finish(player);
+      callFan(player);
     }
-    p.cdFire = 0.9;
-    act(p, 'smack', SMACK.ready + SMACK.swing);
-    p.act.n = Math.min(SMACK.lunge, Math.max(tune.speed * 0.85, Math.hypot(u.x, u.z)));
-    emit('backswing', q, { by: p.id }); // n: how fast he was going
   }
-  function smacking(p) {
-    const A = p.act;
-    const q = at(p);
-    const fx = Math.sin(p.face);
-    const fz = Math.cos(p.face);
-    const swing = A.t <= SMACK.swing;
-    const sp = swing ? SMACK.lunge : A.n;
-    go(p, fx * sp, fz * sp);
-    if (swing && !A.header) {
-      A.header = true;
-      emit('swipe', q, { by: p.id });
+
+  // ---------- Jogging: the clipboard ----------
+  // Wound up behind him while he keeps running, then round in front
+  function smack(player) {
+    const from = at(player);
+    const { x, z } = player.body.linvel();
+    const victim = pick(player, player.face, 0.9, 4.5);
+    const fan = !victim && fanNear(player);
+    if (victim) {
+      player.face = angTo(player, victim, 1 / SMACK.lunge);
+    } else if (fan) {
+      player.face = Math.atan2(fan.x - from.x, fan.z - from.z);
     }
-    if (swing) {
-      for (const v of players) {
-        if (
-          v.team === p.team ||
-          A.hits.has(v) ||
-          v.state === 'down' ||
-          v.state === 'held' ||
-          flat(at(v), q) > SMACK.reach ||
-          Math.abs(wrap(angTo(p, v) - p.face)) > SMACK.cone
-        ) {
-          continue;
-        }
-        const had = sim.owner === v;
-        A.hits.add(v);
-        if (
-          stun(v, fz * 0.8 + fx * 0.3, -fx * 0.8 + fz * 0.3, p, SMACK.dmg, { t: 0.65, push: 9, stop: 0.06 })
-        ) {
-          // knocked aside, so they aren't in his way
-          A.landed = true;
-          p.miss = 0;
-          emit('smack', at(v), { by: p.id, victim: v.id });
-          // out in front, to run on to
-          if (had) {
-            ball.setTranslation(
-              {
-                x: clamp(q.x + fx * 1.3, sim.ballR - w / 2, w / 2 - sim.ballR),
-                y: sim.ballR,
-                z: clamp(q.z + fz * 1.3, sim.ballR - l / 2, l / 2 - sim.ballR),
-              },
-              true,
-            );
-            ball.setLinvel({ x: fx * 9, y: 1, z: fz * 9 }, true);
-            p.noGrab = 0;
-          }
-        }
-        if (p.act !== A) {
-          return;
+    player.cdFire = 0.9;
+    act(player, 'smack', SMACK.ready + SMACK.swing);
+    // n: how fast he was going, so he can keep it up
+    player.act.n = Math.min(SMACK.lunge, Math.max(tune.speed * 0.85, Math.hypot(x, z)));
+    emit('backswing', from, { by: player.id });
+  }
+
+  function smacking(player) {
+    const move = player.act;
+    const facing = heading(player.face);
+    const swinging = move.t <= SMACK.swing;
+    const speed = swinging ? SMACK.lunge : move.n;
+    go(player, facing.dx * speed, facing.dz * speed);
+    if (swinging) {
+      // header: whether the swing has been heard yet
+      if (!move.header) {
+        move.header = true;
+        emit('swipe', at(player), { by: player.id });
+      }
+      swingAt(player, move, facing);
+    }
+
+    const reversed = player.act !== move;
+    if (reversed || move.t > 0) {
+      return;
+    }
+    finish(player);
+    if (move.landed) {
+      go(player, facing.dx * tune.speed, facing.dz * tune.speed);
+    } else {
+      miss(player, 0.5, SMACK.cost);
+    }
+  }
+
+  function swingAt(player, move, { dx, dz }) {
+    for (const victim of players) {
+      if (move.hits.has(victim) || !canSmack(player, victim)) {
+        continue;
+      }
+      const hadBall = sim.owner === victim;
+      move.hits.add(victim);
+      // Knocked aside, so they aren't in his way
+      const asideX = dz * 0.8 + dx * 0.3;
+      const asideZ = -dx * 0.8 + dz * 0.3;
+      if (stun(victim, asideX, asideZ, player, SMACK.dmg, { t: 0.65, push: 9, stop: 0.06 })) {
+        move.landed = true;
+        player.miss = 0;
+        emit('smack', at(victim), { by: player.id, victim: victim.id });
+        if (hadBall) {
+          popBallOut(player, dx, dz);
         }
       }
+      if (player.act !== move) {
+        return;
+      }
     }
-    if (A.t > 0) {
-      return;
-    }
-    const { landed } = A;
-    p.state = 'up';
-    p.act = null;
-    if (landed) {
-      go(p, fx * tune.speed, fz * tune.speed);
-    } else {
-      miss(p, 0.5, SMACK.cost);
-    }
-  }
-  function punt(p) {
-    p.cdFire = 1;
-    p.sprint = 0;
-    act(p, 'punt', PUNT.ready);
-    emit('crouch', at(p), { by: p.id });
-  }
-  // the nearest side, a bit ahead of him
-  function come(p) {
-    const q = at(p);
-    const s = q.x < 0 ? -1 : 1;
-    const x = s * (w / 2 + 2.6);
-    const z = clamp(q.z + attack(p.team) * 2, -l / 2 + 3, l / 2 - 3);
-    const k = mine(p.team).some((f) => f.k === 0) ? 1 : 0;
-    sim.fans = sim.fans.filter((f) => f.team !== p.team || f.k !== k);
-    spend(p);
-    sim.fans.push({
-      team: p.team,
-      k,
-      by: p.id,
-      now: NOW.climb,
-      x,
-      z,
-      vx: 0,
-      vz: 0,
-      sx: s,
-      t: 0,
-      kick: 0,
-      bump: 0,
-    });
-    emit('sub', { x: (s * w) / 2, y: 1, z }, { by: p.id });
-  }
-  function boot(p) {
-    // leans toward someone, if they're far enough to go over
-    const q = at(p);
-    const v = pick(p, p.face, 0.35, 20);
-    const far = v ? flat(at(v), q) : 0;
-    const u = v?.body.linvel();
-    const on = far > 6;
-    const x = clamp(on ? at(v).x + u.x * 0.5 : q.x + Math.sin(p.face) * PUNT.far, -w / 2 + 2, w / 2 - 2);
-    const z = clamp(on ? at(v).z + u.z * 0.5 : q.z + Math.cos(p.face) * PUNT.far, -l / 2 + 3, l / 2 - 3);
-    const fx = Math.sin(p.face);
-    const fz = Math.cos(p.face);
-    const bx = clamp(q.x + fx * 0.9, -w / 2 + 1, w / 2 - 1);
-    const bz = clamp(q.z + fz * 0.9, -l / 2 + 1, l / 2 - 1);
-    ball.setTranslation({ x: bx, y: 1.3, z: bz }, true);
-    ball.setAngvel({ x: fz * 9, y: 0, z: -fx * 9 }, true);
-    sim.owner = null;
-    sim.hot = null;
-    sim.lastTouch = p;
-    p.noGrab = 0.8;
-    p.kickAnim = 0.3;
-    sim.lob = { x, z, vx: (x - bx) / PUNT.air, vz: (z - bz) / PUNT.air, t: 0, by: p.id };
-    emit('punt', q, { by: p.id, dx: fx, dz: fz });
-  }
-  function signalling(p) {
-    const v = p.body.linvel();
-    go(p, v.x * 0.75, v.z * 0.75);
-    if (p.act.t <= 0) {
-      p.state = 'up';
-      p.act = null;
-      come(p);
-    }
-  }
-  // up to the punt. Lose the ball first and there isn't one
-  function winding(p) {
-    steer(p, tune.speed * 0.4);
-    if (sim.owner !== p) {
-      p.state = 'up';
-      p.act = null;
-      p.slow = 0.3;
-      return;
-    }
-    if (p.act.t <= 0) {
-      p.state = 'up';
-      p.act = null;
-      boot(p);
-    }
-  }
-  // Take a lap: over the boards, a moment to think about it, and back over. It's how his dive ends
-  function sendOff(p, v) {
-    if (
-      v.state === 'held' ||
-      v.inv > 0 ||
-      slipped(v, p) ||
-      parried(v, p) ||
-      !knock(v, Math.sin(p.face), Math.cos(p.face), 10, p, { kind: 'lap', dmg: 30, stop: 0.12 })
-    ) {
-      return;
-    }
-    const q = at(v);
-    v.off = OFF.fly + OFF.sit + OFF.back + (v.hp > 0 ? 0 : OFF.ko);
-    v.offX = q.x || 0.01;
-    v.offZ = q.z;
-    v.col.setSensor(true);
-    p.state = 'up';
-    p.act = null;
-    p.sprint = 0;
-    p.miss = 0;
-    p.slow = 0.25;
-    regain(p);
-  }
-  function lap(p, mashed) {
-    if (mashed && p.off > OFF.back) {
-      p.off = Math.max(OFF.back, p.off - 0.05);
-    }
-    p.off -= STEP;
-    const s = Math.sign(p.offX);
-    const z = clamp(p.offZ, -l / 2 + 3, l / 2 - 3);
-    const x = s * (w / 2 + OFF.out);
-    const inside = s * (w / 2 - 1.1);
-    const T = OFF.fly + OFF.sit + OFF.back;
-    if (p.off <= 0) {
-      p.body.setTranslation({ x: inside, y: STAND_Y, z }, true);
-      p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-      stand(p);
-      p.inv = 1;
-      emit('up', at(p), { by: p.id });
-      return;
-    }
-    const up = clamp((T - p.off) / OFF.fly, 0, 1);
-    const back = clamp(1 - p.off / OFF.back, 0, 1);
-    p.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
-    if (up >= 1) {
-      p.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    }
-    if (back > 0) {
-      p.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
-      p.face = Math.atan2(-s, 0);
-    }
-    p.body.setTranslation(
-      back > 0
-        ? { x: mix(x, inside, back), y: STAND_Y + Math.sin(back * Math.PI) * 1.3, z }
-        : {
-            x: mix(p.offX, x, up),
-            y: mix(STAND_Y, 0.6, up) + Math.sin(up * Math.PI) * 3.2,
-            z: mix(p.offZ, z, up),
-          },
-      true,
-    );
   }
 
-  // ---------- The ball, coming down ----------
-  // It follows its arc exactly, so it lands where the ring says. Everyone near there goes down, friends too
-  function falling() {
-    const L = sim.lob;
-    if (!L) {
+  const canSmack = (player, victim) =>
+    victim.team !== player.team &&
+    victim.state !== 'down' &&
+    victim.state !== 'held' &&
+    flat(at(victim), at(player)) <= SMACK.reach &&
+    Math.abs(wrap(angTo(player, victim) - player.face)) <= SMACK.cone;
+
+  // Out in front, to run on to
+  function popBallOut(player, dx, dz) {
+    const from = at(player);
+    putInside(from.x + dx * 1.3, sim.ballR, from.z + dz * 1.3);
+    ball.setLinvel({ x: dx * 9, y: 1, z: dz * 9 }, true);
+    player.noGrab = 0;
+  }
+
+  // ---------- Take a lap, which is how his dive ends ----------
+  // Over the boards, a moment to think about it, and back over
+  function sendOff(player, victim) {
+    if (victim.state === 'held' || victim.inv > 0 || slipped(victim, player) || parried(victim, player)) {
+      return;
+    }
+    const { dx, dz } = heading(player.face);
+    if (!knock(victim, dx, dz, 10, player, { kind: 'lap', dmg: 30, stop: 0.12 })) {
+      return;
+    }
+    const from = at(victim);
+    victim.off = OFF.fly + OFF.sit + OFF.back + (victim.hp > 0 ? 0 : OFF.ko);
+    victim.offX = from.x || 0.01; // never 0, because its sign is the side they go over
+    victim.offZ = from.z;
+    victim.col.setSensor(true);
+    finish(player);
+    player.sprint = 0;
+    player.miss = 0;
+    player.slow = 0.25;
+    regain(player);
+  }
+
+  // One tick of it, for whoever was sent. player.off counts down
+  function lap(player, mashed) {
+    if (mashed && player.off > OFF.back) {
+      player.off = Math.max(OFF.back, player.off - 0.05);
+    }
+    player.off -= STEP;
+
+    const { body } = player;
+    const side = Math.sign(player.offX);
+    const seat = {
+      x: side * (HALF_W + OFF.out),
+      y: 0.6,
+      z: clamp(player.offZ, -HALF_L + 3, HALF_L - 3),
+    };
+    const landing = { x: side * (HALF_W - 1.1), y: STAND_Y, z: seat.z };
+    body.setLinvel(ZERO, true);
+    if (player.off <= 0) {
+      body.setTranslation(landing, true);
+      stand(player);
+      player.inv = 1;
+      emit('up', at(player), { by: player.id });
+    } else if (player.off < OFF.back) {
+      climbBack(player, seat, landing, side);
+    } else {
+      flyOver(player, seat);
+    }
+  }
+
+  function flyOver(player, seat) {
+    const elapsed = OFF.fly + OFF.sit + OFF.back - player.off;
+    const over = clamp(elapsed / OFF.fly, 0, 1);
+    if (over >= 1) {
+      player.body.setAngvel(ZERO, true);
+    }
+    const position = {
+      x: mix(player.offX, seat.x, over),
+      y: mix(STAND_Y, seat.y, over) + Math.sin(over * Math.PI) * 3.2,
+      z: mix(player.offZ, seat.z, over),
+    };
+    player.body.setTranslation(position, true);
+  }
+
+  function climbBack(player, seat, landing, side) {
+    const back = clamp(1 - player.off / OFF.back, 0, 1);
+    player.body.setAngvel(ZERO, true);
+    player.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    player.face = Math.atan2(-side, 0);
+    const position = {
+      x: mix(seat.x, landing.x, back),
+      y: STAND_Y + Math.sin(back * Math.PI) * 1.3,
+      z: seat.z,
+    };
+    player.body.setTranslation(position, true);
+  }
+
+  // ---------- With the ball: the punt ----------
+  function punt(player) {
+    player.cdFire = 1;
+    player.sprint = 0;
+    act(player, 'punt', PUNT.ready);
+    emit('crouch', at(player), { by: player.id });
+  }
+
+  // Lose the ball first and there isn't one
+  function windingUp(player) {
+    steer(player, tune.speed * 0.4);
+    if (sim.owner !== player) {
+      finish(player);
+      player.slow = 0.3;
+    } else if (player.act.t <= 0) {
+      finish(player);
+      boot(player);
+    }
+  }
+
+  // sim.lob is a punt in the air: x and z are where it lands, vx and vz how fast it's going there, t for how
+  // long so far, and by who kicked it
+  function boot(player) {
+    const from = at(player);
+    const { dx, dz } = heading(player.face);
+    const target = puntTarget(player);
+    const startX = clamp(from.x + dx * 0.9, -HALF_W + 1, HALF_W - 1);
+    const startZ = clamp(from.z + dz * 0.9, -HALF_L + 1, HALF_L - 1);
+    ball.setTranslation({ x: startX, y: 1.3, z: startZ }, true);
+    ball.setAngvel({ x: dz * 9, y: 0, z: -dx * 9 }, true);
+    sim.owner = null;
+    sim.hot = null;
+    sim.lastTouch = player;
+    player.noGrab = 0.8;
+    player.kickAnim = 0.3;
+    sim.lob = {
+      x: target.x,
+      z: target.z,
+      vx: (target.x - startX) / PUNT.air,
+      vz: (target.z - startZ) / PUNT.air,
+      t: 0,
+      by: player.id,
+    };
+    emit('punt', from, { by: player.id, dx, dz });
+  }
+
+  // It leans toward someone, if they're far enough away to go over
+  function puntTarget(player) {
+    const from = at(player);
+    const { dx, dz } = heading(player.face);
+    let x = from.x + dx * PUNT.far;
+    let z = from.z + dz * PUNT.far;
+    const victim = pick(player, player.face, 0.35, 20);
+    if (victim && flat(at(victim), from) > 6) {
+      const position = at(victim);
+      const running = victim.body.linvel();
+      x = position.x + running.x * 0.5;
+      z = position.z + running.z * 0.5;
+    }
+    return { x: clamp(x, -HALF_W + 2, HALF_W - 2), z: clamp(z, -HALF_L + 3, HALF_L - 3) };
+  }
+
+  // It follows its arc exactly, so it lands where the ring says
+  function dropPunt() {
+    const { lob } = sim;
+    if (!lob) {
       return;
     }
     if (sim.owner || sim.phase !== 'play') {
       sim.lob = null;
       return;
     }
-    L.t += STEP;
-    ball.setLinvel({ x: L.vx, y: G * (PUNT.air / 2 - L.t), z: L.vz }, true);
-    const under = (v) => v.id !== L.by && flat(at(v), L) < PUNT.wide;
-    // heads are higher than the floor
-    if (L.t < PUNT.air - 0.1 || (L.t < PUNT.air && !players.some(under))) {
-      return;
+    lob.t += STEP;
+    ball.setLinvel({ x: lob.vx, y: G * (PUNT.air / 2 - lob.t), z: lob.vz }, true);
+
+    // Heads are higher than the floor, so it reaches those a little sooner
+    const under = (player) => player.id !== lob.by && flat(at(player), lob) < PUNT.wide;
+    const atHeadHeight = lob.t >= PUNT.air - 0.1;
+    const atTheFloor = lob.t >= PUNT.air;
+    if (atTheFloor || (atHeadHeight && players.some(under))) {
+      landPunt(lob, under);
     }
-    const by = players[L.by];
-    const s = Math.hypot(L.vx, L.vz) || 1;
+  }
+
+  // Everyone near there goes down, friends too
+  function landPunt(lob, under) {
+    const kicker = players[lob.by];
+    const speed = Math.hypot(lob.vx, lob.vz) || 1;
+    const dx = lob.vx / speed;
+    const dz = lob.vz / speed;
     sim.lob = null;
-    ball.setLinvel({ x: L.vx * 0.35, y: 5, z: L.vz * 0.35 }, true);
-    emit('thud', { x: L.x, y: 0, z: L.z });
-    for (const v of players) {
-      if (under(v)) {
-        knock(v, L.vx / s, L.vz / s, 8, by, { kind: 'bonk', ranged: true, dmg: PUNT.dmg, stop: 0.1 });
+    ball.setLinvel({ x: lob.vx * 0.35, y: 5, z: lob.vz * 0.35 }, true);
+    emit('thud', { x: lob.x, y: 0, z: lob.z });
+    for (const victim of players) {
+      if (under(victim)) {
+        knock(victim, dx, dz, 8, kicker, { kind: 'bonk', ranged: true, dmg: PUNT.dmg, stop: 0.1 });
       }
     }
-    for (const f of sim.fans) {
-      if (f.now === NOW.play && flat(f, L) < PUNT.wide) {
-        flatten(f, L.vx / s, L.vz / s, by);
+    for (const fan of sim.fans) {
+      if (fan.now === NOW.play && flat(fan, lob) < PUNT.wide) {
+        flatten(fan, dx, dz, kicker);
       }
     }
   }
 
-  // ---------- The fan ----------
-  function flatten(f, dx, dz, by) {
-    f.now = NOW.flat;
-    f.t = 0;
-    f.vx = dx * 10;
-    f.vz = dz * 10;
-    emit('fanout', { x: f.x, y: 1, z: f.z }, { by: by ? by.id : -1, dx, dz });
+  // ---------- For bots ----------
+  // Call someone when nobody's close and he isn't needed
+  function spare(player, nearestFoe) {
+    if (benchFull(player) || nearestFoe <= 4.5) {
+      return false;
+    }
+    const hasFan = sim.fans.some((fan) => fan.team === player.team);
+    const ballIsFar = flat(ball.translation(), at(player)) > (hasFan ? 10 : 6);
+    const notNeeded = sim.owner?.team === player.team || ballIsFar;
+    return notNeeded && Math.random() < 0.03 * tune.bots && 'still';
   }
-  // by anything that would floor a player, whoever's it is
-  function struck(f) {
-    const b = ball.translation();
-    for (const p of players) {
-      const q = at(p);
-      const d = flat(q, f);
-      const A = p.act;
-      const v = p.body.linvel();
-      const hit = A && A.t <= sim.moves[A.kind].fells;
-      const thrown = p.state === 'down' && !p.off && Math.hypot(v.x, v.z) > 6;
-      const rope = A?.kind === 'rodeo' && flat(b, f) < 1.2;
-      if (!rope && (!(hit || thrown) || d > FAN.hit)) {
-        continue;
-      }
-      if (hit) {
-        A.landed = true;
-        p.miss = 0;
-        if (A.kind === 'punch') {
-          A.t = Math.min(A.t, 0.04);
-        }
-      }
-      flatten(f, (f.x - q.x) / (d || 1), (f.z - q.z) / (d || 1), p);
-      return true;
-    }
-    const u = ball.linvel();
-    const s = Math.hypot(u.x, u.z);
-    if (sim.hot && s > 13 && b.y < 2.4 && flat(b, f) < 1.2) {
-      flatten(f, u.x / s, u.z / s, sim.hot.by);
-      return true;
-    }
-    const shot = sim.shots.find((o) => flat(o, f) < 0.7);
-    if (shot) {
-      shot.life = 0;
-      flatten(f, shot.dx, shot.dz, shot.by);
-      return true;
-    }
-    return false;
-  }
-  // straight at the ball, like a toddler. If his side has it, he gets in somebody's way
-  function chase(f) {
-    const b = ball.translation();
-    const o = sim.owner;
-    const tired = f.t > FAN.lasts - FAN.tired;
-    let to = sim.lob || (o ? at(o) : b);
-    if (o?.team === f.team) {
-      const c = at(o);
-      const foe = players
-        .filter((v) => v.team !== f.team && v.state !== 'down')
-        .sort((u, v) => flat(at(u), c) - flat(at(v), c))[0];
-      if (foe) {
-        to = at(foe);
-      }
-    }
-    const d = flat(to, f) || 1;
-    const a = Math.atan2(to.x - f.x, to.z - f.z) + Math.sin(f.t * 2.3 + f.k * 2) * 0.5;
-    const sp = tired ? FAN.puffed : d < 0.6 ? 0 : FAN.speed;
-    f.vx = mix(f.vx, Math.sin(a) * sp, 0.07);
-    f.vz = mix(f.vz, Math.cos(a) * sp, 0.07);
-    if (tired) {
-      return;
-    }
-    if (!o && !sim.hot && !sim.lob && f.kick <= 0 && flat(b, f) < 1 + sim.ballR * 0.3 && b.y < 1.3) {
-      // roughly the right way
-      const way = Math.atan2(-b.x, (attack(f.team) * l) / 2 - b.z) + (rnd() - 0.5) * FAN.wild;
-      const dx = Math.sin(way);
-      const dz = Math.cos(way);
-      f.kick = 0.8;
-      sim.lastTouch = players[f.by];
-      ball.setLinvel({ x: dx * FAN.kick, y: 3.5, z: dz * FAN.kick }, true);
-      emit('kick', b, { by: -1, kind: 'fan', c: 0.3, dx, dz });
-    }
-    if (o && o.team !== f.team && f.bump <= 0 && flat(at(o), f) < FAN.wide) {
-      const s = Math.hypot(f.vx, f.vz) || 1;
-      f.bump = 1.5;
-      if (stun(o, f.vx / s, f.vz / s, players[f.by], 4, { t: FAN.sorry, push: 4 })) {
-        emit('sorry', { x: f.x, y: 1, z: f.z }, { by: f.by });
-      }
-    }
-  }
-  function updateFans() {
-    falling();
-    for (const f of sim.fans) {
-      f.t += STEP;
-      f.kick = Math.max(0, f.kick - STEP);
-      f.bump = Math.max(0, f.bump - STEP);
-      if (f.now === NOW.climb) {
-        const k = Math.min(1, f.t / FAN.climb);
-        f.x = f.sx * mix(w / 2 + 2.6, w / 2 - 1.3, k);
-        if (k >= 1) {
-          f.now = NOW.play;
-          f.t = 0;
-          f.vx = -f.sx * 3;
-        }
-        continue;
-      }
-      if (f.now === NOW.play) {
-        if (struck(f)) {
-          continue;
-        }
-        if (sim.phase === 'play') {
-          chase(f);
-        } else {
-          f.vx *= 0.9;
-          f.vz *= 0.9;
-        }
-        if (f.t > FAN.lasts) {
-          f.now = NOW.home;
-          f.t = 0;
-          f.sx = f.x < 0 ? -1 : 1;
-        }
-      }
-      if (f.now === NOW.flat) {
-        if (f.t > 0.8) {
-          f.vx *= 0.88;
-          f.vz *= 0.88;
-        }
-        if (f.t > FAN.flat) {
-          f.now = NOW.home;
-          f.t = 0;
-          f.sx = f.x < 0 ? -1 : 1;
-        }
-      }
-      if (f.now === NOW.home) {
-        f.vx = f.sx * FAN.home;
-        f.vz = 0;
-      }
-      f.x += f.vx * STEP;
-      f.z = clamp(f.z + f.vz * STEP, -l / 2 + 0.6, l / 2 - 0.6);
-      if (f.now !== NOW.home) {
-        f.x = clamp(f.x, -w / 2 + 0.6, w / 2 - 0.6);
-      }
-    }
-    sim.fans = sim.fans.filter((f) => Math.abs(f.x) < w / 2 + 2.7);
-  }
-  // One of theirs in front of you, for turning a punch toward
-  const fanNear = (p, r = 2.4) =>
-    sim.fans.find(
-      (f) =>
-        f.now === NOW.play &&
-        f.team !== p.team &&
-        flat(f, at(p)) < r &&
-        Math.abs(wrap(Math.atan2(f.x - at(p).x, f.z - at(p).z) - p.face)) < 1.2,
-    );
-  // For a bot: call someone when nobody's close and he isn't needed
-  const spare = (p, near) => {
-    const own = sim.owner;
-    return (
-      !full(p) &&
-      near > 4.5 &&
-      (own?.team === p.team ||
-        flat(ball.translation(), at(p)) > (sim.fans.some((v) => v.team === p.team) ? 10 : 6)) &&
-      Math.random() < 0.03 * tune.bots &&
-      'still'
-    );
-  };
+
+  // The punt, only when he's about to lose it anyway
+  const puntNow = (player, nearestFoe, toGoal) =>
+    nearestFoe < 4.5 && toGoal > 12 && Math.random() < 0.03 * tune.bots;
+
   return {
-    still: sub,
+    still: signal,
     jog: smack,
     ball: punt,
     touch: sendOff,
-    updateFans,
     lap,
     fanNear,
-    // the bench is full, so it's a smack from standing too
-    reads: (p, way) => (way === 'still' && full(p) ? 'jog' : way),
+    updateFans() {
+      dropPunt();
+      runFans();
+    },
+    // The bench is full, so it's a smack from standing too
+    reads: (player, speed) => (speed === 'still' && benchFull(player) ? 'jog' : speed),
     acts: {
       sub: { tick: signalling },
       smack: { tick: smacking, scares: 5, fells: SMACK.swing },
-      punt: { tick: winding },
+      punt: { tick: windingUp },
     },
-    // the punt, only when he's about to lose it anyway
-    bot: { spare, ball: (p, near, d) => near < 4.5 && d > 12 && Math.random() < 0.03 * tune.bots },
+    bot: { spare, ball: puntNow },
   };
 }

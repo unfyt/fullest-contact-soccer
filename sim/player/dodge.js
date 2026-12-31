@@ -4,7 +4,7 @@ import { BALL_DODGE, DIVE, DODGE, JOG, SECOND_WIND, heading } from '../rules.js'
 
 export function createDodge(sim, kit) {
   const { tune } = sim;
-  const { emit, at, go, act, tire } = kit;
+  const { emit, at, go, act, finish, tire } = kit;
 
   // Where the stick would have you jogging. on: whether you're pushing it at all
   function cruise(player) {
@@ -63,8 +63,7 @@ export function createDodge(sim, kit) {
       return;
     }
 
-    player.state = 'up';
-    player.act = null;
+    finish(player);
     if (move.kind === 'roll') {
       player.sprint = 0;
       if (!run.on) {
