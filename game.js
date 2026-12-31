@@ -3,7 +3,8 @@
 import { STEP } from './sim.js';
 import { app, calm, fx, sim } from './view/base/setup.js';
 import { cam, easeOff, renderer } from './view/base/scene.js';
-import { cheer, dressCourt } from './view/court/arena.js';
+import { dressCourt } from './view/court/arena.js';
+import { cheer } from './view/court/stands.js';
 import { animateChar, chars, pose } from './view/players/characters.js';
 import { updateParticles } from './view/court/particles.js';
 import { updateMarkers } from './view/court/markers.js';

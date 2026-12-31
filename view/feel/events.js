@@ -1,6 +1,6 @@
 // What each thing that happens in the sim looks, sounds and feels like. The sim decides, this only reacts. To
 // add an effect: emit the event in the sim, then add a function with the same name here.
-import { judge } from '../court/arena.js';
+import { judge } from '../court/stands.js';
 import { TWISTS } from '../../sim/twists.js';
 import { CSS, T, TEAM, app, fx, rand, store } from '../base/setup.js';
 import { chars } from '../players/characters.js';

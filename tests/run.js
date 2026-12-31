@@ -89,7 +89,7 @@ const TOUCHES = [
   [/^view\/court\/particles\.js$/, ['page:effects', 'stress']],
   [/^view\/(feel\/events|feel\/sound|court\/crowd)\.js$/, ['page:effects', 'page:match', 'stress']],
   [
-    /^view\/(court\/arena|feel\/camera)\.js$/,
+    /^view\/(court\/(arena|pitch|places|stands)|feel\/camera)\.js$/,
     ['page:menus', 'page:effects', 'page:ending', 'page:touch', 'page:twists', 'stress'],
   ],
   [

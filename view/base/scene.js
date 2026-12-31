@@ -1,5 +1,5 @@
 // The renderer and the light, plus helpers for building low-poly things out of flat pieces. The court and the
-// stands are in court/arena.js.
+// stands are in view/court/.
 import { $, T, app } from './setup.js';
 import { createEaser } from './ease.js';
 
@@ -83,6 +83,15 @@ export const mesh = (shape, look, x = 0, y = 0, z = 0, parent = scene, shadow = 
 
 // A shape with its own colours painted on, like the ones cloth, folds and decal make
 export const addPainted = (shape, parent) => mesh(shape, painted, 0, 0, 0, parent);
+
+// A see-through shape lying on the court: rings, shadows, arrows. Give each a y of its own, or they flicker
+// through each other
+export function onFloor(shape, color, y, { opacity = 1, side = T.FrontSide, parent = scene } = {}) {
+  const look = new T.MeshBasicMaterial({ color, transparent: true, opacity, side, depthWrite: false });
+  const made = mesh(shape, look, 0, y, 0, parent, false);
+  made.rotation.x = -Math.PI / 2;
+  return made;
+}
 
 // A picture drawn in code. draw gets the canvas to draw on
 export const canvasTex = (width, height, draw) => {
