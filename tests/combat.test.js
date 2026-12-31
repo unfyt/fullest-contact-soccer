@@ -321,9 +321,40 @@ const curse = (s, id, team) => { s.twists = [{ id, team }]; s.load(JSON.parse(JS
   const all = () => TWIST_IDS.map(id => ({ id, team: -1 })), s = createSim(RAPIER); s.newMatch(); s.twists = all(); s.load(JSON.parse(JSON.stringify(s.save()))); assert(s.goals.every(g => g.w > 7)); let still = 0, worst = 0;
   for (let i = 0; i < 60 * 300; i++) {
     s.step(); s.events.length = 0; if (s.phase === 'over' || s.phase === 'pick') { s.newMatch(); s.twists = all(); s.load(s.save()); }
-    for (const p of s.players) { const q = p.body.translation(); assert(Math.abs(q.x) < 12 && Math.abs(q.z) < 21 && q.y > 0 && q.y < 14, `player ${p.id} left the arena`); }
+    for (const p of s.players) { const q = p.body.translation(); assert(Math.abs(q.x) < (p.off ? 12.5 : 12) && Math.abs(q.z) < 21 && q.y > 0 && q.y < 14, `player ${p.id} left the arena`); }
     const v = s.ball.linvel(); still = s.phase === 'play' && Math.hypot(v.x, v.z) < 0.3 ? still + 1 : 0; worst = Math.max(worst, still);
   }
   assert(worst < 600, 'the ball should not get stuck');
 }
 console.log('combat ok: combo, healing, knockout, whiffs, breath, dodges, characters, crates, twists');
+
+// ---------- The coach ----------
+{ // You're in: a fan climbs over, plays for a while and goes home. Get hit first and nobody comes
+  const d = as('coach', 9); d.me.ammo = 2; for (let i = 0; i < 60; i++) d.tick({ fire: i < 3 }); assert(d.has('sub')); assert.equal(d.me.ammo, 1); assert.equal(d.s.fans.length, 1); assert.equal(d.s.fans[0].team, d.me.team);
+  for (let i = 0; i < 60; i++) d.tick(); assert(Math.abs(d.s.fans[0].x) < 11, 'he should be on the court by now'); for (let i = 0; i < 60 * 16; i++) d.tick(); assert.equal(d.s.fans.length, 0, 'and home again after his time is up');
+  const e = as('coach', 1.6); e.me.ammo = 2; e.foe.face = 0; for (let i = 0; i < 70; i++) e.tick({ fire: i < 3 }, { fire: i > 10 && i < 14 }); assert(!e.has('sub')); assert.equal(e.me.ammo, 2, 'stopped, so it costs nothing');
+  const f = as('coach', 9); f.me.ammo = 9; for (let i = 0; i < 300; i++) f.tick({ fire: i % 80 < 3 }); assert.equal(f.s.fans.length, 2, 'two at most'); assert(f.has('blow'), 'after that it is the whistle');
+}
+{ // One hit and the fan is done, whoever it is from
+  for (const who of ['me', 'foe']) { const d = as(null, 5); d.s.fans = [{ team: 0, k: 0, by: 0, now: 1, x: 0, z: who === 'me' ? 2.4 : 0.6, vx: 0, vz: 0, sx: 1, t: 1, kick: 0, bump: 0 }]; d.foe.face = 0; for (let i = 0; i < 20; i++) d.tick({ fire: who === 'me' && i < 3 }, { fire: who === 'foe' && i < 3 }); assert(d.has('fanout'), who); for (let i = 0; i < 60 * 9; i++) d.tick(); assert.equal(d.s.fans.length, 0); }
+}
+{ // He walks into whoever has the ball, and kicks a loose one
+  const d = as(null, 6); d.s.owner = d.foe; d.s.ball.setTranslation({ x: 0, y: 0.42, z: -1.2 }, true); d.s.fans = [{ team: 0, k: 0, by: 0, now: 1, x: 3, z: -2, vx: 0, vz: 0, sx: 1, t: 0, kick: 0, bump: 0 }]; for (let i = 0; i < 150; i++) d.tick(); assert(d.has('sorry') && d.has('stun')); assert(d.seen.some(e => e.type === 'kick' && e.kind === 'fan'));
+}
+{ // The whistle: close and in front, both of them. A dodge beats it, and it takes breath
+  const near = as('coach', 3); near.s.owner = near.foe; near.s.ball.setTranslation({ x: 0, y: 0.42, z: 1.6 }, true); for (let i = 0; i < 30; i++) near.tick({ z: -0.6, fire: i < 3 }); assert(near.has('blow') && near.has('stun') && near.s.owner !== near.foe); assert(near.me.wind < 0.75);
+  const pair = as('coach', 2), other = pair.s.players[3]; pair.foe.body.setTranslation({ x: 1.2, y: 0.9, z: 2.2 }, true); other.body.setTranslation({ x: -1.2, y: 0.9, z: 2 }, true); for (let i = 0; i < 30; i++) pair.tick({ z: -0.4, fire: i < 3 }); assert.deepEqual(pair.seen.filter(e => e.type === 'stun').map(e => e.victim).sort(), [2, 3], 'both of them');
+  const far = as('coach', 9); for (let i = 0; i < 40; i++) far.tick({ z: -0.6, fire: i < 3 }); assert(far.has('blow') && !far.has('stun')); assert(far.me.miss === 1);
+  const quick = as('coach', 3); for (let i = 0; i < 30; i++) quick.tick({ z: -0.6, fire: i < 3 }, { dodge: i === 16, way: 1.57 }); assert(quick.has('blow') && !quick.has('stun'), 'a dodge should beat it');
+  const puffed = as('coach', 3); puffed.me.wind = 0.2; for (let i = 0; i < 10; i++) puffed.tick({ z: -0.6, fire: i < 3 }); assert(puffed.has('nope') && !puffed.has('blow'));
+}
+{ // Take a lap: into the stands, back on your own, and mashing helps. It gives a use back
+  const go = mashing => { const d = dash('coach'); d.me.ammo = 1; let n = 0, out = 0; d.go(40); assert.equal(d.seen.find(e => e.type === 'hit')?.kind, 'lap'); assert.equal(d.me.ammo, 2); while (d.foe.state === 'down' && n++ < 300) { d.tick({}, { kick: mashing && n % 8 < 4 }); out = Math.max(out, Math.abs(d.foe.body.translation().x)); } assert(out > 11.3, `only got to ${out}`); const q = d.foe.body.translation(); assert(Math.abs(q.x) < 11 && d.foe.state === 'up' && !d.foe.col.isSensor()); return n; };
+  const slow = go(false), quick = go(true); assert(slow < 120 && quick < slow - 10, `${slow} ticks, ${quick} mashing`);
+  const d = dash('coach'); d.go(30); assert(d.foe.off > 0); d.s.kickoff(); assert(!d.foe.off && !d.foe.col.isSensor(), 'a kickoff brings them straight back');
+}
+{ // The punt lands on its ring, goes over whoever is close, and floors whoever stands under it
+  for (const moon of [false, true]) { const d = as('coach', 3), pal = d.s.players[3]; if (moon) { d.s.twists = [{ id: 'moon', team: -1 }]; d.s.load(d.s.save()); } d.s.owner = d.me; d.s.ball.setTranslation({ x: 0, y: 0.42, z: 3 }, true); pal.body.setTranslation({ x: 0, y: 0.9, z: -11 }, true); let L; for (let i = 0; i < 140 && !d.has('thud'); i++) { d.tick({ fire: i < 3 }); L = d.s.lob || L; if (L) { pal.body.setTranslation({ x: L.x, y: 0.9, z: L.z }, true); } }
+    const b = d.s.ball.translation(), hits = d.seen.filter(e => e.type === 'hit'); assert(Math.hypot(b.x - L.x, b.z - L.z) < 1, `landed ${Math.hypot(b.x - L.x, b.z - L.z)} m off`); assert.deepEqual(hits.map(e => [e.victim, e.kind]), [[3, 'bonk']]); }
+}
+console.log('coach ok');

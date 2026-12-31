@@ -7,6 +7,7 @@ import { animateChar, chars, pose } from './view/characters.js';
 import { updateParticles } from './view/particles.js';
 import { updateMarkers } from './view/markers.js';
 import { updateCrowd } from './view/crowd.js';
+import { updateFans } from './view/fans.js';
 import { capture, placeBall } from './view/motion.js';
 import { draw, moveCamera, warmUp } from './view/camera.js';
 import { countFrame, updateHud } from './view/hud.js';
@@ -44,7 +45,7 @@ function frame(now) {
   const rules = sim.twists.map(t => t.id + t.team).join(); if (rules !== dressedFor) { dressedFor = rules; dressCourt(sim); }
   const between = acc / STEP;
   placeBall(between, dt); for (const c of chars) animateChar(c, between, dt); if (app.preview) pose(chars[app.meId]); else if (app.lineup) poseLineup();
-  updateMarkers(dt); updateCrowd(dt); updateParticles(dt, raw);
+  updateMarkers(dt); updateCrowd(dt); updateFans(dt); updateParticles(dt, raw);
   fx.hype = Math.max(0, fx.hype - dt * 0.3); if (!calm) cheer(app.time, dt);
   const look = moveCamera(raw); if (app.playing) updateHud(look);
   draw(raw); codeMs = performance.now() - drawn;

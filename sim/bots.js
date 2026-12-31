@@ -4,7 +4,7 @@ import { BARGE, RODEO, JOG, KICK, LEVITATE, PITCH, STEP, clamp, wrap } from './r
 import { ITEMS } from './items.js';
 import { PRANK } from './crowd.js';
 
-export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh, peelNear }) {
+export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh, peelNear, fanNear, full }) {
   const { players, ball, tune } = sim, { w, l } = PITCH;
 
   function think(p) {
@@ -31,7 +31,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
     const foes = players.filter(v => v.team !== p.team && v.state !== 'down').sort((u, v) => distTo(u) - distTo(v)), f = foes[0];
 
     // See it coming, sometimes: slip sideways out of a tackle or a punch
-    const trouble = foes.find(v => v.act && ['dive', 'lariat', 'punch', 'barge'].includes(v.act.kind) && distTo(v) < (v.act.kind === 'punch' ? 2.5 : 5) && Math.abs(wrap(angTo(v, p) - v.face)) < 0.5);
+    const trouble = foes.find(v => v.act && ['dive', 'lariat', 'punch', 'barge', 'blow'].includes(v.act.kind) && distTo(v) < (v.act.kind === 'punch' ? 2.5 : 5) && Math.abs(wrap(angTo(v, p) - v.face)) < 0.5);
     if (trouble && p.item === 'luchador' && own !== p && p.cdFire <= 0 && Math.random() < 0.06 * skill) { p.force = 'still'; inp.fire = true; return; }
     if (trouble && p.cdDodge <= 0 && Math.random() < (trouble.act.kind === 'dive' ? 0.013 : 0.035) * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); if (fresh(p)) { inp.way = wrap(a2); inp.dodge = true; } return; }
 
@@ -44,6 +44,10 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
       if (p.tell <= 0) { p.face = angTo(p, v, g === 'sprint' ? 0.05 : 0); inp.fire = true; p.force = g; p.aimFor = 0.7 + Math.random() * 1.1; }
       return;
     }
+    const pest = own !== p && p.cdFire <= 0 && fanNear(p);      // one of the other coach's fans, in the way
+    if (pest && (!p.item || p.sprint > 0.5) && Math.random() < 0.05 * skill) { p.face = Math.atan2(pest.x - me.x, pest.z - me.z); inp.fire = true; p.force = p.item ? 'sprint' : 'jog'; return; }
+    if (p.item === 'coach' && own !== p && p.cdFire <= 0 && !full(p) && (!f || distTo(f) > 4.5) && (own?.team === p.team || flat(b, me) > (sim.fans.some(v => v.team === p.team) ? 10 : 6)) && Math.random() < 0.03 * skill) { inp.fire = true; p.force = 'still'; return; }
+    if (sim.lob && flat(sim.lob, me) < 2.2) { const d = flat(sim.lob, me) || 1; inp.x = (me.x - sim.lob.x) / d * JOG; inp.z = (me.z - sim.lob.z) / d * JOG; if (skill && Math.random() < 0.8) return; }      // out from under it
     if (p.comboT > 0 && !p.item && f && !f.inv && distTo(f) < 3.2) {      // landed one: keep swinging, if they're quick enough
       const q = at(f); to(q.x, q.z, false, 0.2); p.force = 'jog'; inp.fire = p.cdFire <= 0 && Math.random() < 0.16 * skill; return;
     }
@@ -61,6 +65,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
       // Their one move with the ball: when someone's close, and for the characters, now and then on the way to goal
       if (p.cdFire <= 0) {
         if (!p.item) inp.fire = !!f && !open && near < 3.6 && p.wind > BARGE.cost && !p.spent && Math.abs(wrap(angTo(p, f) - p.face)) < 0.7 && Math.random() < 0.04 * skill;
+        else if (p.item === 'coach') inp.fire = near < 4.5 && d > 12 && Math.random() < 0.03 * skill;      // only when he's about to lose it anyway
         else inp.fire = Math.random() < (near < 4.5 ? 0.03 : d < 16 ? 0.012 : 0) * skill;
       }
       to(clamp(me.x, -2, 2), gz, open);

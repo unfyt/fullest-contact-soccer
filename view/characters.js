@@ -169,7 +169,7 @@ export function pose(c, face = 'eyes') {
 // Only one pair of eyes at a time: the others shrink to nothing. A mask pushes them out a little
 function stare(c, look, lift) { for (const k of EYES) c.looks[k].scale.setScalar(k === look ? 1 : 0.001); if (look === 'blink') c.looks.eyes.scale.set(1, 0.12, 1); c.brows.position.y = 0.19 + lift; const out = c.p.item === 'luchador' && !app.preview ? 0.4 : 0.35; for (const k of EYES) c.looks[k].position.z = out; c.brows.position.z = out; c.brows.scale.setScalar(look === 'cross' ? 0.001 : 1); }
 // How big the fists get, and how far they shoot out of the sleeves
-const FISTS = { punch: [1.9, 0.3], parry: [1.5, 0.12], slam: [1.8, 0.2], lariat: [1.7, 0.2], carry: [1.35, 0.12], cast: [1.35, 0.12], levitate: [1.35, 0.12], drag: [1.3, 0.1], barge: [1.5, 0.12], rodeo: [1.5, 0.15], hat: [1.35, 0.12], dive: [0.8, -0.12] };
+const FISTS = { punch: [1.9, 0.3], parry: [1.5, 0.12], slam: [1.8, 0.2], lariat: [1.7, 0.2], carry: [1.35, 0.12], cast: [1.35, 0.12], levitate: [1.35, 0.12], drag: [1.3, 0.1], barge: [1.5, 0.12], rodeo: [1.5, 0.15], hat: [1.35, 0.12], sub: [1.35, 0.12], punt: [1.35, 0.12], dive: [0.8, -0.12] };
 const wind = new T.Vector3(), aq = new T.Quaternion();
 // Everything that hangs loose: sleeves, hem, and the head going in and out of the collar like a tortoise
 function loose(c, dt, { down, ready, near, hit, S, run }) {
@@ -271,6 +271,9 @@ export function animateChar(c, a, dt) {
   if (dt && !down && Math.random() < dt * 9) { const q = c.root.position; if (run > 0.3 && cursed(p, 'ice')) burst(q.x, 0.1, q.z, 1, [0x9be8ff, 0xffffff], 1, 0.17, 0.5); if (cursed(p, 'fists') && Math.random() < 0.4) burst(q.x, 1.9, q.z, 1, [0xffffff, 0xc9f1ff], 1.6, 0.11, 0.5); }
   if (A === 'barge') { const go = p.act.t < BARGE.dur; ease(c.top, 'x', go ? 0.75 : 0.35); ease(c.top, 'y', go ? 0.9 : -0.6); ease(aL, 'x', go ? -0.5 : 0.6); ease(aR, 'x', 0.8); ease(aL, 'z', -0.2); ease(aR, 'z', 0.7); if (!go) c.root.position.y -= 0.18; }      // shoulder first
   if (A === 'rodeo') { const w = p.act.t * RODEO.spin; ease(aR, 'x', -3 + Math.sin(w) * 0.3); ease(aR, 'z', Math.cos(w) * 0.3); ease(aL, 'x', 0.2); ease(aL, 'z', -1); ease(c.top, 'z', Math.sin(w) * 0.12); }
+  if (A === 'sub') { ease(aL, 'x', -3); ease(aR, 'x', -3); ease(aL, 'z', -0.25); ease(aR, 'z', 0.25); ease(c.top, 'x', -0.12); }      // holding the sign up
+  if (A === 'blow') { const go = p.act.header; ease(c.top, 'x', go ? 0.6 : -0.4); ease(aL, 'x', go ? 0.9 : -0.6); ease(aL, 'z', -0.6); ease(aR, 'x', -2.1); ease(aR, 'z', -0.5); if (go) c.root.position.x += rand(-0.03, 0.03); }
+  if (A === 'punt') { ease(lR, 'x', 1.7); ease(lL, 'x', -0.3); ease(c.top, 'x', -0.45); ease(aL, 'x', -1.4); ease(aR, 'x', 1.2); }
   if (A === 'hat') { ease(aR, 'x', -2.9); ease(aR, 'z', -0.35); }      // holding it on
   { const h = c.kit.find(k => k.id === 'magician').parts[0], on = A === 'hat' && p.act.t < HAT.hold ? 1 : 0; if (on || h.scale.x > 1.001) {      // the ball's in there
     const j = Math.sin(app.time * 17) * 0.09 * on, to = 1 + on * 0.65 + j; h.scale.x += (to - h.scale.x) * k; h.scale.z = h.scale.x; h.scale.y += (1 + on * 0.75 - j - h.scale.y) * k; h.rotation.z = Math.sin(app.time * 12) * 0.16 * on; if (!on && h.scale.x < 1.01) h.scale.setScalar(1);

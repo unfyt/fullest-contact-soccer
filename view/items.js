@@ -11,6 +11,12 @@ const build = make => parent => { const g = new T.Group(); parent.add(g); make(g
 
 // One flat panel of an icon: x, y, x, y...
 const poly = (g, tone, ...p) => { g.fillStyle = tone; g.beginPath(); for (let i = 0; i < p.length; i += 2) g[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); g.closePath(); g.fill(); };
+// The coach: a jacket that goes past the shirt, a moustache, a whistle and a clipboard
+const jacket = (g, tone, { low, off, rows }) => mesh(cloth(14, rows, (i, j) => { const y = 0.72 + (low - 0.72) * j / rows, p = onShirt(Math.PI * 2 * i / 14, Math.max(0.02, y), off); p[1] = y; return p; }, tone, { closed: true, both: true }), 0xffffff, 0, 0, 0, g);
+const tache = (g, tone, k) => { for (const s of [-1, 1]) mesh(box(0.24 * k, 0.12 * k, 0.08), tone, s * 0.1 * k, -0.13, 0.41, g).rotation.z = -s * 0.3; };
+const whistle = g => { for (const s of [-1, 1]) mesh(box(0.035, 0.4, 0.03), 0xf0453a, s * 0.1, 0.62, 0.54, g).rotation.set(-0.2, 0, s * 0.45); mesh(box(0.17, 0.13, 0.13), 0xffce1f, 0, 0.44, 0.62, g); mesh(box(0.08, 0.06, 0.1), 0xffce1f, 0.11, 0.47, 0.62, g); };
+const clip = build(g => { mesh(box(0.36, 0.48, 0.05), 0x8a5a34, 0, -0.16, 0.1, g); mesh(box(0.3, 0.38, 0.03), 0xfffaf0, 0, -0.18, 0.14, g); mesh(box(0.14, 0.07, 0.05), 0x16204f, 0, 0.05, 0.14, g); for (const y of [-0.1, -0.18, -0.26]) mesh(box(0.2, 0.025, 0.01), 0x2748e0, 0, y, 0.16, g); });
+const coachIcon = g => { poly(g, '#d8d0b8', 24, 12, 72, 12, 72, 88, 24, 88); poly(g, '#8a5a34', 18, 8, 78, 8, 78, 90, 18, 90); poly(g, '#fffaf0', 26, 20, 70, 20, 70, 82, 26, 82); poly(g, '#16204f', 38, 4, 58, 4, 58, 18, 38, 18); poly(g, '#e0482a', 34, 34, 40, 28, 62, 56, 56, 62); poly(g, '#e0482a', 56, 28, 62, 34, 40, 62, 34, 56); };
 // worn goes on the head and replaces the player's own hair or hat. held goes in the left hand, belt around the waist; both
 // are optional. icon draws on a 96 by 96 card for the reel, in flat panels, light on the left.
 export const KIT = {
@@ -60,6 +66,10 @@ export const KIT = {
     icon(g) { poly(g, '#33407e', 27, 66, 24, 18, 46, 12, 46, 66); poly(g, '#16204f', 46, 12, 72, 22, 67, 66, 46, 66); poly(g, '#b06bff', 26, 53, 46, 53, 46, 66, 27, 66); poly(g, '#8a45dc', 46, 53, 68, 53, 67, 66, 46, 66); poly(g, '#33407e', 8, 66, 46, 64, 46, 80, 22, 77); poly(g, '#16204f', 46, 64, 88, 66, 74, 77, 46, 80); },
     help: ['The magician', 'Rare: only gold bubbles can hold one. Standing, Fire lifts the ball into the air from a distance, even off someone\'s feet. Then flick any way you like and it flies there, flattening whoever it meets. On a keyboard, tap a direction twice. Jogging, you swap places with the nearest opponent in front of you. If they had the ball, you have it now. Dive into someone and you come out behind them, with the ball if they had it. With the ball, it goes under your hat, where nobody can nick it. Flick to fire it out, but get hit and it falls out. Three tricks, and lifting, swapping or the hat uses one up. Steal the ball with a dive and you get one back. No punches, so barely any damage.'],
   },
+  coach: { name: 'Coach', word: 'HUSTLE', jingle: [784, 784, 1047],
+    worn: build(g => { mesh(folds([[0.18, 0.42], [0.4, 0.41], [0.55, 0.25], [0.56, 0.01]], [0xf0453a, 0xd8382e, 0xf0453a], { n: 8, both: true }), 0xffffff, 0, 0, 0, g); mesh(box(0.52, 0.05, 0.34), CREAM, 0, 0.2, 0.52, g).rotation.x = 0.18; for (const s of [-1, 1]) mesh(box(0.25, 0.17, 0.05), NAVY, s * 0.15, 0.05, 0.4, g); mesh(box(0.7, 0.04, 0.04), 0xffce1f, 0, 0.12, 0.4, g); tache(g, 0x3a2418, 1); }),
+    held: clip,
+    belt: wear((g, team) => { jacket(g, (i, j) => (j === 3 ? CREAM : team), { low: 0.06, off: 0.06, rows: 7 }); mesh(box(0.05, 0.62, 0.03), CREAM, 0, 0.4, 0.56, g).rotation.x = -0.12; whistle(g); }), icon: coachIcon, help: ['The coach', 'Two uses. Standing, hold up the sign and a fan climbs out of the crowd to play for you, which takes one. He is not very good, he tires after ten seconds, and one hit finishes him. Jogging, the whistle staggers everyone just in front of you and shakes the ball loose. Dive into someone and they take a lap: over the boards, and they have to climb back. That gives you a use back. With the ball, a punt goes over everyone and flattens whoever is standing in the red ring.'] },
 };
 // Cards for the reel over your head. Rare ones are gold.
 export const cards = Object.fromEntries(Object.entries(KIT).map(([id, k]) => [id, rare => canvasTex(128, 128, g => {

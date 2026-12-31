@@ -8,12 +8,13 @@ import { burst, counting, pickupWords, say, special, tally, trail, wave, words }
 import { boom, punch } from './camera.js';
 import { banner, rewarded, showScore, toast } from './hud.js';
 import { KIT } from './items.js';
+import { blow } from './fans.js';
 import { refuse } from './markers.js';
 import { buzz, hiss, tone } from './sound.js';
 
 const shake = k => { fx.shake = Math.max(fx.shake, k); };
 const thump = k => { tone(150, 30, 0.35, 0.8 * k); tone(75, 28, 0.45, 0.6 * k); hiss(1500, 0.07, 0.7 * k); hiss(420, 0.28, 0.45 * k); };
-const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, barge: 0.85, haymaker: 0.8, throw: 1, reversal: 1, bowled: 0.9, dragged: 0.6, dodgeball: 0.85, leg: 0.6, goal: 0.4, slap: 0.4, trip: 0.2, slip: 0.45, wet: 0.4 };      // how hard each kind of hit lands
+const HEAVY = { head: 1, ko: 1, cannon: 1, body: 0.9, tackle: 0.85, barge: 0.85, lap: 0.95, bonk: 0.8, haymaker: 0.8, throw: 1, reversal: 1, bowled: 0.9, dragged: 0.6, dodgeball: 0.85, leg: 0.6, goal: 0.4, slap: 0.4, trip: 0.2, slip: 0.45, wet: 0.4 };      // how hard each kind of hit lands
 const bark = v => [0, 0.16].forEach(t => { tone(420, 180, 0.09, v, 'sawtooth', t); });
 let wordNo = 0;
 const TUNES = { fish: [330, 311, 294, 277], slide: [523, 659, 784, 1047], spin: [440, 554, 440, 659], robot: [262, 262, 392, 262], bump: [392, 523, 392, 659], row: [294, 392, 294, 392], five: [392, 494, 587, 784] };
@@ -96,6 +97,15 @@ const ON = {
   fumble(e, me, near) { say(special.fumble, e.x, e.z); if (near) tone(400, 120, 0.35, me ? 0.3 : 0.1, 'triangle'); if (me) { shake(0.3); buzz(50); } },
   dizzy(e, me, near) { say(special.dizzy, e.x, e.z); burst(e.x, 2, e.z, 10, [0xffe36b, 0xffffff], 3, 0.16, 0.6); if (near) [600, 500, 600, 400].forEach((f, k) => tone(f, f * 0.8, 0.12, me ? 0.2 : 0.07, 'triangle', k * 0.12)); if (me) { shake(0.25); buzz([30, 40, 30]); } },
   rodeo(e, me, near) { burst(e.x, 0.3, e.z, 8, [0xd9a860, 0xfff4dc], 3, 0.16, 0.4); if (near) [0, 0.57, 1.14].forEach(t => hiss(900, 0.3, me ? 0.25 : 0.08, t)); if (me) buzz(25); },      // once round, whoosh
+  // The coach
+  signal(e, me, near) { if (near) [523, 659].forEach((f, k) => tone(f, f, 0.1, me ? 0.18 : 0.06, 'square', k * 0.12)); if (me) buzz(15); },
+  sub(e, me, near) { fx.hype = Math.max(fx.hype, 0.6); if (near) hiss(700, 0.6, me ? 0.3 : 0.12); burst(e.x, 1.4, e.z, 14, [TEAM[chars[e.by].p.team], 0xfff4dc], 4, 0.2, 0.6); if (me) buzz(20); },
+  inhale(e, me, near) { if (near) hiss(1800, 0.25, me ? 0.12 : 0.04); },
+  blow(e, me, near) { blow(e); say(special.tweet, e.x + e.dx * 1.5, e.z + e.dz * 1.5); if (near) for (const f of [2350, 2480]) tone(f, f * 0.97, 0.4, me ? 0.1 : 0.05, 'square'); if (me) { shake(0.35); buzz(30); } },
+  punt(e, me, near) { say(special.punt, e.x, e.z); burst(e.x, 0.2, e.z, 14, [0xfff4dc], 5, 0.18, 0.4); if (near) { thump(me ? 0.7 : 0.3); tone(250, 900, 0.5, me ? 0.2 : 0.08, 'triangle'); } if (me) { shake(0.35); buzz(30); } },
+  thud(e, me, near) { burst(e.x, 0.1, e.z, 16, [0xfff4dc], 6, 0.2, 0.5); wave(e.x, e.z, 3); if (near) thump(0.4); },
+  fanout(e, me, near) { burst(e.x, 1, e.z, 20, [0xf0453a, 0x5a3320, 0xfffaf0], 7, 0.2, 0.6); wave(e.x, e.z, 3); say(words[wordNo++ % words.length], e.x, e.z); if (near) thump(me ? 0.9 : 0.35); if (me) { shake(0.5); buzz(40); } },
+  sorry(e, me, near) { say(special.sorry, e.x, e.z); if (near) tone(500, 380, 0.15, 0.1, 'triangle'); },
   hat(e, me, near) { burst(e.x, 1.8, e.z, 12, [0xb06bff, 0xffe36b], 3, 0.17, 0.5); if (near) tone(500, 160, 0.25, me ? 0.3 : 0.1, 'triangle'); if (me) buzz(20); },
   fling(e, me, near) { const west = chars[e.by].p.item === 'gun'; burst(e.x, e.y, e.z, 18, west ? [0xd9a860, 0xffce1f, 0xffffff] : [0xb06bff, 0xffe36b, 0xffffff], 6, 0.2, 0.45); wave(e.x, e.z, 3); say(west ? special.yeehaw : special.fling, e.x, e.z); if (near) { tone(700, 120, 0.25, me ? 0.4 : 0.12, 'square'); hiss(2000, 0.2, me ? 0.4 : 0.12); } if (me) { shake(0.5); punch(e.dx, e.dz, 0.6); buzz(40); } },
   fizzle(e, me, near) { burst(e.x, 1.6, e.z, 6, [0xffffff], 2, 0.12, 0.4); if (me) say(special.fizzle, e.x, e.z); if (near) tone(400, 120, 0.25, 0.1, 'triangle'); },

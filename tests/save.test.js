@@ -35,14 +35,16 @@ const compare = (a, b, skip, where) => {
 };
 
 for (let i = 0; i < 60 * 60 * 5; i++) {
-  if (i % 1200 === 600) { const p = live.players[i / 600 % 4 | 0]; p.item = ['gun', 'luchador', 'magician'][i / 1200 % 3 | 0]; p.ammo = 6; live.players[3].limp = 3; }      // make sure the rarer things happen
+  if (i % 1200 === 600) { const p = live.players[i / 600 % 4 | 0]; p.item = ['gun', 'luchador', 'magician', 'coach'][i / 1200 % 4 | 0]; p.ammo = 6; live.players[3].limp = 3; }      // make sure the rarer things happen
   if (i % 700 === 0) live.shots.push({ x: 0, y: 1.05, z: 0, dx: 1, dz: 0, life: 0.55, by: live.players[0] });
   if (i % 1200 > 620 && i % 1200 < 640) for (const p of live.players) { p.hold = 0.3; p.gold = 1; p.wet = 0.5; }
+  if (i % 1500 === 200) live.fans.push({ team: 0, k: 0, by: 0, now: 0, x: 13, z: 1, vx: 0, vz: 0, sx: 1, t: 0, kick: 0, bump: 0 });
+  if (i % 1500 === 400) { live.owner = null; live.lob = { x: 3, z: 3, vx: 1, vz: 1, t: 0, by: 1 }; const p = live.players[2]; if (p.state === 'up') { p.state = 'down'; p.off = 1.5; p.offX = 4; p.offZ = 2; p.col.setSensor(true); } }
   if (i % 900 === 300) live.send(i / 900 % 3 | 0);
   live.step(); live.events.length = 0; if (live.phase === 'over') live.newMatch();
   if (i % 7) continue;
   copy.load(JSON.parse(JSON.stringify(live.save())));
   compare(live, copy, SIM_SKIP, ''); live.players.forEach((p, k) => compare(p, copy.players[k], PLAYER_SKIP, 'player.'));
 }
-for (const k of ['hot', 'prank', 'player.wet', 'shots', 'items', 'owner', 'player.roll', 'player.gold', 'player.flung', 'player.thrower', 'player.item', 'player.act', 'player.aim', 'player.launch', 'player.limp']) assert(used.has(k), `the matches never used ${k}, so it wasn't really checked`);
+for (const k of ['fans', 'lob', 'player.off', 'hot', 'prank', 'player.wet', 'shots', 'items', 'owner', 'player.roll', 'player.gold', 'player.flung', 'player.thrower', 'player.item', 'player.act', 'player.aim', 'player.launch', 'player.limp']) assert(used.has(k), `the matches never used ${k}, so it wasn't really checked`);
 console.log(`save ok: ${used.size} fields survive a save and load`);
