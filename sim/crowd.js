@@ -61,7 +61,7 @@ export function createCrowd(sim, { at, flat, emit, rnd, knock }) {
     const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz) || 1, k = P.has === 1 ? 0.12 : 0.09; P.vx += (dx / d * sp - P.vx) * k; P.vz += (dz / d * sp - P.vz) * k;
     P.x += P.vx * STEP; P.z += P.vz * STEP; if (P.has < 2) { P.z = clamp(P.z, -l / 2 + 2, l / 2 - 2); if (P.has) P.x = clamp(P.x, -w / 2 + 1.5, w / 2 - 1.5); }
     if (Math.abs(P.x) > w / 2 + 3.2 && P.t > 0.5) { sim.prank = null; return; }
-    if (!P.has && Math.hypot(b.x - P.x, b.z - P.z) < D.tug + sim.ballR && b.y < 1.7 && !sim.hot && !sim.lob && !(o?.act && (DODGE[o.act.kind] || ['carry', 'levitate', 'rodeo', 'hat'].includes(o.act.kind)))) {
+    if (!P.has && Math.hypot(b.x - P.x, b.z - P.z) < D.tug + sim.ballR && b.y < 1.7 && !sim.hot && !sim.lob && !(o?.act && (DODGE[o.act.kind] || sim.moves[o.act.kind].ball))) {
       if (o) { o.noGrab = 0.7; sim.owner = null; } P.has = 1; P.t = 0; emit('fetch', { x: P.x, y: 1, z: P.z }, { victim: o ? o.id : -1 });
     }
     if (P.has === 1) {                                 // pushed along at the end of its nose

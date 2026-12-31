@@ -8,7 +8,7 @@ await RAPIER.init();
 // Left out of saves on purpose. Think before adding to these: is it really safe for a guest to have the wrong value?
 const PLAYER_SKIP = new Set(['id', 'team', 'body', 'col', // fixed for the whole match
   'think', 'plan', 'recv', 'side', 'aimFor', 'home']);    // bot memory: only the host thinks for bots
-const SIM_SKIP = new Set(['world', 'ball', 'players', 'tune', 'remote', 'practice', 'events']);
+const SIM_SKIP = new Set(['world', 'ball', 'players', 'tune', 'remote', 'practice', 'events', 'moves']);
 
 const live = createSim(RAPIER), copy = createSim(RAPIER), used = new Set();
 // Players become ids, and empty values match each other, so only real differences are left

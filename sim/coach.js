@@ -2,7 +2,7 @@
 // A fan is not a fifth player. Like the dog, he's a few numbers in sim.fans that run about and can be hit, so everything else can go on counting to four.
 // team and k (0 or 1) say who he is, by whose idea it was, now what he's doing (see NOW), t how long he's been doing it, sx which side he came from.
 // kick and bump are waits, before he can touch the ball again and before he can walk into someone again.
-import { BARGE, DIVE, G, PITCH, STAND_Y, STEP, clamp, mix, wrap } from './rules.js';
+import { G, PITCH, STAND_Y, STEP, clamp, mix, wrap } from './rules.js';
 
 export const NOW = { climb: 0, play: 1, flat: 2, home: 3 };          // over the boards, playing, knocked over, going home
 export const FAN = { max: 2, climb: 0.9, lasts: 10, tired: 2, speed: 6, puffed: 1.6, home: 4.5, flat: 1.7, wide: 1.1, hit: 1.5, kick: 15, wild: 0.9, sorry: 0.4 };      // max: on each team. wild: how far off his kicks can be, in radians. sorry: how long he staggers you for
@@ -44,12 +44,10 @@ export function createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act
     const bx = clamp(q.x + fx * 0.9, -w / 2 + 1, w / 2 - 1), bz = clamp(q.z + fz * 0.9, -l / 2 + 1, l / 2 - 1); ball.setTranslation({ x: bx, y: 1.3, z: bz }, true); ball.setAngvel({ x: fz * 9, y: 0, z: -fx * 9 }, true);
     sim.owner = null; sim.hot = null; sim.lastTouch = p; p.noGrab = 0.8; p.kickAnim = 0.3; sim.lob = { x, z, vx: (x - bx) / PUNT.air, vz: (z - bz) / PUNT.air, t: 0, by: p.id }; emit('punt', q, { by: p.id, dx: fx, dz: fz });
   }
-  function coaching(p) {
-    if (p.act.kind === 'smack') { smacking(p); return; }
-    const A = p.act; if (A.kind === 'punt') steer(p, tune.speed * 0.4); else { const v = p.body.linvel(); go(p, v.x * 0.75, v.z * 0.75); }
-    if (A.kind === 'punt' && sim.owner !== p) { p.state = 'up'; p.act = null; p.slow = 0.3; return; }
-    if (A.t > 0) return; const { kind } = A; p.state = 'up'; p.act = null;
-    if (kind === 'sub') come(p); else boot(p);
+  function signalling(p) { const v = p.body.linvel(); go(p, v.x * 0.75, v.z * 0.75); if (p.act.t <= 0) { p.state = 'up'; p.act = null; come(p); } }
+  function winding(p) {                                // up to the punt. Lose the ball first and there isn't one
+    steer(p, tune.speed * 0.4); if (sim.owner !== p) { p.state = 'up'; p.act = null; p.slow = 0.3; return; }
+    if (p.act.t <= 0) { p.state = 'up'; p.act = null; boot(p); }
   }
   // Take a lap: over the boards, a moment to think about it, and back over. It's how his dive ends
   function sendOff(p, v) {
@@ -76,11 +74,10 @@ export function createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act
 
   // ---------- The fan ----------
   function flatten(f, dx, dz, by) { f.now = NOW.flat; f.t = 0; f.vx = dx * 10; f.vz = dz * 10; emit('fanout', { x: f.x, y: 1, z: f.z }, { by: by ? by.id : -1, dx, dz }); }
-  const swinging = { dive: DIVE.dur, barge: BARGE.dur, punch: 9, lariat: 9, smack: SMACK.swing };      // from when in each move you'd hit him
   function struck(f) {                                 // by anything that would floor a player, whoever's it is
     const b = ball.translation();
     for (const p of players) {
-      const q = at(p), d = flat(q, f), A = p.act, v = p.body.linvel(), hit = A && A.t <= swinging[A.kind], thrown = p.state === 'down' && !p.off && Math.hypot(v.x, v.z) > 6, rope = A?.kind === 'rodeo' && flat(b, f) < 1.2;
+      const q = at(p), d = flat(q, f), A = p.act, v = p.body.linvel(), hit = A && A.t <= sim.moves[A.kind].fells, thrown = p.state === 'down' && !p.off && Math.hypot(v.x, v.z) > 6, rope = A?.kind === 'rodeo' && flat(b, f) < 1.2;
       if (!rope && (!(hit || thrown) || d > FAN.hit)) continue; if (hit) { A.landed = true; p.miss = 0; if (A.kind === 'punch') A.t = Math.min(A.t, 0.04); }
       flatten(f, (f.x - q.x) / (d || 1), (f.z - q.z) / (d || 1), p); return true;
     }
@@ -114,5 +111,7 @@ export function createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act
   }
   // One of theirs in front of you, for turning a punch toward
   const fanNear = (p, r = 2.4) => sim.fans.find(f => f.now === NOW.play && f.team !== p.team && flat(f, at(p)) < r && Math.abs(wrap(Math.atan2(f.x - at(p).x, f.z - at(p).z) - p.face)) < 1.2);
-  return { updateFans, coaching, lap, sendOff, fanNear, full, COACH: { still: sub, jog: smack, ball: punt } };
+  // See MOVES in sim.js for what these mean
+  const COACH_MOVES = { sub: { tick: signalling }, smack: { tick: smacking, scares: 5, fells: SMACK.swing }, punt: { tick: winding } };
+  return { updateFans, lap, sendOff, fanNear, full, COACH: { still: sub, jog: smack, ball: punt }, COACH_MOVES };
 }
