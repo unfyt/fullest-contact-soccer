@@ -43,30 +43,34 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `rapier.js`: the physics library without the 4 MB of text baked into it; the binary comes from the CDN. Don't edit it. After changing the Rapier version, run `node tools/slim-rapier.js`.
 - `tools/logo.js`: draws the logo and the tab icon into `index.html`, and the logo into `docs/` for the readme. Run it after changing either: `node tools/logo.js`
 - `tools/pictures.js`: retakes the readme's pictures, in `docs/`, from the real game. Run it when the look changes: `node tools/pictures.js`
+- `tests/run.js`: picks which tests to run. `TOUCHES` lists what each file could break, so add new files there.
+- `tests/duel.js`: two people facing each other, for testing one move. `tests/script.js`: plays every character's moves.
 - `tests/page.js`: opens the real page for the browser and stress tests, and the pictures.
 - `config.js`: app ID and optional TURN relay, for the self-hosted version.
 
 ## Commands
 
 - `npm start`: serve on port 8000
-- `npm test`: slow phones, flicks at different touch rates, bot matches and every move, saving and loading, combat and house rules, every tutorial step, then a laggy online match with the host dropping out. About 25 seconds. Run it after any change to the sim or `net.js`.
-- `npm run test:browser`: opens the real page in headless Chrome or Edge and goes through every menu, effect and camera. About 90 seconds, in two halves (`PART=menus` or `PART=play` runs one), and needs the internet. Run it after any change to `game.js`, `view/` or `index.html`. Add a folder name to get screenshots: `npm run test:browser -- <folder>`.
+- `npm run quick`: only the tests that what you changed could break, counting everything since the last push. Use it while working and before pushing. `npm run quick -- list` says what it would run and why. A change to `game.js`, `index.html`, `view/setup.js` or `view/scene.js` runs everything, and so does any file it doesn't know.
+- `node tests/run.js coach page:touch`: just the ones you name.
+- `npm test`: everything that doesn't open the page, side by side: slow phones, flicks, every move, bot matches, saving and loading, combat, each character, house rules, every tutorial step, then a laggy online match with the host dropping out. About 25 seconds, nearly all of it the online match, which runs in real time.
+- `npm run test:browser`: opens the real page in headless Chrome or Edge and goes through every menu, effect and camera. It's in parts that need nothing from each other, listed in `PARTS`: `PART=touch npm run test:browser` runs one. Needs the internet. Add a folder name to get screenshots: `npm run test:browser -- <folder>`.
 - `npm run test:stress`: hats, guns, hits, words and every twist at once. Fails if too much is drawn, or if anything is prepared for the first time mid-match. Run it after adding anything you can see.
 - `npm run lint`: missing imports, leftovers, and browser code in the rules.
-- `npm run check`: all of the above. Run it before pushing, because pushing to `main` puts the game live on GitHub Pages.
+- `npm run check`: all of the above, about 3 minutes. For big changes, or when something seems off. Pushing to `main` puts the game live on GitHub Pages, so never push with a test failing.
 - `node tests/pace.js`: how long bot nights last, and how often each hit happens. Compare before and after tuning.
 - `node tests/curses.js ice 30`: how much one curse or perk swings a match, over 30 minutes of bots.
 - `node tests/worth.js coach 150`: how much one character is worth to a team of bots. `fan` keeps a fan on the whole time, `none` is the baseline. Run several at once, because each takes about 40 seconds.
-- `npm run fingerprint`: hashes of three seeded matches. When refactoring the sim, run it before and after: the hashes must not change.
+- `npm run fingerprint`: hashes of four seeded matches, and of every character's moves against someone who stands there, hits back, dodges or mashes. When refactoring the sim, run it before and after: the hashes must not change. 6 seconds.
 
-The online test runs in real time, so don't run it alongside the browser test. A busy computer makes it fail.
+The page tests run one at a time and never alongside the others, because they draw in software and starve each other: two at once made the menus fail. `tests/run.js` takes care of that.
 
 ## Adding things
 
 - **A character:** add it to the end of `sim/items.js` (`rare` if it's unfair), give it Fire moves in `FIRE_WITH` and one for when it has the ball in `WITH_IT`, both in `sim.js` (`spend` on the strong ones, `regain` on a risky one), and its look, sound, reel icon and help text in `view/items.js`. Crates, the reel, dropping, saving, button labels, the help screen and the dev menu's switch then work by themselves. Teach bots to use it in `sim/bots.js`. In code, a character is a player's `item`.
-- **A move that's aimed with a flick:** make it an `act`, and add one line to `FLICK` in `sim.js`.
-- **A move:** write a function in `sim.js` that emits an event, then give that event a function in `view/events.js`, and a pose in `animateChar`. If it's a new `act` kind, add it to the end of `ACTS` in `sim/snapshot.js`. Read "Two buttons, three speeds" below first.
-- **A twist:** add it to the end of `sim/twists.js`, then use `on('id', team)` in `sim.js` where things should differ, or `applyTwists` if the world itself changes. Say how it reads to the other team in `THEIRS` in `view/hud.js`. Shared ones show on the court (`dressCourt` in `view/arena.js`), a curse shows on the players (`cursed` in `view/characters.js`). Then measure it with `tests/curses.js`. `tests/combat.test.js` plays all of them at once.
+- **A move that's aimed with a flick:** give its entry in `MOVES` in `sim.js` a `flick`.
+- **A move:** write a function in `sim.js` that emits an event, then give that event a function in `view/events.js`, and a pose in `animateChar`. If it takes a moment to do, it needs an entry at the end of `MOVES` in `sim.js`, started with `act`. That entry says everything about it: what it does each tick, where it holds the ball, what a flick does, and whether bots dodge it. `tests/moves.test.js` plays it and fails if something's missing. Read "Two buttons, three speeds" below first.
+- **A twist:** add it to the end of `sim/twists.js`, then use `on('id', team)` in `sim.js` where things should differ, or `applyTwists` if the world itself changes. Say how it reads to the other team in `THEIRS` in `view/hud.js`. Shared ones show on the court (`dressCourt` in `view/arena.js`), a curse shows on the players (`cursed` in `view/characters.js`). Then measure it with `tests/curses.js`. `tests/twists.test.js` plays all of them at once.
 - **A tutorial step:** add it in `sim/lessons.js`, then teach `tests/lessons.test.js` to do it. The test plays every step, so an impossible one can't ship.
 - **A skin tone, hair style or hair colour:** add it to the end of `SKINS`, `STYLES` or `TINTS` in `view/characters.js`. They're saved and sent as positions in the list, one digit each, so ten of each at most.
 - **Something else from the crowd:** a name at the end of `PRANKS` in `sim/crowd.js`, a number in each list in `PRANK`, a function for what it does each tick, and its look in `view/crowd.js`. `sim.send(kind)` sends one now. Practice sends one every few seconds, so try it there, or turn up "Crowd joins in" in the dev menu (`tune.crowd`).
@@ -105,7 +109,7 @@ The online test runs in real time, so don't run it alongside the browser test. A
   - **Take a lap!** (his dive): over the boards for 1.7 seconds, less with mashing. Just behind the boards and not up in the stands, or you lose sight of them on a phone. Gives a use back.
   - **Punt** (with the ball): goes over everyone and floors whoever is in the ring, friends too. Free, because it gives the ball away, and it never scored on an empty goal by itself. It's meant to be a bit useless: the rest of his moves are strong enough.
   - Measured with bots over 150 minutes: a fan who's always on lifts a team to about 54% of the goals. Bots given the coach score 48% (over 600 minutes, 44% with the whistle), against 45 to 47% for the cowboy and luchador and 53% for the magician. If people find him too strong, the first thing to cut is the use that Take a lap gives back, so he's common and not rare. Two fans at once happens about 2% of the time. At first bots stopped to call a fan in the middle of the action and scored about 42%. Now they do it away from the ball.
-- **A flick is a dodge unless a move claims it.** Moves that want the flick and its direction go in `FLICK` in `sim.js`, by `act` kind, so it's never a whole character losing their dodge. `wantsFlick` tells `view/input.js` that a thumb already holding a button may flick too.
+- **A flick is a dodge unless a move claims it.** Moves that want the flick and its direction have a `flick` in `MOVES` in `sim.js`, so it's never a whole character losing their dodge. `wantsFlick` tells `view/input.js` that a thumb already holding a button may flick too.
 - **Punch, punch, haymaker.** Fire without an item. The first two stagger and only the third floors, so a fight takes commitment. Each landed punch opens a 0.6 second window for the next. Three misses in a row trips you: one rule covers both missing and spamming. A miss also costs breath (`MISS_COST`), and a hit is free, so mashing tires you out and combos don't.
 - **Sprinting is deliberate and runs out.** People held sprint all the time, so Fire was always a tackle and combos never happened. On touch, the whole circle is a jog, and you push past the rim to a dashed ring to lock a sprint. About 2 seconds of breath (`stamina`), and once empty you must ease off before sprinting again. A combo never turns into a tackle, even with the stick at full.
 - **Dodge is a flick, not a button.** On touch, flick anywhere with the thumb that isn't on the stick, Fire included, and you go the way you flicked (`way`). The stick still says where you're running, and that run carries on through the dodge and after it, so you can cut left without losing your charge. The first version made you lift the stick thumb, which nobody should have to do. A touch on a button waits up to 60 ms to rule out a flick before it counts as a press. On a keyboard, tap a direction twice (`ran` remembers a sprint through the tap). Hop from standing, step from a jog, roll from a sprint. Hits pass through you early on, which counts as a miss for them. It costs breath (a step 0.35, a roll 0.45) and has a cooldown, and without enough breath you just puff.
@@ -136,6 +140,7 @@ The online test runs in real time, so don't run it alongside the browser test. A
 - **Whoever concedes kicks off.** Without this, one team won far more bot matches.
 - **You always attack up your own screen**, or right in the side-on camera, whichever team you're on.
 - Impact flashes are limited to two a second, and are off by default for people who prefer reduced motion. Keep both.
+- **Moves are entries in a table, not classes.** `p.act` is only numbers and the name of a move, because it's sent to guests about 28 times a second and rebuilt from that. Classes that inherit from a base character were considered: characters share very little, and what they do share belongs to every player.
 
 ## How online play works
 
@@ -162,7 +167,7 @@ Reported on an iPhone 14 Pro: 15 to 19 frames a second after goals and in busy m
 - **Repaint page elements rarely.** The button rings move in 12 steps, because a gradient repainted every frame is slow on phones.
 - **Slow devices** lose extras first (`app.lite`: fewer bits, shadows every other frame, a calmer crowd), then sharpness. See `view/ease.js`, which has no browser code so `tests/ease.test.js` can play any phone at it. Very slow frames count for more, because a goal is over in two seconds. It used to need nearly three seconds of them, and gave up for good on phones capped at 30 frames a second (Low Power Mode).
 - **New versions arrive by themselves.** GitHub Pages lets browsers keep files for ten minutes, so `view/update.js` checks the deploy time when the page opens and when you come back to the front page, and reloads if there's something newer. It re-downloads the files on the preload list. The dev menu has "Get latest" to force it.
-- **Every file is on the preload list** in `index.html`. The browser test fails if one is missing.
+- **Every file is on the preload list** in `index.html`. `tests/files.test.js` fails if one is missing.
 - The three.js address in the import map appears twice, because the compressed build asks for the uncompressed core.
 
 ## Next ideas

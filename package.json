@@ -4,12 +4,13 @@
   "type": "module",
   "scripts": {
     "start": "npx --yes http-server -c-1 -p 8000 .",
-    "test": "node --test tests/ease.test.js tests/flick.test.js tests/sim.test.js tests/save.test.js tests/combat.test.js tests/lessons.test.js tests/net.test.js",
+    "quick": "node tests/run.js",
+    "test": "node tests/run.js rules",
     "test:browser": "node tests/browser.test.js",
     "test:stress": "node tests/stress.test.js",
     "lint": "eslint .",
     "fingerprint": "node tests/fingerprint.js",
-    "check": "npm run lint && npm test && npm run test:browser && npm run test:stress"
+    "check": "node tests/run.js all"
   },
   "devDependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
