@@ -870,6 +870,15 @@ try {
       await cdp('Page.navigate', { url: url + '?online' });
       await until(`location.search === '?online' && window.__game`, 'the page to reload');
       await ready();
+      // Finish a match on your own first: the lobby used to think it was over before it began
+      await click('#go');
+      await click('#solo');
+      await until(`__game.sim.phase === 'play'`, 'the solo kickoff');
+      await run(
+        `__game.sim.rounds = [3, 1]; __game.sim.phase = 'over'; __game.sim.events.push({ type: 'over', x: 0, y: 0, z: 0 })`,
+      );
+      await until(`!document.querySelector('#result').hidden`, 'the solo result');
+      await click('#result .home');
       await click('#go');
       await click('#friends');
       await click('#make');
@@ -877,6 +886,11 @@ try {
       assert(
         await run(`return document.querySelector('#seats .you b').textContent === 'You'`),
         'you should have a seat',
+      );
+      assert.equal(
+        await run(`return document.querySelector('#startNet').textContent`),
+        'Kick off',
+        'a new lobby should be ready to start',
       );
       await shot('lobby');
       await cdp('Emulation.setDeviceMetricsOverride', {

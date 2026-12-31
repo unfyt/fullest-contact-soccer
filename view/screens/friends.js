@@ -60,6 +60,7 @@ const whyNot = (error) =>
 
 function openLobby(session, code) {
   app.net = session;
+  results.overAt = 0; // it might still be set from a match on your own
   sim.practice = false;
   syncTune();
   try {
