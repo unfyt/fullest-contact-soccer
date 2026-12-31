@@ -4,60 +4,60 @@
 // files again and reload.
 import { $, app, go, store } from './setup.js';
 
-// inside a Claude artifact, updates are handled for us
-const KEY = 'fcs-build';
-const here = !window.claude;
-const files = () => [
-  location.pathname,
-  'game.js',
-  'p2p.js',
-  'config.js',
-  ...[...document.querySelectorAll('link[rel=modulepreload]')]
-    .map((l) => l.href)
-    .filter((u) => u.startsWith(location.origin)),
-];
-// when the live version was deployed, or 0 if we can't tell
+const KEY = 'fcs-build'; // where we remember which version we loaded
+const inArtifact = !!window.claude; // there, updates are handled for us
+const isOurs = (address) => address.startsWith(location.origin);
+
+function ourFiles() {
+  const preloaded = [...document.querySelectorAll('link[rel=modulepreload]')].map((link) => link.href);
+  return [location.pathname, 'game.js', 'p2p.js', 'config.js', ...preloaded.filter(isOurs)];
+}
+
+// When the live version was deployed, or 0 if we can't tell
 async function latest() {
-  if (!here) {
+  if (inArtifact) {
     return 0;
   }
   try {
-    const r = await fetch('game.js?' + Date.now(), {
+    const answer = await fetch('game.js?' + Date.now(), {
       method: 'HEAD',
       cache: 'no-store',
       signal: AbortSignal.timeout(2500),
     });
-    return (r.ok && Date.parse(r.headers.get('last-modified'))) || 0;
+    return (answer.ok && Date.parse(answer.headers.get('last-modified'))) || 0;
   } catch {
     return 0;
   }
 }
-// cache: 'reload' also replaces the browser's saved copy
-async function fetchAll(stamp) {
-  await Promise.all(files().map((f) => fetch(f, { cache: 'reload' }).then((r) => r.arrayBuffer())));
-  // before reloading, so it can never go round in circles
-  if (stamp) {
-    store.set(KEY, stamp);
+const asked = latest(); // while everything else loads, so nobody waits for it
+
+async function fetchAndReload(version) {
+  const download = async (file) => {
+    // 'reload' also replaces the browser's saved copy
+    const answer = await fetch(file, { cache: 'reload' });
+    return answer.arrayBuffer();
+  };
+  await Promise.all(ourFiles().map(download));
+  // Before reloading, so it can never go round in circles
+  if (version) {
+    store.set(KEY, version);
   }
   location.reload();
 }
-const asked = latest(); // while everything else loads, so nobody waits for it
 
 // True if a newer version is on its way in and the page is about to reload
-export async function updating(stamp = asked) {
-  const now = await stamp;
-  const had = store.get(KEY);
-  if (!now) {
+export async function updating(asking = asked) {
+  const live = await asking;
+  const ours = store.get(KEY);
+  if (!live) {
     return false;
   }
   // The first time, there's nothing to compare with. If any file came out of the browser's cache, it could be
   // an old one.
-  const cached = performance
-    .getEntriesByType('resource')
-    .some((r) => r.name.startsWith(location.origin) && r.name.endsWith('.js') && !r.transferSize);
-  if (had ? now <= had : !cached) {
-    if (!had) {
-      store.set(KEY, now);
+  const upToDate = ours ? live <= ours : !anyFromCache();
+  if (upToDate) {
+    if (!ours) {
+      store.set(KEY, live);
     }
     showVersion();
     return false;
@@ -65,7 +65,7 @@ export async function updating(stamp = asked) {
   go.disabled = true;
   window.loading.again('Getting the new version');
   try {
-    await fetchAll(now);
+    await fetchAndReload(live);
     return true;
   } catch {
     go.disabled = false;
@@ -73,33 +73,44 @@ export async function updating(stamp = asked) {
     return false;
   }
 }
+
+function anyFromCache() {
+  const files = performance.getEntriesByType('resource');
+  return files.some((file) => isOurs(file.name) && file.name.endsWith('.js') && !file.transferSize);
+}
+
+// ---------- In the dev menu ----------
 function showVersion() {
-  const t = store.get(KEY);
-  $('version').textContent = t
-    ? 'Version from ' +
-      new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-    : 'Game version';
+  const version = store.get(KEY);
+  if (!version) {
+    $('version').textContent = 'Game version';
+    return;
+  }
+  const format = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+  $('version').textContent = 'Version from ' + new Date(version).toLocaleString([], format);
 }
 showVersion();
 
 $('update').onclick = async () => {
-  const b = $('update');
-  b.disabled = true;
-  b.textContent = 'Updating';
+  const button = $('update');
+  button.disabled = true;
+  button.textContent = 'Updating';
   try {
-    await fetchAll(await latest());
+    await fetchAndReload(await latest());
   } catch {
-    b.textContent = 'No connection';
+    button.textContent = 'No connection';
     setTimeout(() => {
-      b.textContent = 'Get latest';
-      b.disabled = false;
+      button.textContent = 'Get latest';
+      button.disabled = false;
     }, 2000);
   }
 };
+
 // Phones keep pages open for days, so look again whenever you come back to the front page. Never in a match
 // or a lobby.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !app.playing && !app.net && !$('home').hidden && !go.disabled) {
+  const onFrontPage = !app.playing && !app.net && !$('home').hidden;
+  if (!document.hidden && onFrontPage && !go.disabled) {
     updating(latest());
   }
 });
