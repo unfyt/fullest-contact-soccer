@@ -123,6 +123,19 @@ for (let i = 0; i < 60 * 60 * 5; i++) {
       p.col.setSensor(true);
     }
   }
+  // Bots usually throw someone and line up a shot by themselves, but not in every match
+  if (i % 1500 === 700) {
+    const thrown = live.players[1];
+    thrown.flung = 1;
+    thrown.thrower = 2;
+    const shooter = live.players.find((player) => player.state === 'up');
+    if (shooter) {
+      shooter.item = 'gun';
+      shooter.ammo = 3;
+      shooter.state = 'aim';
+      shooter.aim = { v: live.players[(shooter.id + 2) % 4], t: 0, a: 1, b: 2, u: 0, h: 1, zone: 'miss' };
+    }
+  }
   if (i % 900 === 300) {
     live.send(((i / 900) % 3) | 0);
   }

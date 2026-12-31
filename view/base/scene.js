@@ -139,16 +139,12 @@ export function easeOff(raw) {
 
 // ---------- One mesh per player ----------
 // Joins the fused meshes sitting directly in these joint groups into one jointed (skinned) mesh, so a whole
-// body is one
-// instruction to the graphics chip instead of one per limb. The groups are the bones: keep rotating them as
-// usual.
-// Hiding a group does nothing to its part, so anything that's hidden or flies off (hats, hair, costumes)
-// stays out of this.
-// Returns the mesh, already added to root. To rebuild: dispose its geometry, remove it, fill the groups again
-// and call this again.
-// joints: Map of group to { to, at, part }. Vertices in that group partly follow the joint `to`, which rests
-// at `at` inside the
-// group; part(x, y, z) says how much, 0 to 1. That's how sleeves bend and the hem swings.
+// body is one instruction to the graphics chip instead of one per limb. The groups are the bones: keep
+// rotating them as usual. Hiding a group does nothing to its part, so anything that's hidden or flies off
+// (hats, hair, costumes) stays out of this. Returns the mesh, already added to root. To rebuild: dispose its
+// geometry, remove it, fill the groups again and call this again. joints: Map of group to { to, at, part }.
+// Vertices in that group partly follow the joint `to`, which rests at `at` inside the group; part(x, y, z)
+// says how much, 0 to 1. That's how sleeves bend and the hem swings.
 export function jointed(root, groups, joints = new Map()) {
   const position = [];
   const normal = [];
@@ -207,8 +203,8 @@ export function jointed(root, groups, joints = new Map()) {
 
 // ---------- Cloth ----------
 // A grid wrapped round the body. at(col, row) gives a corner, paint(col, row) a colour, or [upper, lower,
-// flip] to split a
-// square corner to corner. closed joins the last column to the first. both shows the back too, darker.
+// flip] to split a square corner to corner. closed joins the last column to the first. both shows the back
+// too, darker.
 export function cloth(cols, rows, at, paint, { closed = false, both = false } = {}) {
   const wide = closed ? cols : cols + 1;
   const pts = [];

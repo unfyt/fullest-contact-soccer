@@ -413,8 +413,8 @@ import { BALL_DODGE, DAMAGE, DODGE, HP } from '../sim/rules.js';
 }
 {
   // Chasing whoever has the ball: faster from behind, until you're close. Never in front of them, and running
-  // with the ball is a little slower They run at +z with the ball, and you're gap metres behind them, or in
-  // front if it's negative
+  // with the ball is a little slower
+  // They run at +z with the ball, and you're gap metres behind them, or in front if it's negative
   const pace = (gap, ball = true) => {
     const { s, me, foe } = duel();
     me.body.setTranslation({ x: 0, y: 0.9, z: -8 }, true);

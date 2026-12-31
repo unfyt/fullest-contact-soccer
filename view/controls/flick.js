@@ -1,7 +1,7 @@
 // How hard a flick was, from where the thumb was and when. No browser code, so tests/flick.test.js can try
 // any phone's touch rate. Pixels in a page come out close to the same physical size on every phone, so the
-// same flick reads about the same on all of them. ms worth looking at, the shortest stretch to measure over,
-// and how far (px) counts as aiming
+// same flick reads about the same on all of them.
+// ms worth looking at, the shortest stretch to measure over, and how far (px) counts as aiming
 const RECENT = 180;
 const STRETCH = 25;
 const MOVED = 14;

@@ -1,8 +1,8 @@
 // Picks which tests to run, and runs what it can at the same time.
-//   node tests/run.js                 only what your changes could break, since the last push (npm run quick)
-//   node tests/run.js all             everything (npm run check)
-//   node tests/run.js rules           everything that doesn't open the page (npm test)
-//   node tests/run.js coach page:touch     just these
+//   node tests/run.js only what your changes could break, since the last push (npm run quick)
+//   node tests/run.js all everything (npm run check)
+//   node tests/run.js rules everything that doesn't open the page (npm test)
+//   node tests/run.js coach page:touch just these
 // Add "list" to see what it would run. A file nobody has listed in TOUCHES runs everything, so forgetting one
 // is slow, never unsafe.
 import { execFileSync, spawn } from 'node:child_process';
@@ -77,7 +77,7 @@ const TOUCHES = [
     /^sim\/match\.js$/,
     ['combat', 'characters', 'crowd', 'twists', 'sim', 'save', 'lessons', 'net', 'page:match', 'page:online'],
   ],
-  [/^(sim|sim\/(player|rules|snapshot))\.js$/, [...RULES, 'page:match']],
+  [/^(sim|sim\/(player|player\/\w+|rules|snapshot))\.js$/, [...RULES, 'page:match']],
   [/^net\.js$/, ['net', 'page:online']],
   [/^view\/(players\/items|court\/fans)\.js$/, ['page:characters', 'page:effects', 'stress']],
   [/^view\/players\/poses\.js$/, ['moves', 'page:characters', 'page:effects', 'page:ending', 'stress']],

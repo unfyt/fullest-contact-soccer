@@ -1,10 +1,14 @@
 // Puts the game together and runs it, one tick at a time. It holds what's true right now (sim) and calls the
 // files that know the rules:
-// sim/arena.js the walls and goals, sim/ball.js the ball, sim/player.js what everyone can do, sim/characters/
-// what each character changes,
-// sim/items.js crates and picking characters up, sim/crowd.js what the crowd throws in, sim/match.js
-// kickoffs, goals and rounds,
-//   sim/bots.js what bots press, sim/snapshot.js save and load.
+//   sim/arena.js       the walls and goals
+//   sim/ball.js        the ball
+//   sim/player.js      what everyone can do
+//   sim/characters/    what each character changes
+//   sim/items.js       crates, and picking characters up
+//   sim/crowd.js       what the crowd throws in
+//   sim/match.js       kickoffs, goals and rounds
+//   sim/bots.js        what bots press
+//   sim/snapshot.js    save and load
 // No rendering, no DOM: the same files run in Node for tests.
 // Every player, human or bot, is driven by the same input: {x, z, kick, to, pow, fire, dodge, way}. Stick
 // length sets the gait. way is the direction of a dodge.

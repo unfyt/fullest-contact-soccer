@@ -3,10 +3,10 @@
 // Uses (ammo): the strong moves cost one, and one risky move gives one back, never past the starting number
 // (spend and regain,
 // below). Every kickoff takes one too, so nobody keeps a character all night. To add one:
-// 1. A file in sim/characters/: what they are, then create(), which makes their moves. sim/player.js says
-// what it can return, above WORN.
-// rare: only comes out of gold crates. pace: how fast they run, if not 1. ranged: bots point at you before
-// they use it.
+//   1. A file in sim/characters/: what they are, then create(), which makes their moves. sim/player.js says
+//     what it can return, above WORN.
+//      rare: only comes out of gold crates. pace: how fast they run, if not 1. ranged: bots point at you
+//        before they use it.
 //   2. An entry here. Order matters: saves store the position in this list, so add to the end.
 //   3. Its look, sound, icon and help text in view/players/items.js.
 import { PITCH, STEP, clamp } from './rules.js';

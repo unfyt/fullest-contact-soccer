@@ -347,8 +347,8 @@ export function restyle(c, f) {
     mesh(new T.CylinderGeometry(0.04, 0.04, 0.3, 4, 1, true), skin, 0, 0.2, 0, g);
   });
   // Football shorts: square on purpose, because anything round up there looks like a bare bottom. A block
-  // fills the shirt, with a seam, and each thigh has a wide leg yellow plays in navy shorts, so the teams
-  // differ from the waist down too
+  // fills the shirt, with a seam, and each thigh has a wide leg
+  // yellow plays in navy shorts, so the teams differ from the waist down too
   const shorts = c.p.team ? NAVY : CREAM;
   const seam = c.p.team ? team : NAVY;
   mesh(box(0.72, 0.3, 0.56), shorts, 0, -0.03, 0, c.top);

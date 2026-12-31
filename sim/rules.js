@@ -124,3 +124,7 @@ export const zoneAt = (u, v) => {
         ? 'leg'
         : 'miss';
 };
+
+// An angle as a direction along the floor, 1 metre long
+export const heading = (angle) => ({ dx: Math.sin(angle), dz: Math.cos(angle) });
+export const ZERO = { x: 0, y: 0, z: 0 };

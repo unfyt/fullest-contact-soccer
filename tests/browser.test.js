@@ -1,10 +1,11 @@
 // Goes through the real page: every menu, every effect, aiming, both cameras, touch controls and an online
-// lobby.
-// Fails on any page error. Usage: node tests/browser.test.js [folder for screenshots]
+// lobby. Fails on any page error.
+//
+// Usage: node tests/browser.test.js [folder for screenshots]
+//
 // Each part below needs nothing from the others, and they take turns in one browser. PART=touch, or
-// PART=touch,twists, runs just
-// those, and tests/run.js picks which. Never two browsers at once: they draw in software, and starve each
-// other.
+// PART=touch,twists, runs just those, and tests/run.js picks which. Never two browsers at once: they draw in
+// software, and starve each other.
 import assert from 'node:assert/strict';
 import { openPage, wait } from './page.js';
 
