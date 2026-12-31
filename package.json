@@ -9,6 +9,7 @@
     "test:browser": "node tests/browser.test.js",
     "test:stress": "node tests/stress.test.js",
     "lint": "eslint .",
+    "format": "prettier --write . && eslint --fix . && prettier --write .",
     "fingerprint": "node tests/fingerprint.js",
     "check": "node tests/run.js all"
   },
@@ -16,6 +17,7 @@
     "@dimforge/rapier3d-compat": "0.21.0",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
-    "globals": "^17.15.1"
+    "globals": "^17.15.1",
+    "prettier": "3.10.3"
   }
 }

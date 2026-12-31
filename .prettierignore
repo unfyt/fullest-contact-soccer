@@ -1,0 +1,8 @@
+# Other people's code, and files a formatter would only get in the way of
+p2p.js
+rapier.js
+package-lock.json
+*.html
+*.md
+docs/
+.github/

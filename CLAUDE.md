@@ -11,6 +11,7 @@ Read `SOUL.md` before designing anything new. It says what the game is trying to
 - **Anything you can see gets mocked first.** Two to four options as screenshots from the real game, one recommended, then build only what was picked. Mocks live outside this folder.
 - **Then it goes live.** Finished, tested work is pushed to `main` without asking, because it gets tried on a phone from the live page. So say what to look for on a phone.
 - **Look at the screenshots yourself before calling it done**, at 390x780, 320x454 and sideways. The tests have passed with a headless crowd and with a camera pointing at the floor.
+- **Write code for a person to read.** One step per line, real names (`player` and `victim`, not `p` and `v`), and short functions that each do one thing. Comments go above what they describe. All of it used to be squashed onto a few long lines, and nobody could follow it. `npm run format` does the spacing, and the tests fail without it, but only you can do the names. Files still on one-letter names get fixed one at a time, so don't copy them.
 - **Write down why** in "Design decisions" when something is chosen or turned down, and in `SOUL.md` when it says something about taste.
 
 ## Files
@@ -64,6 +65,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `npm run test:browser`: opens the real page in headless Chrome or Edge and goes through every menu, effect and camera. It's in parts that need nothing from each other, listed in `PARTS`: `PART=touch npm run test:browser` runs one. Needs the internet. Add a folder name to get screenshots: `npm run test:browser -- <folder>`.
 - `npm run test:stress`: hats, guns, hits, words and every twist at once. Fails if too much is drawn, or if anything is prepared for the first time mid-match. Run it after adding anything you can see.
 - `npm run lint`: missing imports, leftovers, and browser code in the rules.
+- `npm run format`: puts one step on each line. Run it before testing.
 - `npm run check`: all of the above, about 3 minutes. For big changes, or when something seems off. Pushing to `main` puts the game live on GitHub Pages, so never push with a test failing.
 - `node tests/pace.js`: how long bot nights last, and how often each hit happens. Compare before and after tuning.
 - `node tests/curses.js ice 30`: how much one curse or perk swings a match, over 30 minutes of bots.
