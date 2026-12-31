@@ -1,4 +1,4 @@
-// Every move in MOVES (sim.js) is filled in properly, gets played, ends, and survives being saved halfway through. A new character
+// Every move in MOVES (sim/player.js) is filled in properly, gets played, ends, and survives being saved halfway through. A new character
 // or move is covered as soon as it's in the lists.
 import assert from 'node:assert/strict';
 import { ITEMS } from '../sim/items.js';

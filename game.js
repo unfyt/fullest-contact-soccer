@@ -1,4 +1,4 @@
-// Starts the game and runs the loop. The rules live in sim.js, online play in net.js, and everything you see or hear in view/.
+// Starts the game and runs the loop. The rules live in sim.js and sim/, online play in net.js, and everything you see or hear in view/.
 import { STEP } from './sim.js';
 import { app, calm, fx, sim } from './view/setup.js';
 import { cam, easeOff, renderer } from './view/scene.js';

@@ -3,7 +3,7 @@
 // one shared rule, drawn from all of these.
 // for: 'them' is a curse, 'us' is a perk, and 'all' can only ever be shared, because there's one ball.
 // name and text are what the losers read. shared is what it's called when everyone has it.
-// To add one: an entry here (at the end, because saves store positions), then use on('id', team) wherever sim.js should
+// To add one: an entry here (at the end, because saves store positions), then use on('id', team) wherever sim/ should
 // behave differently. If it changes the world itself, do that in applyTwists. sim.twists holds {id, team}, where team is who
 // it lands on, or -1 for everyone.
 export const TWISTS = {

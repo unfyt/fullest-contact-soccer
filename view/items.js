@@ -1,4 +1,4 @@
-// How each character looks, sounds and is explained. The rules for them are in sim/items.js and sim.js.
+// How each character looks, sounds and is explained. The rules for them are in sim/characters/.
 import { T, TEAM } from './setup.js';
 import { canvasTex, cloth, fuse, mesh, onShirt, decal, folds } from './scene.js';
 

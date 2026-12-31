@@ -5,7 +5,7 @@ import { SMACK } from '../sim/characters/coach.js';
 import { RODEO } from '../sim/characters/cowboy.js';
 import { HAT } from '../sim/characters/magician.js';
 
-// By the move's name in MOVES (sim.js).
+// By the move's name in MOVES (sim/player.js).
 //   pose(j): ease(part, axis, angle) moves a joint toward an angle. j has the arms (aL, aR), legs (lL, lR), top half (top) and feet (root),
 //     the move itself (act), sw for the swing of a run, and burst for bits of paper.
 //   over: it goes on top of running, for moves you do on the move. Without it, the pose is the whole body's.
