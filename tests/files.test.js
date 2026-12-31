@@ -1,32 +1,36 @@
-// Every file the page loads straight away is on the preload list in index.html, and nothing on the list is
-// missing.
+// The preload list in index.html: every file the page loads straight away is on it, and nothing on it is gone.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { test } from './test.js';
 
-const read = (f) => readFileSync(fileURLToPath(new URL('../' + f, import.meta.url)), 'utf8');
-const loaded = new Set();
-const visit = (f) => {
-  if (loaded.has(f)) {
-    return;
+const pathTo = (file) => fileURLToPath(new URL('../' + file, import.meta.url));
+const read = (file) => readFileSync(pathTo(file), 'utf8');
+
+// The file itself, everything it imports, everything those import, and so on
+function followImports(file, found = new Set()) {
+  if (found.has(file)) {
+    return found;
   }
-  loaded.add(f);
-  for (const [, to] of read(f).matchAll(/(?:from|import) '(\.[^']+\.js)'/g)) {
-    visit(posix.join(posix.dirname(f), to));
+  found.add(file);
+  for (const [, imported] of read(file).matchAll(/(?:from|import) '(\.[^']+\.js)'/g)) {
+    followImports(posix.join(posix.dirname(file), imported), found);
   }
-};
-visit('game.js');
-const listed = [...read('index.html').matchAll(/rel="modulepreload" href="([^":]+)"/g)].map((m) => m[1]);
-assert(loaded.size > 30, 'could not follow the imports');
-assert.deepEqual(
-  [...loaded].filter((f) => !listed.includes(f)),
-  [],
-  'add these to the preload list in index.html',
+  return found;
+}
+const loaded = [...followImports('game.js')];
+const listed = [...read('index.html').matchAll(/rel="modulepreload" href="([^":]+)"/g)].map(
+  ([, file]) => file,
 );
-assert.deepEqual(
-  listed.filter((f) => !existsSync(fileURLToPath(new URL('../' + f, import.meta.url)))),
-  [],
-  'these are on the preload list but gone',
-);
-console.log(`files ok: ${loaded.size} files`);
+
+test('every file the page loads is on the preload list', () => {
+  assert(loaded.length > 30, 'could not follow the imports');
+  const missing = loaded.filter((file) => !listed.includes(file));
+  assert.deepEqual(missing, [], 'add these to the preload list in index.html');
+});
+
+test('and everything on the list exists', () => {
+  const gone = listed.filter((file) => !existsSync(pathTo(file)));
+  assert.deepEqual(gone, [], 'these are on the preload list but gone');
+});

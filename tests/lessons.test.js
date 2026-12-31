@@ -1,83 +1,101 @@
 // Plays every step of the tutorial the way a person would, to prove each one can be finished, and that doing
 // nothing doesn't pass.
 import assert from 'node:assert/strict';
-import RAPIER from '@dimforge/rapier3d-compat';
-import { createSim } from '../sim.js';
 import { STEPS, createLesson } from '../sim/lessons.js';
-await RAPIER.init();
+import { JOG, SPRINT, UP, newSim, positionOf } from './duel.js';
+import { test } from './test.js';
 
-const tap = (t, every = 30) => t % every < 3;
-// How to do each step. s has the players, t counts ticks. go(): run at something, at a jog (0.7) or a sprint
-// (1)
-const go = (s, q, m = 0.7) => {
-  const a = s.me.body.translation();
-  const dx = q.x - a.x;
-  const dz = q.z - a.z;
-  const d = Math.hypot(dx, dz) || 1;
-  return { x: (dx / d) * m, z: (dz / d) * m, d };
-};
-const at = (p) => p.body.translation();
-const near = (range, m) => (s, t) => {
-  const g = go(s, at(s.foe), m);
-  return { ...g, fire: g.d < range && tap(t, 12) };
-};
-const flickWhen = (when) => (s, t) => ({ x: 0, z: 0, dodge: when(s) && t % 4 < 2, way: Math.PI / 2 });
-const lunging = (s) =>
-  s.foe.act &&
-  ['punch', 'dive'].includes(s.foe.act.kind) &&
-  Math.hypot(at(s.foe).x - at(s.me).x, at(s.foe).z - at(s.me).z) < 3.2;
-const DO = [
-  (s, t, run) => go(s, run.spot ?? at(s.me)),
-  (s, t, run) => go(s, run.spot ?? at(s.me), 1),
-  (s, t) => ({ x: 0, z: 0, kick: t > 10 && tap(t), to: Math.atan2(-4, -8), pow: 0.1 }),
-  (s, t) => ({ x: 0, z: -0.7, kick: t > 10 && tap(t), to: Math.PI, pow: 1 }),
-  (s, t) => ({ x: 0, z: 0, kick: t % 80 < 60, to: Math.PI }),
-  near(2.4),
-  near(4, 1),
-  (s, t) => ({ x: 0, z: 0, dodge: t > 20 && t < 23, way: 1 }),
-  flickWhen(lunging),
+const SECONDS_EACH = 25; // plenty for any step
+
+// ---------- How to do each step ----------
+const tapEvery = (ticks, tick) => tick % ticks < 3;
+const distanceBetween = (a, b) =>
+  Math.hypot(positionOf(a).x - positionOf(b).x, positionOf(a).z - positionOf(b).z);
+
+function runTo(me, spot, speed) {
+  const at = positionOf(me);
+  const distance = Math.hypot(spot.x - at.x, spot.z - at.z) || 1;
+  return { x: ((spot.x - at.x) / distance) * speed, z: ((spot.z - at.z) / distance) * speed };
+}
+// Run at them, and mash Fire once they're close enough
+const attackFrom =
+  (range, speed) =>
+  ({ me, foe, tick }) => ({
+    ...runTo(me, positionOf(foe), speed),
+    fire: distanceBetween(me, foe) < range && tapEvery(12, tick),
+  });
+const isComingAtYou = ({ me, foe }) =>
+  ['punch', 'dive'].includes(foe.act?.kind) && distanceBetween(me, foe) < 3.2;
+
+// In the order they're taught. tick: counted from the start of the step
+const HOW = [
+  ({ me, lesson }) => runTo(me, lesson.spot ?? positionOf(me), JOG),
+  ({ me, lesson }) => runTo(me, lesson.spot ?? positionOf(me), SPRINT),
+  ({ tick }) => ({ kick: tick > 10 && tapEvery(30, tick), to: Math.atan2(-4, -8), pow: 0.1 }),
+  ({ tick }) => ({ z: -JOG, kick: tick > 10 && tapEvery(30, tick), to: UP, pow: 1 }),
+  ({ tick }) => ({ kick: tick % 80 < 60, to: UP }),
+  attackFrom(2.4, JOG),
+  attackFrom(4, SPRINT),
+  ({ tick }) => ({ dodge: tick > 20 && tick < 23, way: 1 }),
+  (state) => ({ dodge: isComingAtYou(state) && state.tick % 4 < 2, way: Math.PI / 2 }),
 ];
-assert.equal(DO.length, STEPS.length, 'every step needs a way to be played here');
 
-function play(input, seconds) {
-  const sim = createSim(RAPIER);
+// ---------- Playing it ----------
+function startLesson() {
+  const sim = newSim();
   sim.players[0].human = true;
   sim.practice = true;
   sim.newMatch();
-  const [me, mate, foe] = sim.players;
-  const s = { sim, me, mate, foe };
-  const run = createLesson(sim);
-  const log = [];
-  let t = 0;
-  let was = 0;
-  for (let i = 0; i < seconds * 60 && !run.done; i++) {
-    if (run.step !== was) {
-      log.push(+(t / 60).toFixed(1));
-      was = run.step;
-      t = 0;
+  return { sim, lesson: createLesson(sim) };
+}
+
+// choose: what to press, from what's going on. Also says how long each finished step took
+function play(choose, seconds) {
+  const { sim, lesson } = startLesson();
+  const [me, , foe] = sim.players;
+  const took = [];
+  let step = 0;
+  let tick = 0;
+  for (let i = 0; i < seconds * 60 && !lesson.done; i++) {
+    if (lesson.step !== step) {
+      took.push((tick / 60).toFixed(1));
+      step = lesson.step;
+      tick = 0;
     }
-    me.input = run.won > 0 ? { x: 0, z: 0 } : { x: 0, z: 0, ...input(s, t++, run) };
+    me.input = { x: 0, z: 0 };
+    const isCelebrating = lesson.won > 0;
+    if (!isCelebrating) {
+      Object.assign(me.input, choose({ me, foe, lesson, tick }));
+      tick++;
+    }
     sim.step();
-    run.tick(sim.events.splice(0));
+    lesson.tick(sim.events.splice(0));
   }
-  return { run, log };
+  return { lesson, took };
 }
-const { run, log } = play((s, t, r) => DO[r.step](s, t, r), 25 * STEPS.length);
-assert(
-  run.done,
-  `step ${run.step + 1} can't be finished: "${JSON.stringify(STEPS[run.step].say)}" (earlier steps took ${log.join(', ')} s)`,
-);
-assert.equal(play(() => ({}), 6).run.step, 0, 'standing still should not pass the first step');
-{
-  // Skipping goes all the way through
-  const sim = createSim(RAPIER);
-  sim.players[0].human = true;
-  sim.practice = true;
-  sim.newMatch();
-  const r = createLesson(sim);
+
+test('this file knows how to do every step', () => {
+  assert.equal(HOW.length, STEPS.length);
+});
+
+test('every step can be finished', () => {
+  const { lesson, took } = play((state) => HOW[state.lesson.step](state), SECONDS_EACH * STEPS.length);
+  const stuckOn = JSON.stringify(STEPS[lesson.step]?.say);
+  assert(
+    lesson.done,
+    `stuck on step ${lesson.step + 1}, ${stuckOn}. The ones before took ${took.join(', ')} s`,
+  );
+});
+
+test('standing still does not pass the first one', () => {
+  const { lesson } = play(() => ({}), 6);
+  assert.equal(lesson.step, 0);
+});
+
+test('you can skip all the way through', () => {
+  const { lesson } = startLesson();
   for (let i = 0; i < 20; i++) {
-    r.skip();
+    lesson.skip();
   }
-  assert(r.done);
-}
-console.log(`tutorial ok: ${STEPS.length} steps, all doable`);
+  assert(lesson.done);
+});

@@ -1,61 +1,94 @@
-// A host and a guest play for 15 real seconds over a pretend connection with lag and lost messages. Usage:
+// A host and a guest play for 15 real seconds over a pretend connection with lag and lost messages, and then
+// the host vanishes. The tests carry on from each other. To try another connection:
 // node tests/net.test.js [one-way ms] [share of messages lost]
 import assert from 'node:assert/strict';
-import RAPIER from '@dimforge/rapier3d-compat';
-import { createSim, DEFAULTS, STEP } from '../sim.js';
+import { after } from 'node:test';
 import { createSession } from '../net.js';
-await RAPIER.init();
+import { DEFAULTS, STEP } from '../sim.js';
+import { newSim, positionOf } from './duel.js';
+import { describe, test } from './test.js';
 
 const LATENCY = +(process.argv[2] ?? 60);
 const LOSS = +(process.argv[3] ?? 0.03);
 const SECONDS = 15;
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const PLACE = 2; // which stadium the host picks
+const MESSAGE_LIMIT = 4096; // bytes
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// ---------- The pretend connection ----------
 // Stands in for the room inside a Claude artifact (see throughClaude in net/transport.js)
-const nodes = [];
+const members = [];
 function joinRoom() {
-  const me = { id: 'p' + nodes.length, presence: {}, listeners: [] };
-  nodes.push(me);
+  const me = { id: 'p' + members.length, presence: {}, listeners: [] };
+  members.push(me);
+
+  function deliver(text) {
+    for (const member of members.filter((other) => other !== me)) {
+      const updated = [{ peer: me.id, sameTab: false, presence: JSON.parse(text) }];
+      member.listeners.forEach((listener) => listener({ joined: [], left: [], updated }));
+    }
+  }
   return {
-    peers: () => nodes.map((n) => ({ peer: n.id, sameTab: n === me, presence: n.presence })),
+    peers: () => members.map(({ id, presence }) => ({ peer: id, sameTab: id === me.id, presence })),
     connected: () => true,
-    onPeers: (f) => me.listeners.push(f),
+    onPeers: (listener) => me.listeners.push(listener),
     leave: async () => {},
     presence: async (data) => {
       const text = JSON.stringify(data);
-      assert(text.length <= 4096, `message is ${text.length} bytes, and the room allows 4096`);
+      assert(text.length <= MESSAGE_LIMIT, `a message is ${text.length} bytes, over ${MESSAGE_LIMIT}`);
       me.presence = JSON.parse(text);
-      if (Math.random() < LOSS) {
-        return;
+      if (Math.random() >= LOSS) {
+        setTimeout(() => deliver(text), LATENCY + Math.random() * 25);
       }
-      setTimeout(
-        () => {
-          for (const n of nodes) {
-            if (n !== me) {
-              for (const f of n.listeners) {
-                f({
-                  joined: [],
-                  left: [],
-                  updated: [{ peer: me.id, sameTab: false, presence: JSON.parse(text) }],
-                });
-              }
-            }
-          }
-        },
-        LATENCY + Math.random() * 25,
-      );
     },
   };
 }
 // Rapier reads the clock from window.performance, so it has to be here
 globalThis.window = { performance, claude: { use: async () => ({ join: async () => joinRoom() }) } };
 
-async function player(hosting) {
-  const sim = createSim(RAPIER);
-  const o = { sim, jumps: [], lag: [], dodges: [], goals: 0 };
+// ---------- Someone playing ----------
+// Runs to the ball, runs it up the court, kicks and punches now and then. Guests dodge both ways as well
+const DODGE_WAY = 1.23;
+function chooseInput(sim, player, tick, { isGuest }) {
+  const ball = sim.ball.translation();
+  const at = positionOf(player);
+  const distance = Math.hypot(ball.x - at.x, ball.z - at.z) || 1;
+  const dodging = { dodge: isGuest && tick % 90 > 86, way: tick % 180 < 90 ? DODGE_WAY : -DODGE_WAY };
+  const pressing = tick % 60 < 3;
+  if (sim.owner === player) {
+    const isYellow = player.team === 1;
+    return {
+      x: 0,
+      z: isYellow ? 0.7 : -0.7,
+      kick: pressing,
+      to: isYellow ? 0.4 : 2.7,
+      pow: 0.9,
+      fire: false,
+      ...dodging,
+    };
+  }
+  return {
+    x: ((ball.x - at.x) / distance) * 0.7,
+    z: ((ball.z - at.z) / distance) * 0.7,
+    kick: false,
+    fire: distance < 4 && pressing,
+    ...dodging,
+  };
+}
+
+async function join({ hosting }) {
+  const sim = newSim();
+  const person = {
+    sim,
+    net: null,
+    corrections: [], // how far each message moved their own player, in metres
+    lags: [], // how far ahead a guest runs, in ms
+    dodgesSeen: [], // which ways the host saw the guest dodge
+    leave: () => clearInterval(timer),
+  };
+  const myPlayer = () => sim.players[Math.max(0, person.net.seat)];
   let before;
-  const spot = () => ({ ...sim.players[Math.max(0, o.net.seat)].body.translation() });
-  o.net = await createSession({
+  person.net = await createSession({
     sim,
     code: 'test',
     hosting,
@@ -66,95 +99,105 @@ async function player(hosting) {
       lobby() {},
       lost() {},
       host() {},
-      event(e) {
-        if (e.type === 'goal') {
-          o.goals++;
-        }
-      },
+      event() {},
       before() {
-        before = spot();
+        before = { ...positionOf(myPlayer()) };
       },
       after() {
-        const a = spot();
-        o.jumps.push(Math.hypot(a.x - before.x, a.z - before.z));
+        const now = positionOf(myPlayer());
+        person.corrections.push(Math.hypot(now.x - before.x, now.z - before.z));
       },
     },
   });
+
+  let tick = 0;
+  function playOneTick() {
+    tick++;
+    person.net.step(chooseInput(sim, myPlayer(), tick, { isGuest: !hosting }));
+    if (!hosting) {
+      person.lags.push(person.net.lag());
+      return;
+    }
+    const guestSeat = person.net.seats.findIndex((id) => id && id !== person.net.me);
+    const act = sim.players[guestSeat]?.act;
+    if (act && ['hop', 'step', 'roll'].includes(act.kind)) {
+      person.dodgesSeen.push(act.n);
+    }
+    if (sim.phase === 'over') {
+      sim.newMatch();
+    }
+  }
+
+  // As many ticks as real time says, like the game's own loop
   let last = performance.now();
-  let acc = 0;
-  let k = 0;
-  o.timer = setInterval(() => {
-    const t = performance.now();
-    acc += (t - last) / 1000;
-    last = t;
-    while (acc > STEP) {
-      acc -= STEP;
-      if (o.net.st !== 'play') {
-        continue;
-      }
-      const p = sim.players[Math.max(0, o.net.seat)];
-      const b = sim.ball.translation();
-      const q = p.body.translation();
-      const d = Math.hypot(b.x - q.x, b.z - q.z) || 1;
-      const own = sim.owner === p;
-      k++;
-      for (const e of o.net.step({
-        x: own ? 0 : ((b.x - q.x) / d) * 0.7,
-        z: own ? (p.team ? 0.7 : -0.7) : ((b.z - q.z) / d) * 0.7,
-        kick: own && k % 60 < 3,
-        ...(own ? { to: p.team ? 0.4 : 2.7, pow: 0.9 } : {}),
-        fire: !own && d < 4 && k % 60 < 3,
-        dodge: !hosting && k % 90 > 86,
-        way: k % 180 < 90 ? 1.23 : -1.23,
-      })) {
-        if (e.type === 'goal') {
-          o.goals++;
-        }
-      }
-      const theirs = hosting && sim.players[o.net.seats.findIndex((id) => id && id !== o.net.me)];
-      if (theirs?.act && ['hop', 'step', 'roll'].includes(theirs.act.kind)) {
-        o.dodges.push(theirs.act.n);
-      }
-      if (!hosting) {
-        o.lag.push(o.net.lag());
-      }
-      if (hosting && sim.phase === 'over') {
-        sim.newMatch();
+  let owed = 0;
+  const timer = setInterval(() => {
+    const now = performance.now();
+    owed += (now - last) / 1000;
+    last = now;
+    while (owed > STEP) {
+      owed -= STEP;
+      if (person.net.st === 'play') {
+        playOneTick();
       }
     }
-    o.net.pump();
+    person.net.pump();
   }, 8);
-  return o;
+  return person;
 }
-const pct = (list, p) => [...list].sort((a, b) => a - b)[(list.length * p) | 0];
 
-const host = await player(true);
-const guest = await player(false);
-await wait(1500);
-assert.equal(guest.net.host, host.net.me, 'the guest should find the host');
-assert(guest.net.seat >= 0, 'the guest should get a seat');
-host.net.start(2);
-await wait(SECONDS * 1000);
-assert.equal(guest.net.place, 2, 'everyone should be in the same stadium');
-const lag = pct(guest.lag.slice(200), 0.5);
-const typical = pct(guest.jumps, 0.5);
-const bad = pct(guest.jumps, 0.95);
-assert(typical < 0.05, `the guest's own player should rarely be corrected, typical was ${typical}`);
-assert(lag < LATENCY * 2 + 250, `the guest is ${lag} ms ahead`);
-assert(
-  new Set(host.dodges).size === 2 && host.dodges.every((n) => Math.abs(n) === 1.23),
-  `the host should see the guest dodge both ways they flicked, saw ${[...new Set(host.dodges)]}`,
-);
-console.log(
-  `net ok: ${LATENCY} ms each way, ${LOSS * 100}% lost. Guest runs ${lag.toFixed(0)} ms ahead, own-player correction typically ${typical.toFixed(2)} m, worst 5% over ${bad.toFixed(2)} m`,
-);
+// share: 0.5 is the one in the middle, 0.95 is worse than nearly all of them
+function percentile(numbers, share) {
+  const sorted = [...numbers].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length * share)];
+}
 
-const score = host.sim.score.join();
-clearInterval(host.timer); // the host vanishes without saying goodbye
-await wait(4500);
-assert.equal(guest.net.role, 'host', 'the guest should take over');
-const tick = guest.sim.tick;
-await wait(500);
-assert(guest.sim.tick > tick, 'the match should carry on');
-console.log(`takeover ok: score was ${score} when the host left`);
-process.exit(0);
+// ---------- The match ----------
+describe(`online, ${LATENCY} ms each way and ${LOSS * 100}% lost`, () => {
+  let host;
+  let guest;
+  after(() => {
+    host?.leave();
+    guest?.leave();
+  });
+
+  test('the guest finds the host and gets a seat', async () => {
+    host = await join({ hosting: true });
+    guest = await join({ hosting: false });
+    await wait(1500);
+    assert.equal(guest.net.host, host.net.me);
+    assert(guest.net.seat >= 0);
+  });
+
+  test(`they play for ${SECONDS} seconds, in the same stadium`, async () => {
+    host.net.start(PLACE);
+    await wait(SECONDS * 1000);
+    assert.equal(guest.net.place, PLACE);
+  });
+
+  test('the guest is rarely corrected, and not far ahead', (context) => {
+    const typical = percentile(guest.corrections, 0.5);
+    const bad = percentile(guest.corrections, 0.95);
+    const lag = percentile(guest.lags.slice(200), 0.5);
+    context.diagnostic(
+      `corrected by ${typical.toFixed(2)} m typically, and over ${bad.toFixed(2)} m 5% of the time`,
+    );
+    context.diagnostic(`${lag.toFixed(0)} ms ahead`);
+    assert(typical < 0.05, `the guest's own player was typically corrected by ${typical} m`);
+    assert(lag < LATENCY * 2 + 250, `the guest is ${lag} ms ahead`);
+  });
+
+  test('the host sees the guest dodge both ways they flicked', () => {
+    const ways = [...new Set(host.dodgesSeen)].sort((a, b) => a - b);
+    assert.deepEqual(ways, [-DODGE_WAY, DODGE_WAY]);
+  });
+
+  test('the host vanishes without a word, and the guest takes over', async () => {
+    host.leave();
+    await wait(4500);
+    assert.equal(guest.net.role, 'host');
+    const { tick } = guest.sim;
+    await wait(500);
+    assert(guest.sim.tick > tick, 'the match should carry on');
+  });
+});

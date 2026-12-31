@@ -27,4 +27,9 @@ export default [
   },
   { files: ['game.js', 'net.js', 'net/**', 'view/**'], languageOptions: { globals: globals.browser } },
   { files: ['tests/**', 'tools/**', 'eslint.config.js'], languageOptions: { globals: { ...globals.node } } },
+  // These hand functions to the page to run there. __game is what game.js leaves out for them
+  {
+    files: ['tests/page.js', 'tests/page/**', 'tests/stress.test.js'],
+    languageOptions: { globals: { ...globals.browser, __game: 'readonly' } },
+  },
 ];
