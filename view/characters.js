@@ -1,11 +1,13 @@
 // The ball and the four players: models, animation, ragdolls and flying hats.
 import { BALL_R } from '../sim.js';
 import { ITEMS } from '../sim/items.js';
-import { BARGE, DIVE, HAT, KICK, RODEO, partyOf } from '../sim/rules.js';
+import { BARGE, DIVE, KICK, partyOf } from '../sim/rules.js';
 import { T, TEAM, app, rand, sim } from './setup.js';
 import { SHIRT, canvasTex, cloth, decal, folded, fuse, jointed, mesh, scene, tint } from './scene.js';
 import { KIT } from './items.js';
-import { SMACK } from '../sim/coach.js';
+import { SMACK } from '../sim/characters/coach.js';
+import { RODEO } from '../sim/characters/cowboy.js';
+import { HAT } from '../sim/characters/magician.js';
 import { burst } from './particles.js';
 
 // Twelve navy panels and twenty cream ones, each a single flat piece of card

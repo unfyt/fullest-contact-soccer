@@ -1,10 +1,9 @@
 // Bots. They only choose an input, the same {x, z, kick, to, pow, fire} a person sends, and everything else follows from the rules.
 // Only the host runs this, so Math.random() is fine here. Anything a bot remembers between ticks is lost if the host changes.
-import { BARGE, RODEO, JOG, KICK, LEVITATE, PITCH, STEP, clamp, wrap } from './rules.js';
-import { ITEMS } from './items.js';
+import { BARGE, JOG, KICK, PITCH, STEP, clamp, wrap } from './rules.js';
 import { PRANK } from './crowd.js';
 
-export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh, peelNear, fanNear, full }) {
+export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh, peelNear, fanNear, WORN }) {
   const { players, ball, tune } = sim, { w, l } = PITCH;
 
   function think(p) {
@@ -16,14 +15,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
     if (p.recv && (p.recv.t -= STEP) <= 0) p.recv = null;
     if (p.state === 'aim') { inp.fire = p.aim.t < p.aimFor; return; }
     if (p.state === 'held') { inp.kick = Math.random() < 0.12 * skill; return; }      // wriggle
-    if (p.act?.kind === 'levitate') { if (p.act.t < LEVITATE.hold - 0.6 && Math.random() < 0.05) { inp.dodge = true; inp.way = Math.atan2(-b.x, a * l / 2 - b.z); } return; }      // flick it at the goal
-    if (['rodeo', 'hat'].includes(p.act?.kind)) {      // toward the goal, and let go when it's close, or before time runs out
-      const gz = a * l / 2, d = Math.hypot(me.x, gz - me.z); inp.x = -me.x / d * JOG; inp.z = (gz - me.z) / d * JOG; if (p.act.t < (d < 14 ? RODEO.hold - 0.3 : 0.45) && Math.random() < 0.06) { inp.dodge = true; inp.way = Math.atan2(-me.x, gz - me.z); } return;
-    }
-    if (p.act?.kind === 'carry' && !p.act.hits.size) { const gz = a * l / 2, d = Math.hypot(me.x, gz - me.z); inp.x = -me.x / d * JOG; inp.z = (gz - me.z) / d * JOG; inp.fire = d < 15 && Math.abs(wrap(p.face - Math.atan2(inp.x, inp.z))) < 0.2 && Math.random() < 0.04; return; }      // the ball: at the goal
-    if (p.act?.kind === 'carry') {                     // at their teammate if they're close, otherwise at the nearest goal
-      const u = players.find(q => q.team !== p.team && !['down', 'held'].includes(q.state) && flat(at(q), me) < 9), x = u ? at(u).x : 0, z = u ? at(u).z : Math.sign(me.z || 1) * l / 2, d = Math.hypot(x - me.x, z - me.z) || 1; inp.x = (x - me.x) / d * JOG; inp.z = (z - me.z) / d * JOG; inp.fire = p.act.t < 1.4 && Math.abs(wrap(p.face - Math.atan2(inp.x, inp.z))) < 0.2 && Math.random() < 0.03; return;      // not on a timer, so mashing really can beat them to it
-    }
+    const meanwhile = sim.moves[p.act?.kind]?.bot; if (meanwhile) { meanwhile(p, inp); return; }
     if (p.state !== 'up') return;
     const to = (x, z, run = false, stop = 0.4) => { const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz), m = run && !p.spent && (p.wind > 0.3 || p.sprint > 0) ? 1 : JOG; if (d > stop) { inp.x = dx / d * m; inp.z = dz / d * m; } };
     if (canParty(p)) { const s = star(), q = at(s); p.tell = 0; if (s !== p) to(q.x, q.z, true, 1.6); return; }      // go and join in
@@ -32,7 +24,8 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
 
     // See it coming, sometimes: slip sideways out of a tackle or a punch
     const trouble = foes.find(v => v.act && distTo(v) < sim.moves[v.act.kind].scares && Math.abs(wrap(angTo(v, p) - v.face)) < 0.5);
-    if (trouble && p.item === 'luchador' && own !== p && p.cdFire <= 0 && Math.random() < 0.06 * skill) { p.force = 'still'; inp.fire = true; return; }
+    const C = WORN[p.item]?.bot, free = own !== p && p.cdFire <= 0, use = way => { if (way) { inp.fire = true; p.force = way; } return way; };      // C: what they know about their character
+    if (trouble && free && use(C?.attacked?.(p))) return;
     if (trouble && p.cdDodge <= 0 && Math.random() < (trouble.act.kind === 'dive' ? 0.013 : 0.035) * skill) { const a2 = trouble.face + (Math.random() < 0.5 ? 1.4 : -1.4); inp.x = Math.sin(a2); inp.z = Math.cos(a2); if (fresh(p)) { inp.way = wrap(a2); inp.dodge = true; } return; }
 
     // Bots show their hand before they swing
@@ -44,9 +37,9 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
       if (p.tell <= 0) { p.face = angTo(p, v, g === 'sprint' ? 0.05 : 0); inp.fire = true; p.force = g; p.aimFor = 0.7 + Math.random() * 1.1; }
       return;
     }
-    const pest = own !== p && p.cdFire <= 0 && fanNear(p);      // one of the other coach's fans, in the way
+    const pest = free && fanNear(p);      // one of the other coach's fans, in the way
     if (pest && (!p.item || p.sprint > 0.5) && Math.random() < 0.05 * skill) { p.face = Math.atan2(pest.x - me.x, pest.z - me.z); inp.fire = true; p.force = p.item ? 'sprint' : 'jog'; return; }
-    if (p.item === 'coach' && own !== p && p.cdFire <= 0 && !full(p) && (!f || distTo(f) > 4.5) && (own?.team === p.team || flat(b, me) > (sim.fans.some(v => v.team === p.team) ? 10 : 6)) && Math.random() < 0.03 * skill) { inp.fire = true; p.force = 'still'; return; }
+    if (free && use(C?.spare?.(p, f ? distTo(f) : 99))) return;
     if (sim.lob && flat(sim.lob, me) < 2.2) { const d = flat(sim.lob, me) || 1; inp.x = (me.x - sim.lob.x) / d * JOG; inp.z = (me.z - sim.lob.z) / d * JOG; if (skill && Math.random() < 0.8) return; }      // out from under it
     if (p.comboT > 0 && !p.item && f && !f.inv && distTo(f) < 3.2) {      // landed one: keep swinging, if they're quick enough
       const q = at(f); to(q.x, q.z, false, 0.2); p.force = 'jog'; inp.fire = p.cdFire <= 0 && Math.random() < 0.16 * skill; return;
@@ -65,7 +58,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
       // Their one move with the ball: when someone's close, and for the characters, now and then on the way to goal
       if (p.cdFire <= 0) {
         if (!p.item) inp.fire = !!f && !open && near < 3.6 && p.wind > BARGE.cost && !p.spent && Math.abs(wrap(angTo(p, f) - p.face)) < 0.7 && Math.random() < 0.04 * skill;
-        else if (p.item === 'coach') inp.fire = near < 4.5 && d > 12 && Math.random() < 0.03 * skill;      // only when he's about to lose it anyway
+        else if (C?.ball) inp.fire = C.ball(p, near, d);
         else inp.fire = Math.random() < (near < 4.5 ? 0.03 : d < 16 ? 0.012 : 0) * skill;
       }
       to(clamp(me.x, -2, 2), gz, open);
@@ -83,7 +76,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
       if (mate.state === 'down' || d <= flat(q, at(mate))) { if (own.act?.kind === 'rodeo' && !(p.tell > 0)) { if (d < 3.4) to(me.x * 2 - q.x, me.z * 2 - q.z); else if (d > 4.6) to(q.x, q.z, true); if (d < 5.5 && p.cdFire <= 0 && Math.random() < 0.03 * skill) wind(own, 'sprint'); } else { to(q.x + v.x * 0.2, q.z + v.z * 0.2, d > 3 || own.sprint > 0.3, 0.2); tryHit(own, 0.4); } }      // wait at the edge of a rodeo, then dive under it
       else if (it) to(it.x, it.z, true, 0.1);
       else { to(q.x * 0.5, (q.z - a * l / 2) / 2, d > 9); if (d < 1.9) tryHit(own, 0.6); }
-      if (ITEMS[p.item]?.far && !(p.tell > 0) && p.cdFire <= 0 && d > 4 && d < 16 && Math.random() < 0.012 * skill) wind(own, (p.item === 'magician' ? d < LEVITATE.reach - 1 && Math.random() < 0.6 : d > 7) ? 'still' : 'jog');
+      if (C?.far && !(p.tell > 0) && p.cdFire <= 0 && d > 4 && d < 16 && Math.random() < 0.012 * skill) wind(own, C.far(p, d));
       return;
     }
     if (own) {                                         // a teammate has it: run ahead, or clear the road
@@ -94,7 +87,7 @@ export function createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, s
       return;
     }
     const dMe = flat(b, me), dMate = flat(b, at(mate));
-    if (p.item === 'magician' && !(p.tell > 0) && p.cdFire <= 0 && dMe > 2.5 && dMe < LEVITATE.reach - 1 && Math.random() < 0.012 * skill) { inp.fire = true; p.force = 'still'; return; }
+    if (free && !(p.tell > 0) && use(C?.loose?.(p, dMe))) return;
     if (mate.state === 'down' || dMe <= dMate + 0.3) to(b.x + bv.x * 0.2, b.z + bv.z * 0.2, dMe > 5, 0.1);
     else if (it) to(it.x, it.z, true, 0.1);
     else to(b.x * 0.5, clamp((b.z - a * l / 2) / 2, -14, 14));

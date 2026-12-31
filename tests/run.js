@@ -14,7 +14,8 @@ const PAGE = ['menus', 'effects', 'ending', 'characters', 'match', 'touch', 'twi
 const TOUCHES = [
   [/\.(md|txt|png|jpg|svg)$|^docs\/|^tools\/|^\.git|^LICENSE/, []],
   [/^sim\/items\.js$/, ['moves', 'characters', 'coach', 'sim', 'save', 'page:characters']],
-  [/^sim\/coach\.js$/, ['moves', 'coach', 'sim', 'save', 'page:match']],
+  [/^sim\/characters\/coach\.js$/, ['moves', 'coach', 'sim', 'save', 'page:characters']],
+  [/^sim\/characters\//, ['moves', 'characters', 'sim', 'save', 'page:characters']],
   [/^sim\/crowd\.js$/, ['crowd', 'moves', 'sim', 'save', 'page:match']],
   [/^sim\/bots\.js$/, ['combat', 'sim', 'lessons', 'page:match']],
   [/^sim\/twists\.js$/, ['twists', 'sim', 'save', 'page:twists']],

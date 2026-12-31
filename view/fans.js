@@ -1,6 +1,6 @@
-// The coach's things: the fans who play for him, the sign he holds up, the clipboard's swish and the ring where a punt will land. sim/coach.js decides what they do.
+// The coach's things: the fans who play for him, the sign he holds up, the clipboard's swish and the ring where a punt will land. sim/characters/coach.js decides what they do.
 import { PITCH } from '../sim/rules.js';
-import { FAN, NOW, PUNT, SMACK } from '../sim/coach.js';
+import { FAN, NOW, PUNT, SMACK } from '../sim/characters/coach.js';
 import { T, TEAM, app, sim } from './setup.js';
 import { canvasTex, fuse, jointed, mesh, scene } from './scene.js';
 import { burst } from './particles.js';

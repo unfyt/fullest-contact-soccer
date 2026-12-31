@@ -2,7 +2,7 @@
 // A fan is not a fifth player. Like the dog, he's a few numbers in sim.fans that run about and can be hit, so everything else can go on counting to four.
 // team and k (0 or 1) say who he is, by whose idea it was, now what he's doing (see NOW), t how long he's been doing it, sx which side he came from.
 // kick and bump are waits, before he can touch the ball again and before he can walk into someone again.
-import { G, PITCH, STAND_Y, STEP, clamp, mix, wrap } from './rules.js';
+import { G, PITCH, STAND_Y, STEP, clamp, mix, wrap } from '../rules.js';
 
 export const NOW = { climb: 0, play: 1, flat: 2, home: 3 };          // over the boards, playing, knocked over, going home
 export const FAN = { max: 2, climb: 0.9, lasts: 10, tired: 2, speed: 6, puffed: 1.6, home: 4.5, flat: 1.7, wide: 1.1, hit: 1.5, kick: 15, wild: 0.9, sorry: 0.4 };      // max: on each team. wild: how far off his kicks can be, in radians. sorry: how long he staggers you for
@@ -10,7 +10,9 @@ export const SMACK = { ready: 0.18, swing: 0.24, lunge: 12, reach: 1.9, cone: 1.
 export const PUNT = { ready: 0.35, air: 1.55, far: 15, wide: 1.4, dmg: 35 };
 export const OFF = { fly: 0.6, sit: 0.6, back: 0.5, ko: 0.6, out: 1.2 };      // being sent off: seconds over, sitting there and climbing back, longer if it was a knockout. out: how far behind the boards
 
-export function createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act, go, tire, miss, spend, regain, slipped, parried, pick, angTo, steer, stand }) {
+export const coach = { ammo: 2, moves: { still: "You're in!", jog: 'Smack', sprint: 'Take a lap!', ball: 'Punt' }, create };
+
+function create(sim, { at, attack, flat, emit, rnd, knock, stun, act, go, tire, miss, spend, regain, slipped, parried, pick, angTo, steer, stand }) {
   const { players, ball, tune } = sim, { w, l } = PITCH, mine = team => sim.fans.filter(f => f.team === team && f.now < NOW.flat);
   const full = p => mine(p.team).length >= FAN.max;
 
@@ -111,7 +113,14 @@ export function createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act
   }
   // One of theirs in front of you, for turning a punch toward
   const fanNear = (p, r = 2.4) => sim.fans.find(f => f.now === NOW.play && f.team !== p.team && flat(f, at(p)) < r && Math.abs(wrap(Math.atan2(f.x - at(p).x, f.z - at(p).z) - p.face)) < 1.2);
-  // See MOVES in sim.js for what these mean
-  const COACH_MOVES = { sub: { tick: signalling }, smack: { tick: smacking, scares: 5, fells: SMACK.swing }, punt: { tick: winding } };
-  return { updateFans, lap, sendOff, fanNear, full, COACH: { still: sub, jog: smack, ball: punt }, COACH_MOVES };
+  // For a bot: call someone when nobody's close and he isn't needed
+  const spare = (p, near) => {
+    const own = sim.owner; return !full(p) && near > 4.5 && (own?.team === p.team || flat(ball.translation(), at(p)) > (sim.fans.some(v => v.team === p.team) ? 10 : 6)) && Math.random() < 0.03 * tune.bots && 'still';
+  };
+  return {
+    still: sub, jog: smack, ball: punt, touch: sendOff, updateFans, lap, fanNear,
+    reads: (p, way) => (way === 'still' && full(p) ? 'jog' : way),      // the bench is full, so it's a smack from standing too
+    acts: { sub: { tick: signalling }, smack: { tick: smacking, scares: 5, fells: SMACK.swing }, punt: { tick: winding } },
+    bot: { spare, ball: (p, near, d) => near < 4.5 && d > 12 && Math.random() < 0.03 * tune.bots },      // the punt, only when he's about to lose it anyway
+  };
 }

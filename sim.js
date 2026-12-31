@@ -1,12 +1,12 @@
 // Game rules and physics. No rendering, no DOM: the same file runs in Node for tests.
 // Every player, human or bot, is driven by the same input: {x, z, kick, to, pow, fire, dodge, way}. Stick length sets the gait. way is the direction of a dodge.
 // Kick goes off when it's let go: to is where it's aimed (without it, the way the stick points) and pow how hard, 0 to 1.
-// Around it: sim/rules.js (numbers), sim/items.js (characters and crates), sim/twists.js (house rules), sim/crowd.js (what the crowd throws in), sim/coach.js (the coach and his fans), sim/bots.js (bot decisions), sim/snapshot.js (save and load).
-import { BALL_DODGE, BARGE, HAT, RODEO, SECOND_WIND, BALL_R, BREAK, CARRY, CATCH, CHASE, DAMAGE, DEFAULTS, DIVE, DODGE, DUO, DRAG, DRAG_TIME, G, GET_UP, GOAL_TIME, HEAL, HEAL_WAIT, HEFT, HP, JOG, KICK, LEVITATE, MISS_COST, NIGHT, OPENING, PARRY, PARTY, PICK_TIME, PITCH, QUAKE, REST, ROUND, SOLO, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, TOSS, WITH_BALL, WRIGGLE, clamp, mix, moveName, partyOf, turn, wrap, zoneAt } from './sim/rules.js';
-import { GOLD, ITEMS, ITEM_IDS, MAX_LOOT, SPIN, draw } from './sim/items.js';
+// Around it: sim/rules.js (numbers), sim/items.js (the list of characters, and crates), sim/twists.js (house rules), sim/crowd.js (what the crowd throws in), sim/characters/ (a file for each), sim/bots.js (bot decisions), sim/snapshot.js (save and load).
+import { BALL_DODGE, BARGE, SECOND_WIND, BALL_R, CATCH, CHASE, DAMAGE, DEFAULTS, DIVE, DODGE, DUO, DRAG, G, GET_UP, GOAL_TIME, HEAL, HEAL_WAIT, HP, JOG, KICK, MISS_COST, NIGHT, OPENING, PARTY, PICK_TIME, PITCH, REST, ROUND, SOLO, STAND_Y, STATS, STEP, STUCK, TACKLE_COST, TOSS, WITH_BALL, clamp, mix, partyOf, turn, wrap } from './sim/rules.js';
+import { RODEO } from './sim/characters/cowboy.js';
+import { GOLD, ITEMS, ITEM_IDS, MAX_LOOT, SPIN, draw, moveName } from './sim/items.js';
 import { TWISTS, TWIST_IDS, landsOn } from './sim/twists.js';
 import { PRANK, createCrowd } from './sim/crowd.js';
-import { createCoach } from './sim/coach.js';
 import { createBots } from './sim/bots.js';
 import { createSnapshot } from './sim/snapshot.js';
 export { PITCH, DEFAULTS, BALL_R, STEP, JOG } from './sim/rules.js';
@@ -89,7 +89,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   const atPeel = (p, g) => g === 'jog' && peelNear(p);      // anyone can punch a banana peel, characters too
   function label(p, btn) {                             // drives the text on the buttons
     const g = gait(p); if (p.state === 'held') return 'Wriggle!'; if (p.state === 'down') return 'Get up!'; if (btn === 'fire' && canParty(p)) return 'Celebrate';
-    if (btn === 'fire') return doing(p)?.says || (p.state === 'aim' ? 'Let go!' : p.comboT > 0 && !p.item && g !== 'sprint' ? ['Punch', 'Again!', 'Haymaker!'][p.combo] : moveName(sim.owner === p ? 'ball' : g === 'still' && p.item === 'coach' && full(p) ? 'jog' : g, sim.owner !== p && atPeel(p, g) ? null : p.item));
+    if (btn === 'fire') return doing(p)?.says || (p.state === 'aim' ? 'Let go!' : p.comboT > 0 && !p.item && g !== 'sprint' ? ['Punch', 'Again!', 'Haymaker!'][p.combo] : moveName(sim.owner === p ? 'ball' : WORN[p.item]?.reads?.(p, g) || g, sim.owner !== p && atPeel(p, g) ? null : p.item));
     if (p.charge >= KICK.full) return 'Cannon!';
     return sim.owner === mateOf(p) ? 'Call for it' : 'Kick';
   }
@@ -341,97 +341,10 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (!stun(v, dx, dz, p, DAMAGE.punch[n], { t: 0.5, push: 6, stop: 0.05, n })) return false;
     p.combo = n + 1; p.comboT = 0.6; p.cdFire = 0.1; return true;
   }
-  function hipShot(p) {
-    const v = pick(p, p.face, 1.2, 18); if (v) p.face = angTo(p, v, 1 / 34);
-    const pos = at(p), dx = Math.sin(p.face), dz = Math.cos(p.face);
-    p.cdFire = 0.8; p.aimAnim = 0.35;
-    sim.shots.push({ x: pos.x + dx * 0.7, y: 1.05, z: pos.z + dz * 0.7, dx, dz, life: 0.55, by: p }); spend(p);
-    emit('shot', { x: pos.x + dx, y: 1.1, z: pos.z + dz }, { by: p.id, dx, dz });
-  }
-  function startAim(p) {
-    const v = pick(p, p.face, 1.7, 40) || pick(p, p.face, 4, 40);
-    p.state = 'aim'; p.aim = { v, t: 0, a: (++p.aims * 2.4 + p.id) % 6.28, b: p.aims * 3.7 % 6.28, u: 0, h: 1, zone: 'miss' }; emit('aim', at(p), { by: p.id });
-  }
-  // ---------- The luchador ----------
-  // Standing: brace. Whoever hits you during it goes over your shoulder instead. Bullets bounce off, and a cannonball gets caught.
-  function parry(p) { p.cdFire = 1; act(p, 'parry', PARRY.dur); emit('parry', at(p), { by: p.id }); }
-  const braced = v => v.act?.kind === 'parry' && v.act.t > v.act.dur - PARRY.safe;
-  function parried(v, by, ranged) {
-    if (!by || by === v) return false;
-    if (v.act?.kind === 'slam') return true;           // busy slamming someone
-    if (!braced(v)) return false;
-    if (ranged || by.state === 'down' || by.state === 'held' || flat(at(by), at(v)) > 4) { if (!v.act.landed) regain(v); v.act.landed = true; emit('block', at(v), { by: v.id }); return true; }
-    seize(by); v.face = angTo(v, by); v.miss = 0; act(v, 'slam', 0.42, [by]); regain(v); emit('reverse', at(v), { by: v.id, victim: by.id });
-    return true;
-  }
-  function slam(p) {                                   // up and over
-    const A = p.act, [v] = A.hits, pos = at(p), fx = Math.sin(p.face), fz = Math.cos(p.face), th = (1 - A.t / A.dur) * Math.PI * 0.85, r = Math.cos(th) * 1.3; go(p, 0, 0);
-    if (v?.state !== 'held') { p.state = 'up'; p.act = null; return; }
-    if (A.t > 0) { place(v, pos.x + fx * r, pos.y + Math.sin(th) * 1.75, pos.z + fz * r); v.face = p.face; v.body.setLinvel({ x: 0, y: 0, z: 0 }, true); return; }
-    p.state = 'up'; p.act = null; p.cdFire = 0.4; v.state = 'up'; v.inv = 0; knock(v, -fx, -fz, tune.shove, p, { kind: 'reversal', dmg: DAMAGE.reversal, up: 4, spin: 14, stop: 0.12 }); v.flung = 2; v.thrower = p.id;
-  }
-  // Jogging: arms out, and scoop up the first opponent or loose ball in the way. With the ball and nobody close, just hoist it.
-  function lariat(p) {
-    const v = pick(p, p.face, 0.9, 5); p.cdFire = 1;
-    if (v) p.face = angTo(p, v); act(p, 'lariat', 0.42); emit('lariat', at(p), { by: p.id });
-  }
+  // ---------- For more than one character ----------
   const place = (v, x, y, z) => v.body.setTranslation({ x: clamp(x, -w / 2 + 0.45, w / 2 - 0.45), y, z: clamp(z, -l / 2 + 0.45, l / 2 - 0.45) }, true);
   function seize(v) {
     drop(v, 0, 0, 5); v.state = 'held'; v.act = null; v.aim = null; v.tell = 0; v.sprint = 0; v.combo = 0; v.comboT = 0; v.buf = null;
-  }
-  function lift(p, v) {                                // overhead, until you throw them or they wriggle out
-    seize(v); if (sim.owner === p) { sim.owner = null; p.noGrab = 0.4; }
-    p.sprint = 0; p.miss = 0; p.buf = null; act(p, 'carry', CARRY, [v]); spend(p); emit('lift', at(p), { by: p.id, victim: v.id });
-  }
-  function heft(p) {                                   // the same, with the ball. updateBall keeps it up there
-    sim.owner = sim.lastTouch = p; sim.hot = null; p.recv = null; p.sprint = 0; p.miss = 0; p.buf = null; act(p, 'carry', HEFT); spend(p); emit('heft', at(p), { by: p.id });
-  }
-  // Down at their chest: thrown flat from overhead, it went over anyone close
-  const aimDown = (p, f) => { const t = Math.max(0.04, (flat(at(p), at(f)) - 1) / 25); return clamp((1.1 - ball.translation().y) / t + G * t / 2, -14, 2); };
-  function carry(p) {
-    const A = p.act, [v] = A.hits, m = Math.min(1, Math.hypot(p.input.x, p.input.z)), pos = at(p), sp = tune.speed * 0.55 * m, hasBall = !v && sim.owner === p;
-    if (!hasBall && v?.state !== 'held') { p.state = 'up'; p.act = null; return; }      // someone knocked it out of your hands
-    if (m > 0.12) p.face = turn(p.face, Math.atan2(p.input.x, p.input.z), 0.16);
-    const dx = Math.sin(p.face), dz = Math.cos(p.face), now = p.buf?.b === 'fire' && A.t < A.dur - 0.15; go(p, m > 0.12 ? dx * sp : 0, m > 0.12 ? dz * sp : 0);
-    if (hasBall) {
-      if (A.t <= 0) { p.state = 'up'; p.act = null; return; }
-      if (now) { p.buf = null; p.state = 'up'; p.act = null; p.cdFire = 0.8; const f = !facingGoal(p) && pick(p, p.face, 0.35, 14); if (f) p.face = angTo(p, f, 1 / 25); shoot(p, 25, f ? aimDown(p, f) : 0.5, 'throw'); }
-      return;
-    }
-    if (A.t <= 0) { p.state = 'stun'; p.act = null; p.t = 0.7; v.state = 'up'; v.inv = 0.7; v.body.setLinvel({ x: dx * 5, y: 3, z: dz * 5 }, true); emit('escape', at(v), { by: v.id, victim: p.id }); return; }
-    if (now) {
-      p.buf = null; const f = !facingGoal(p) && pick(p, p.face, 0.4, 12); if (f) p.face = angTo(p, f, 1 / 22); const tx = Math.sin(p.face), tz = Math.cos(p.face); p.state = 'up'; p.act = null; p.cdFire = 0.8; v.state = 'up'; v.inv = 0; place(v, pos.x + tx, 1.3, pos.z + tz);      // low enough to go in a goal, or to take out a friend
-      knock(v, tx, tz, tune.shove * 1.6, p, { kind: 'throw', dmg: DAMAGE.throw, up: 3.2, stop: 0.12 }); v.flung = 2.5; v.thrower = p.id; return;
-    }
-    v.face = p.face; v.body.setTranslation({ x: pos.x, y: pos.y + 1.85, z: pos.z }, true); v.body.setLinvel({ x: p.body.linvel().x, y: 0, z: p.body.linvel().z }, true);
-  }
-  // ---------- The magician ----------
-  function castSwap(p) { const v = pick(p, p.face, 1.2, 17) || pick(p, p.face, 4, 17); p.cdFire = 1.2; if (v) p.face = angTo(p, v); act(p, 'cast', 0.42, v ? [v] : []); emit('cast', at(p), { by: p.id }); }
-  function swap(p, v) {                                // trade places, and take the ball if they had it
-    spend(p); if (!v || v.state === 'down' || v.state === 'held' || v.inv > 0 || slipped(v, p)) { p.slow = 0.5; emit('fizzle', at(p), { by: p.id }); return; }
-    const a = { ...at(p) }, b = { ...at(v) }, had = sim.owner === v || sim.owner === p; if (had) sim.owner = null;
-    p.body.setTranslation({ x: b.x, y: STAND_Y, z: b.z }, true); v.body.setTranslation({ x: a.x, y: STAND_Y, z: a.z }, true); go(p, 0, 0);
-    stun(v, 0, 0, p, DAMAGE.swap, { t: 0.55, push: 0 }); emit('swap', b, { by: p.id, victim: v.id, tx: a.x, tz: a.z });
-    if (had) { ball.setTranslation({ x: b.x + Math.sin(p.face) * 0.9, y: sim.ballR, z: b.z + Math.cos(p.face) * 0.9 }, true); ball.setLinvel({ x: 0, y: 0, z: 0 }, true); sim.owner = sim.lastTouch = p; p.noGrab = 0; }
-  }
-  // Standing: lift the ball from a distance, even off someone's feet, then flick to send it any way you like
-  const inReach = p => (!sim.owner || sim.owner !== mateOf(p)) && flat(ball.translation(), at(p)) < LEVITATE.reach;
-  function summon(p) {
-    const b = ball.translation(), q = at(p), o = sim.owner; p.cdFire = 1; if (inReach(p)) p.face = Math.atan2(b.x - q.x, b.z - q.z);
-    act(p, 'cast', 0.3, o && o !== p && inReach(p) ? [o] : []); p.act.n = 1; emit('cast', q, { by: p.id });
-  }
-  function levitate(p) {
-    const o = sim.owner; if (!inReach(p) || (o && o !== p && slipped(o, p))) { p.slow = 0.5; emit('fizzle', at(p), { by: p.id }); return; }
-    if (o && o !== p) o.noGrab = 0.6;
-    sim.owner = sim.lastTouch = p; sim.hot = null; p.recv = null; p.sprint = 0; p.miss = 0; if (p.buf?.b !== 'dodge') p.buf = null;
-    act(p, 'levitate', LEVITATE.hold); spend(p); emit('levitate', ball.translation(), { by: p.id });
-  }
-  function hover(p) {                                  // updateBall keeps it in the air. Getting hit drops it
-    const A = p.act, vel = p.body.linvel(), { x, z } = p.input, aimed = Math.hypot(x, z) > 0.25; go(p, vel.x * 0.7, vel.z * 0.7);
-    if (sim.owner !== p) { p.state = 'up'; p.act = null; return; }
-    if (aimed) p.face = turn(p.face, Math.atan2(x, z), 0.2);
-    if (p.buf?.b === 'fire' && A.t < A.dur - 0.15) { p.buf = null; fling(p, aimed ? Math.atan2(x, z) : p.face); }      // Fire again works too, the way the stick points
-    else if (A.t <= 0) { p.state = 'up'; p.act = null; p.slow = 0.3; p.noGrab = 0.3; sim.owner = null; }
   }
   function fling(p, way) {
     const b = ball.translation(), f = { dx: Math.sin(way), dz: Math.cos(way) }; let to = onTarget(p, b, f.dx, f.dz), near = 14;
@@ -463,80 +376,33 @@ export function createSim(R, tune = { ...DEFAULTS }) {
   }
   const steer = (p, sp) => { const { x, z } = p.input, m = Math.min(1, Math.hypot(x, z) / JOG), on = m > 0.12; if (on) p.face = turn(p.face, Math.atan2(x, z), 0.16); go(p, on ? Math.sin(p.face) * sp * m : 0, on ? Math.cos(p.face) * sp * m : 0); };
   function hold(p, kind, H) { p.cdFire = 1; p.sprint = 0; p.miss = 0; p.buf = null; sim.lastTouch = p; act(p, kind, H.ready + H.hold); p.act.n = wrap(p.face + RODEO.spin * p.act.dur); spend(p); emit(kind, at(p), { by: p.id }); }      // n: where on its circle the ball starts
-  function holding(p) {                                // the rodeo and the hat. updateBall puts the ball where it goes, and any hit knocks it loose
-    const A = p.act, H = A.kind === 'hat' ? HAT : RODEO, q = at(p); if (sim.owner !== p) { p.state = 'up'; p.act = null; return; }
+  // The start of a tick of a move that keeps the ball: false if that's over, because he lost it or sent it
+  function kept(p, H) {
+    if (sim.owner !== p) { p.state = 'up'; p.act = null; return false; }
     steer(p, tune.speed * H.pace); const { x, z } = p.input;
-    if (p.buf?.b === 'fire' && settled(p)) { p.buf = null; fling(p, Math.hypot(x, z) > 0.25 ? Math.atan2(x, z) : p.face); return; }
-    if (A.kind === 'rodeo' && settled(p)) { const b = ball.translation(); for (const v of players) {
-      const u = at(v), d = flat(u, q) || 1; if (v === p || A.hits.has(v) || v.act?.kind === 'dive' || Math.hypot(u.x - b.x, u.z - b.z) > RODEO.reach + fat()) continue;      // a dive goes underneath
-      if (knock(v, (u.x - q.x) / d, (u.z - q.z) / d, tune.shove * 0.9, p, { kind: 'dodgeball', ranged: true, dmg: DAMAGE.dodgeball, stop: 0.1 })) A.hits.add(v);
-    } }
-    if (A.t <= 0 && A.kind === 'rodeo') { drop(p, Math.sin(p.face), Math.cos(p.face), 4); p.noGrab = RODEO.dizzy; p.state = 'stun'; p.act = null; p.t = RODEO.dizzy; emit('dizzy', q, { by: p.id }); return; }      // or it's a shield that never ends
-    if (A.t <= 0) { p.state = 'up'; p.act = null; p.slow = 0.3; const fx = Math.sin(p.face), fz = Math.cos(p.face); ball.setTranslation({ x: clamp(q.x + fx, sim.ballR - w / 2, w / 2 - sim.ballR), y: sim.ballR + 0.3, z: clamp(q.z + fz, sim.ballR - l / 2, l / 2 - sim.ballR) }, true); }
+    if (p.buf?.b === 'fire' && settled(p)) { p.buf = null; fling(p, Math.hypot(x, z) > 0.25 ? Math.atan2(x, z) : p.face); return false; }
+    return true;
   }
-  // ---------- The coach ----------
-  const { updateFans, lap, sendOff, fanNear, full, COACH, COACH_MOVES } = createCoach(sim, { at, attack, flat, emit, rnd, knock, stun, act, go, tire, miss, spend, regain, slipped, parried, pick, angTo, steer, stand });
-  const WITH_IT = { gun: p => hold(p, 'rodeo', RODEO), luchador: p => { p.cdFire = 1; heft(p); }, magician: p => hold(p, 'hat', HAT), coach: COACH.ball };
+  // For bots: run at the goal. Says how far it is, and which way
+  const goalward = (p, inp) => { const me = at(p), gz = attack(p.team) * l / 2, d = Math.hypot(me.x, gz - me.z); inp.x = -me.x / d * JOG; inp.z = (gz - me.z) / d * JOG; return { d, way: Math.atan2(-me.x, gz - me.z) }; };
 
-  // ---------- How a dive ends ----------
-  // Everyone's dive looks the same coming, with the same speed and reach. A character changes what happens when it lands.
-  // touch(p, v): on reaching an opponent, instead of the tackle. land(p): on hitting the floor, true if it caught anyone.
-  const ENDING = { gun: { touch: lasso }, luchador: { land: quake }, magician: { touch: blink }, coach: { touch: sendOff } };
-  function quake(p) {
-    const q = at(p); let n = 0; emit('quake', q, { by: p.id });
-    for (const v of players) { const u = at(v), d = flat(u, q); if (v.team !== p.team && d < QUAKE && v.state !== 'held' && stun(v, (u.x - q.x) / (d || 1), (u.z - q.z) / (d || 1), p, DAMAGE.quake, { t: 0.55, push: 8 })) n++; }
-    return n > 0;
-  }
-  function blink(p, v) {                               // straight through them, out the other side with the ball
-    const had = sim.owner === v, q = { ...at(v) }, a = { ...at(p) }, fx = Math.sin(p.face), fz = Math.cos(p.face); if (had) sim.owner = null;
-    if (!stun(v, 0, 0, p, DAMAGE.swap, { t: 0.55, push: 0 })) { if (had && sim.owner === null && v.state !== 'down') sim.owner = v; return; }
-    place(p, q.x + fx * 1.6, STAND_Y, q.z + fz * 1.6); p.state = 'up'; p.act = null; p.miss = 0; p.sprint = 0; go(p, fx * tune.speed, fz * tune.speed); if (had) regain(p); emit('blink', at(p), { by: p.id, victim: v.id, tx: a.x, tz: a.z });
-    if (had) { const b = at(p); ball.setTranslation({ x: clamp(b.x + fx * 0.9, -w / 2 + sim.ballR, w / 2 - sim.ballR), y: sim.ballR, z: clamp(b.z + fz * 0.9, -l / 2 + sim.ballR, l / 2 - sim.ballR) }, true); ball.setLinvel({ x: 0, y: 0, z: 0 }, true); sim.owner = sim.lastTouch = p; p.noGrab = 0; }
-  }
-  function lasso(p, v) {
-    if (v.state === 'held' || v.inv > 0 || slipped(v, p) || parried(v, p)) return;
-    seize(v); p.miss = 0; p.sprint = 0; act(p, 'drag', DRAG_TIME, [v]); emit('lasso', at(p), { by: p.id, victim: v.id });
-  }
-  function drag(p) {                                   // over your head, then along the floor behind you
-    const A = p.act, [v] = A.hits; if (v?.state !== 'held') { p.state = 'up'; p.act = null; return; }
-    if (Math.hypot(p.input.x, p.input.z) > 0.12) p.face = turn(p.face, Math.atan2(p.input.x, p.input.z), 0.07);
-    const pos = at(p), fx = Math.sin(p.face), fz = Math.cos(p.face), k = Math.min(1, (1 - A.t / A.dur) / 0.22), r = mix(1.2, -1.9, k); go(p, fx * 10.5, fz * 10.5);
-    if (A.n >= BREAK) { p.state = 'stun'; p.act = null; p.t = 0.6; v.state = 'up'; v.inv = 0.7; emit('escape', at(v), { by: v.id, victim: p.id }); return; }
-    if (A.t <= 0) { p.state = 'up'; p.act = null; p.slow = 0.2; regain(p); v.state = 'up'; v.inv = 0; knock(v, fz, -fx, tune.shove * 0.6, p, { kind: 'dragged', dmg: DAMAGE.dragged, spin: 12, stop: 0.08 }); return; }
-    v.face = p.face; place(v, pos.x + fx * r, STAND_Y + Math.sin(k * Math.PI) * 1.9, pos.z + fz * r); v.body.setLinvel({ x: p.body.linvel().x, y: 0, z: p.body.linvel().z }, true);
-  }
+  // ---------- The characters ----------
+  // Everyone is the same player, and a character is only what's different about them. Each has a file in sim/characters/, which makes:
+  //   still(p), jog(p): Fire without the ball. ball(p): Fire with it. Anything missing falls back to what everyone does.
+  //   touch(p, v): their dive reached an opponent, instead of the tackle. land(p): their dive hit the floor, true if it caught anyone.
+  //     Everyone's dive looks the same coming, with the same speed and reach, so only the end can differ.
+  //   acts: their entries in MOVES. reads(p, way): which move the button should name, if it isn't the usual one.
+  //   bot: what a bot does with it. Each says how to press Fire ('still' or 'jog'), or nothing. attacked(p): someone's coming at them.
+  //     spare(p, near): nothing better to do. far(p, d): the ball's carrier is out of reach. loose(p, d): the ball is free. ball(p, near, d): true to use the move with the ball.
+  const kit = { at, attack, flat, emit, rnd, knock, stun, act, go, tire, miss, spend, regain, drop, slipped, parried: (...a) => parried(...a), pick, angTo, mateOf, steer, stand, facingGoal, shoot, seize, place, fat, hold, kept, settled: p => settled(p), over: (...a) => over(...a), fling, goalward };
+  const WORN = Object.fromEntries(ITEM_IDS.map(id => [id, ITEMS[id].create(sim, kit)]));
+  // What the rest of the rules needs from them: parries happen when you're hit, shots and fans outlive the character who sent them
+  const { parried, catches } = WORN.luchador, { aiming, updateShots } = WORN.gun, { updateFans, lap, fanNear } = WORN.coach;
 
-  // What a character does to Fire, by speed. Anything missing falls back to the bare-handed move.
-  const FIRE_WITH = { gun: { still: startAim, jog: hipShot }, luchador: { still: parry, jog: lariat }, magician: { still: summon, jog: castSwap }, coach: COACH };
   function doFire(p, g) {
     if (canParty(p)) { celebrate(p); return; }
     if (p.cdFire > 0) return;
-    if (sim.owner === p) (WITH_IT[p.item] || barge)(p); else if (g === 'sprint') tackle(p); else (!atPeel(p, g) && FIRE_WITH[p.item]?.[g] || punch)(p);      // everyone has the dive
-  }
-
-  function updateAim(p) {
-    const A = p.aim, vel = p.body.linvel(), m = Math.hypot(p.input.x, p.input.z); go(p, vel.x * 0.75, vel.z * 0.75);
-    if (m > 0.5) A.v = pick(p, Math.atan2(p.input.x, p.input.z), 0.9, 40) || A.v;      // push the stick at someone else to switch
-    if (!A.v || A.v.state === 'down') A.v = pick(p, p.face, 4, 40) || A.v;
-    if (A.v) p.face = turn(p.face, angTo(p, A.v), 0.3);
-    A.t += STEP;
-    // Swings up and down past the ends of the body, so the head goes by quickly. Steadies the longer you wait.
-    const s = tune.sway, run = A.v ? Math.min(1, Math.hypot(A.v.body.linvel().x, A.v.body.linvel().z) / 11) : 0, calm = mix(1, 0.6, Math.min(1, A.t / 1.8));
-    A.a += STEP * 2.5 * s * (1 + run * 0.5); A.b += STEP * 3.7 * s * (1 + run * 0.6);
-    A.u = Math.sin(A.b) * 0.62 * calm * (1 + run * 0.9) + Math.sin(A.b * 2.3) * 0.1;
-    A.h = 1 + Math.sin(A.a) * 1.22 + Math.sin(A.a * 2.7) * 0.08;
-    A.zone = !A.v || A.v.state === 'down' || A.v.inv > 0 ? 'miss' : zoneAt(A.u, A.h);
-    if ((p.input.fire || A.t < 0.3) && A.t < 4) return;
-
-    const pos = at(p), z = A.zone, f = p.face, dx = Math.sin(f), dz = Math.cos(f), q = A.v ? at(A.v) : { x: pos.x + dx * 20, y: 0.9, z: pos.z + dz * 20 };
-    spend(p); p.state = 'up'; p.aim = null; p.cdFire = 1; p.aimAnim = 0.45; p.slow = 0.3; go(p, -dx * 6, -dz * 6);
-    emit('aimshot', { x: pos.x + dx, y: 1.15, z: pos.z + dz }, { by: p.id, zone: z, dx, dz, tx: q.x + dz * -A.u + (z === 'miss' ? dx * 12 : 0), ty: q.y - 0.9 + A.h, tz: q.z + dx * A.u + (z === 'miss' ? dz * 12 : 0) });
-    if (z === 'head') knock(A.v, dx, dz, tune.shove * 0.75, p, { kind: 'head', ranged: true, dmg: DAMAGE.head });
-    if (z === 'body') knock(A.v, dx, dz, tune.shove * 1.5, p, { kind: 'body', ranged: true, dmg: DAMAGE.body, up: 5, stop: 0.13 });
-    if (z === 'leg') {                                 // legs go out from under them: they pitch forward the way they were heading
-      const u = A.v.body.linvel(), s2 = Math.hypot(u.x, u.z), fx = s2 > 1 ? u.x / s2 : Math.sin(A.v.face), fz = s2 > 1 ? u.z / s2 : Math.cos(A.v.face);
-      knock(A.v, fx, fz, 4 + s2 * 0.6, p, { kind: 'leg', ranged: true, dmg: DAMAGE.leg, up: 3.5, spin: 9, limp: 5, stop: 0.12 });
-    }
+    if (sim.owner === p) (WORN[p.item]?.ball || barge)(p); else if (g === 'sprint') tackle(p); else (!atPeel(p, g) && WORN[p.item]?.[g] || punch)(p);      // everyone has the dive
   }
 
   // ---------- The moves ----------
@@ -545,22 +411,9 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     if (A.t > 0) return;
     p.state = 'up'; p.act = null; if (A.kind === 'roll') { p.sprint = 0; if (!c.on) p.slow = 0.12; } if (c.on) go(p, c.x, c.z); else go(p, ux * 4, uz * 4);
   }
-  function casting(p) {                                // n: 0 to swap places, 1 to lift the ball
-    const A = p.act, vel = p.body.linvel(); go(p, vel.x * 0.7, vel.z * 0.7); if (A.n && p.buf?.b === 'dodge') p.buf.t = 0.16;      // an early flick waits for the ball
-    if (A.t <= 0) { p.state = 'up'; p.act = null; if (A.n) levitate(p); else swap(p, [...A.hits][0]); }
-  }
-  function bracing(p) {
-    const A = p.act, vel = p.body.linvel(); go(p, vel.x * 0.7, vel.z * 0.7); if (A.t <= 0) { p.state = 'up'; p.act = null; if (!A.landed) miss(p, 0.5); }
-  }
-  function sweeping(p) {                               // the lariat, arms out
-    const A = p.act, pos = at(p), fx = Math.sin(p.face), fz = Math.cos(p.face);
-    go(p, fx * 12.5, fz * 12.5); const b = ball.translation(), near = (q, r) => Math.hypot(q.x - pos.x - fx * 0.7, q.z - pos.z - fz * 0.7) < r;
-    const v = players.find(v => v.team !== p.team && !['down', 'held'].includes(v.state) && v.inv <= 0 && near(at(v), 1.5) && !slipped(v, p) && !parried(v, p)); if (p.act !== A) return;
-    if (v) lift(p, v); else if (!sim.owner && p.noGrab <= 0 && near(b, 1.3 + fat()) && b.y < 2.4 + fat()) heft(p); else if (A.t <= 0) { p.state = 'up'; p.act = null; miss(p, 0.7); }
-  }
   function striking(p) {                               // a dive or a punch: forward, into whoever is there
     const A = p.act, pos = at(p), vel = p.body.linvel(), fx = Math.sin(p.face), fz = Math.cos(p.face);
-    const dive = A.kind === 'dive', end = dive ? ENDING[ITEM_IDS[A.n - 1]] : null, sp = dive ? tune.speed * tune.sprint * DIVE.pace : 14;
+    const dive = A.kind === 'dive', end = dive ? WORN[ITEM_IDS[A.n - 1]] : null, sp = dive ? tune.speed * tune.sprint * DIVE.pace : 14;
     if (dive && A.t > DIVE.dur) { go(p, vel.x * 0.93, vel.z * 0.93); return; } if (dive && A.t + STEP > DIVE.dur) leap(p); go(p, fx * sp, fz * sp);
     if (A.kind === 'punch' && swat(p, fx, fz)) { A.landed = true; p.miss = 0; }
     for (const v of players) {
@@ -579,39 +432,24 @@ export function createSim(R, tune = { ...DEFAULTS }) {
 
   // Where the ball is while a move holds it
   const over = (p, up) => { const q = at(p), v = p.body.linvel(); ball.setTranslation({ x: q.x, y: q.y + up, z: q.z }, true); ball.setLinvel({ x: v.x, y: 0, z: v.z }, true); };
-  function float() { const b = ball.translation(), u = ball.linvel(); ball.setLinvel({ x: u.x * 0.85, y: (LEVITATE.height - b.y) * 7 + 0.4, z: u.z * 0.85 }, true); ball.setAngvel({ x: 0, y: 5, z: 0 }, true); }
-  function swing(p) {
-    const q = at(p), A = p.act, k = Math.min(1, (A.dur - A.t) / RODEO.ready), a = A.n - RODEO.spin * A.t, r = mix(0.95, RODEO.width, k) + fat();
-    ball.setTranslation({ x: clamp(q.x + Math.sin(a) * r, sim.ballR - w / 2, w / 2 - sim.ballR), y: mix(sim.ballR, 1.4, k), z: clamp(q.z + Math.cos(a) * r, sim.ballR - l / 2, l / 2 - sim.ballR) }, true); ball.setLinvel({ x: 0, y: 0, z: 0 }, true);
-  }
 
-  // Everything that takes a moment to do. p.act.kind is a name in here, and p.act is only numbers, so it can be saved and sent.
-  // Order matters: saves store the position in this list, so add to the end. To add one, put an entry here and start it with act().
+  // Everything that takes a moment to do: what everyone can do, then each character's own (acts, in their files). p.act.kind is a name in
+  // here, and p.act is only numbers, so it can be saved and sent. Saves store the position in this list, so when it changes, so does ROOM in net.js.
   //   tick(p): what it does each tick, after its clock (p.act.t, counting down) has moved. Required, and it has to end the move.
   //   ball(p): it has hold of the ball, and this puts the ball in its place. Nobody can take it, not even the dog.
   //   flick(p, way): a flick, or letting go of the ball button, does this instead of dodging. waits: not until p.act.t is under this.
   //   grips: whoever is in p.act.hits is held. mash(act): what each of their presses does. Without it they can't get out.
   //   scares: how close it gets before a bot tries to dodge it. fells: from this many seconds before the end, it knocks a fan over.
-  //   says: what Fire's button says meanwhile.
-  const MOVES = sim.moves = {
+  //   says: what Fire's button says meanwhile. bot(p, input): what a bot does meanwhile. Without it, nothing.
+  const MOVES = sim.moves = Object.assign({
     dive: { tick: striking, scares: 5, fells: DIVE.dur },
     punch: { tick: striking, scares: 2.5, fells: 9 },
     step: { tick: dodging },
     roll: { tick: dodging },
     hop: { tick: dodging },
-    parry: { tick: bracing },
-    carry: { tick: carry, ball: p => over(p, 0.95 + sim.ballR), grips: true, mash: A => { A.t -= WRIGGLE; }, says: 'Throw!' },
-    lariat: { tick: sweeping, scares: 5, fells: 9 },
-    cast: { tick: casting },
-    slam: { tick: slam, grips: true },
-    drag: { tick: drag, grips: true, mash: A => { A.n++; } },
-    levitate: { tick: hover, ball: float, flick: fling, says: 'Flick it!' },
     party: { tick: party },
     barge: { tick: charging, scares: 5, fells: BARGE.dur },
-    rodeo: { tick: holding, ball: swing, flick: fling, waits: RODEO.hold, says: 'Flick it!' },
-    hat: { tick: holding, ball: p => over(p, 1.2), flick: fling, waits: HAT.hold, says: 'Flick it!' },
-    ...COACH_MOVES,
-  };
+  }, ...ITEM_IDS.map(id => WORN[id].acts));
   const doing = p => MOVES[p.act?.kind], settled = p => !(p.act.t >= doing(p).waits);      // settled: an early flick waits
   // The screen asks this, so that a thumb already holding a button can flick too
   function wantsFlick(p) { return p.state === 'act' && (!!doing(p).flick || (p.act.kind === 'cast' && p.act.n === 1)); }
@@ -656,7 +494,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
       return;
     }
     if (p.state === 'stun') { p.t -= STEP; go(p, vel.x * 0.9, vel.z * 0.9); if (p.t <= 0) { p.state = 'up'; p.inv = 0.4; } return; }
-    if (p.state === 'aim') { updateAim(p); return; }
+    if (p.state === 'aim') { aiming(p); return; }
     if (p.state === 'act') {
       const M = doing(p); if (M.flick && ['dodge', 'boot'].includes(p.buf?.b)) { if (settled(p)) { const way = p.buf.b === 'boot' ? p.to : p.way; p.buf = null; M.flick(p, way); return; } p.buf.t = 0.16; }      // the ball button lets it go too
       p.act.t -= STEP; M.tick(p); return;
@@ -690,32 +528,13 @@ export function createSim(R, tune = { ...DEFAULTS }) {
     else if (b === 'fire' && p.cdFire <= 0) { p.buf = null; doFire(p, gait(p)); }
   }
 
-  function updateShots() {
-    for (const s of sim.shots) {
-      for (let k = 0; k < 2 && s.life > 0; k++) {      // two sub-steps so fast shots can't skip past anyone
-        s.x += s.dx * 17 * STEP; s.z += s.dz * 17 * STEP; s.life -= STEP / 2;
-        const b = ball.translation();
-        if (sim.owner !== s.by && sim.phase === 'play' && Math.hypot(b.x - s.x, b.z - s.z) < 0.65 && b.y < 1.9) {
-          if (sim.owner) { sim.owner.noGrab = 0.5; sim.owner = null; }
-          sim.lastTouch = s.by; sim.lob = null; s.life = 0; ball.setLinvel({ x: s.dx * 18, y: 3, z: s.dz * 18 }, true); emit('ping', b, { by: s.by.id }); break;
-        }
-        for (const v of players) {
-          if (v === s.by || v.state === 'down') continue;
-          const q = at(v); if (Math.hypot(q.x - s.x, q.z - s.z) < 0.6 && q.y < 2.2) { stun(v, s.dx, s.dz, s.by, DAMAGE.shot); s.life = 0; break; }
-        }
-        if (s.life > 0 && (Math.abs(s.x) > w / 2 || Math.abs(s.z) > l / 2)) { s.life = 0; emit('spark', s); }
-      }
-    }
-    sim.shots = sim.shots.filter(s => s.life > 0);
-  }
-
   function updateBall() {
     const b = ball.translation();
     if (sim.hot) {                                     // a cannon shot or a thrown ball flattens whoever is in the way
       const H = sim.hot, u = ball.linvel(), s = Math.hypot(u.x, u.z); H.t -= STEP; H.age += STEP;
       for (const v of players) {
         if (H.hit.has(v) || (v === H.by && H.age < 0.4) || s < 13) continue;
-        const q = at(v); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 1.25 + fat()) { H.hit.add(v); if (braced(v)) { heft(v); regain(v); break; } if (knock(v, u.x / s, u.z / s, tune.shove * (H.toss ? 1 : 1.4), H.by, { kind: H.toss ? 'dodgeball' : 'cannon', ranged: true, dmg: H.toss ? DAMAGE.dodgeball : DAMAGE.cannon, stop: 0.13 })) ball.setLinvel({ x: u.x * 0.8, y: Math.max(u.y, 2), z: u.z * 0.8 }, true); }
+        const q = at(v); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 1.25 + fat()) { H.hit.add(v); if (catches(v)) break; if (knock(v, u.x / s, u.z / s, tune.shove * (H.toss ? 1 : 1.4), H.by, { kind: H.toss ? 'dodgeball' : 'cannon', ranged: true, dmg: H.toss ? DAMAGE.dodgeball : DAMAGE.cannon, stop: 0.13 })) ball.setLinvel({ x: u.x * 0.8, y: Math.max(u.y, 2), z: u.z * 0.8 }, true); }
       }
       if (H.t <= 0 || s < 13) sim.hot = null;          // caught, or slowed down
     }
@@ -771,7 +590,7 @@ export function createSim(R, tune = { ...DEFAULTS }) {
 
   // ---------- One tick ----------
   const { updateCrowd, send, peelNear, swat } = createCrowd(sim, { at, flat, emit, rnd, knock }); sim.send = send;
-  const think = createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh, peelNear, fanNear, full });
+  const think = createBots(sim, { at, attack, mateOf, flat, angTo, pass, emit, star, canParty, fresh, peelNear, fanNear, WORN });
   Object.assign(sim, createSnapshot(sim, { at, applyTwists }));
   const reversed = players.slice().reverse();
   function step() {

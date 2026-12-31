@@ -5,7 +5,7 @@ import { ITEMS } from '../sim/items.js';
 import { newSim } from './duel.js';
 import { playMoves, seeded } from './script.js';
 
-const FIELDS = { tick: 'function', ball: 'function', flick: 'function', mash: 'function', waits: 'number', scares: 'number', fells: 'number', grips: 'boolean', says: 'string' };
+const FIELDS = { tick: 'function', ball: 'function', flick: 'function', mash: 'function', waits: 'number', scares: 'number', fells: 'number', grips: 'boolean', says: 'string', bot: 'function' };
 const { moves } = newSim(), copy = newSim(), used = new Set(), did = {};
 for (const [kind, M] of Object.entries(moves)) {
   assert(M.tick, `${kind} needs a tick`);
