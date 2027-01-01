@@ -5,7 +5,7 @@
 <h3 align="center">(fuller contact soccer)</h3>
 
 <p align="center">
-  Two buttons, no refs. Play bots, or up to 2v2 with friends, in the browser on a phone or a computer.<br>
+  Two buttons, no refs. Play bots, or up to 2v2 with friends or strangers, in the browser on a phone or a computer.<br>
   <b><a href="https://unfyt.github.io/fullest-contact-soccer/">Play it</a></b>
 </p>
 
@@ -41,6 +41,7 @@ There's no engine, no build step and no game server. It's plain JavaScript files
 
 - **Browsers talk straight to each other** over WebRTC. One player's browser runs the real match, and joining takes a link.
 - **Your own player reacts at once.** Everyone else's browser runs the same match slightly ahead. When the host's version arrives, it rewinds, replays your buttons and smooths over the difference.
+- **Or play with whoever is around.** There's still no server: matches are in numbered rooms, and everyone looks through them in the same order.
 - **The host can leave.** The next player's browser takes over and the match carries on.
 - **It's tested on a bad connection**: a laggy pretend network that loses messages, with the host dropping out halfway.
 

@@ -36,8 +36,8 @@ export function pack(input) {
 // It came from someone else's browser, so anything could be in it
 export function unpack([x, z, buttons, way, to, pow]) {
   const input = {
-    x: +x || 0,
-    z: +z || 0,
+    x: clamp(+x || 0, -1, 1),
+    z: clamp(+z || 0, -1, 1),
     kick: !!(buttons & KICKING),
     fire: !!(buttons & FIRE),
     vote: (buttons & VOTE) >> VOTE_SHIFT,

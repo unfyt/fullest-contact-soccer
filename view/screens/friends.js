@@ -53,7 +53,7 @@ export async function connect(code, hosting) {
     allowConnecting(true);
   }
 }
-const whyNot = (error) =>
+export const whyNot = (error) =>
   error.message === 'no-room'
     ? "Can't connect here. You need to be signed in to Claude and invited to this page."
     : "Couldn't connect. Check your internet and try again.";

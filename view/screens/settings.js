@@ -24,7 +24,7 @@ export function openSheet(id) {
   $('pauseNote').hidden = !(playing && net);
   $('resume').textContent = playing ? 'Resume' : 'Done';
   $('leaving').hidden = !playing;
-  $('restart').hidden = isGuest;
+  $('restart').hidden = isGuest || !!net?.isOpen;
   $('asRow').hidden = !playing || app.mode !== 'free';
   for (const button of document.querySelectorAll('.shut')) {
     button.textContent = playing ? 'Back to game' : 'Close';
@@ -95,11 +95,14 @@ function showSliders() {
 }
 const saveTune = () => store.set('fcs-tune2', tune);
 
-// Your settings, put into the match. A guest plays by the host's
+// Your settings, put into the match. A guest plays by the host's, and with strangers everyone plays by the
+// usual ones
 export function syncTune() {
-  if (app.net?.role !== 'guest') {
+  const { net } = app;
+  if (net?.isOpen || net?.role !== 'guest') {
+    const settings = net?.isOpen ? DEFAULTS : tune;
     for (const name of RULES) {
-      sim.tune[name] = tune[name];
+      sim.tune[name] = settings[name];
     }
   }
   if (app.lesson) {

@@ -69,6 +69,16 @@ Add to it whenever something is chosen or turned down: what, why, and the number
 - **Menus go Play, Practice, Your player.** Play splits into single player and multiplayer. In a match there are only two icons: a question mark for help, and pause for resume, restart and quit. The dev menu (sliders, frame rate, frozen bots) is a small link inside pause. In the menus the pause icon turns into settings.
 - **Menus are crayon on sketchbook paper.** A chalk tactics board was mocked up too: darker, and the yellow buttons were harder to read. `view/screens/paper.js` draws every box as a few wobbly SVG lines at its exact size, under one shared tile of paper-coloured specks. The mock made a picture of each button, and that took about 2 seconds over all the menus; this takes under a tenth. Boxes have no background colour in the CSS, so a new button needs a line in `WHAT`. Same wobble every time, so nothing jitters. The round Kick and Fire buttons stay plain.
 
+## Playing with strangers
+
+- **Straight in, no waiting room.** One tap puts you in a match, taking over from a bot, or starts one with three bots for others to join. A lobby with a countdown and a list of matches were mocked up too. Most of the time few people will be online, so you'd often watch the countdown alone, and the list would be empty.
+- **Nobody keeps a list of matches, so there's no server.** Matches are in numbered rooms (`open-1`, `open-2`), and everyone looks in the same order: join the first with space, or start one in the first that's empty. Gaps fill by themselves, because newcomers always begin at the first. Deciding a room is empty takes 4 seconds (`LOOK_FOR`), because finding someone over the relays took up to 2.
+- **Two people can start a match in the same room at once.** Then the one who has been host for longest keeps it (`b` in `net.js`), so a match that's going isn't interrupted by a new one. It used to go by id, which is a coin toss.
+- **Nobody sees a name a stranger typed.** Each browser works out a silly one from who's in which seat (`net/names.js`), and yours is never sent. The host's dev menu settings are ignored too, or anybody could play with their own rules.
+- **Nobody's in charge.** No restart button, and the next match starts by itself 10 seconds after the last.
+- **The card says strangers could look up your IP address**, because browsers connect directly. Hiding it needs a TURN relay with everything forced through it, which needs an account and may cost money. Inside a Claude artifact messages go through Claude, so the line is hidden.
+- **The host could cheat.** Their browser runs the match. Fine for a game with nothing to win; it would matter if there were ever rankings.
+
 ## How it looks
 
 - **The name is Walk It Off**, with (fuller contact soccer) under it so people can tell what it is. No Refs, Got the Ball and Ball Optional were the others; Studs Up is already a football game on Steam. The letters are folded from one strip of card, and the last F has a plaster on it.

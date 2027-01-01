@@ -46,12 +46,12 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `view/court/`: everything else out there. `arena.js` where you're playing and what the house rules do to it, `places.js` the four places, `pitch.js` the floor, boards and goals, `stands.js` who's watching, and the judges, `crowd.js` the peel, the drink and the dog, `fans.js` the coach's fans, sign, clipboard swish and punt ring, `markers.js` rings, lasers and drops, `particles.js` bits and comic words.
 - `view/feel/`: `events.js` how each sim event looks, sounds and feels, one function per event name. `camera.js` where the camera is, `draw.js` putting it on the screen, `impact.js` the impact frame, `closeup.js` the close-up while you aim, `sound.js`.
 - `view/controls/`: `input.js` puts together what you're pressing, so start there. `stick.js`, `buttons.js` and `keyboard.js` are what you press, `dodge.js` is flicking, and `flick.js` how hard a flick was.
-- `view/screens/`: `menus.js` what the menu's buttons do, so start there. `pages.js` shows one page at a time, `match.js` gets you into a match and out again, `friends.js` and `lobby.js` are playing online, `settings.js` the pause sheet and the dev menu, `help.js` how to play, and `player.js` where you choose your name and looks. During a match: `hud.js` the score and the buttons' labels, `pick.js` choosing a house rule, `arrow.js` the arrow to what's off screen, `lessons.js` the tutorial card, `frames.js` the frame rate. At the end: `results.js` who won what, `lineup.js` the line-up. `paper.js` is how the menus are drawn, with the marks in `crayon.js`.
+- `view/screens/`: `menus.js` what the menu's buttons do, so start there. `pages.js` shows one page at a time, `match.js` gets you into a match and out again, `friends.js` and `lobby.js` are playing online, `strangers.js` is playing with whoever is around, `settings.js` the pause sheet and the dev menu, `help.js` how to play, and `player.js` where you choose your name and looks. During a match: `hud.js` the score and the buttons' labels, `pick.js` choosing a house rule, `arrow.js` the arrow to what's off screen, `lessons.js` the tutorial card, `frames.js` the frame rate. At the end: `results.js` who won what, `lineup.js` the line-up. `paper.js` is how the menus are drawn, with the marks in `crayon.js`.
 
 **The rest**
 
 - `net.js`: online play: the host, the guests, who sits where and taking over. The comment at the top says what every part of a message is.
-- `net/`: `transport.js` gets messages between browsers, `input.js` packs what someone is pressing.
+- `net/`: `transport.js` gets messages between browsers, `input.js` packs what someone is pressing, `names.js` is what strangers are called.
 - `p2p.js`: Trystero 0.27.0, bundled and minified. Don't edit it. To update: `npx esbuild node_modules/trystero/dist/index.mjs --bundle --minify --format=esm --outfile=p2p.js`
 - `rapier.js`: the physics library without the 4 MB of text baked into it; the binary comes from the CDN. Don't edit it. After changing the Rapier version, run `node tools/slim-rapier.js`.
 - `tools/logo.js`: draws the logo and the tab icon into `index.html`, and the logo into `docs/` for the readme. Run it after changing either: `node tools/logo.js`
@@ -59,7 +59,7 @@ No build step. Plain ES modules, served as static files. Three.js and Rapier loa
 - `tests/run.js`: picks which tests to run. `TOUCHES` lists what each file could break, so add new files there.
 - `tests/<name>.test.js`: `test('what should happen', ...)`, with Node's own test runner. `combat`, `dodge`, `celebrate` and `kicking` are what everyone can do. `characters` is what all the characters share, and each has a file of their own. `sim` is whole matches of bots.
 - `tests/duel.js`: two people facing each other, for testing one move. Nearly every test starts with it: set them up, press buttons for some ticks, check what happened.
-- `tests/test.js`: `test` and `describe`, and the seed that makes a failure repeatable. `tests/random.js`: random numbers from a seed. `tests/arena.js`: what should never happen in a long match. `tests/script.js`: plays every character's moves.
+- `tests/test.js`: `test` and `describe`, and the seed that makes a failure repeatable. `tests/random.js`: random numbers from a seed. `tests/arena.js`: what should never happen in a long match. `tests/script.js`: plays every character's moves. `tests/room.js`: a pretend connection, with lag.
 - `tests/page.js`: opens the real page for the browser and stress tests, and the pictures. `tests/page/`: a file for each part of the browser test, and `start.js` for getting into a match.
 - `tests/share.js`: works out the percentages for `curses.js` and `worth.js`.
 - `config.js`: app ID and optional TURN relay, for the self-hosted version.
@@ -129,6 +129,7 @@ Each of these was learned by building it the other way or measuring it. `DECISIO
 - Characters drop onto the court. You don't pick one.
 - Losing a round buys you a curse for the winners or a perk for yourselves. Whoever concedes kicks off.
 - The crowd's tricks land near the ball, can be seen coming and can be dodged. Nothing is thrown straight at a player, because that's only bad luck.
+- With strangers, nobody waits, nobody's in charge, and nothing they typed or set is shown or used.
 - Places, hats and your player are only for looks. Saved looks are a joke, not security: never put anything that matters behind them.
 - One tutorial, for what you can't play without. Characters are for finding out about mid-match.
 
@@ -154,6 +155,7 @@ One player's browser is the host and runs the real match. Guests run the same si
 - Randomness that affects physics uses `rnd()`, which is seeded and saved. Bot decisions can use `Math.random()`, since only the host thinks for bots.
 - Decisions that must happen once (goals, kickoffs, pickups) are skipped when `sim.remote` is true.
 - Change the number in `ROOM` in `net.js` whenever saves or messages change shape, so people on an old cached version can't join a new match and break it.
+- Matches with strangers are the same thing in numbered rooms, with `isOpen` set. If two hosts meet, the one who has been host for longest wins.
 - Messages may be lost, so each one carries the full current state. They must stay under 4096 bytes.
 - There are two transports, in `net/transport.js`. Inside a Claude artifact, `window.claude.use('room')` relays messages. Anywhere else, Trystero connects browsers over WebRTC. Everything above that layer is shared.
 

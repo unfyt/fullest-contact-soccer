@@ -17,11 +17,12 @@ import addEnding from './page/ending.js';
 import addMatch from './page/match.js';
 import addMenus from './page/menus.js';
 import addOnline from './page/online.js';
+import addStrangers from './page/strangers.js';
 import addTouch from './page/touch.js';
 import addTwists from './page/twists.js';
 import addUpdates from './page/updates.js';
 
-// Updates and online come last, because they change what the browser is given from then on
+// Updates, online and strangers come last, because they change what the browser is given from then on
 const PARTS = {
   menus: addMenus,
   effects: addEffects,
@@ -32,6 +33,7 @@ const PARTS = {
   twists: addTwists,
   updates: addUpdates,
   online: addOnline,
+  strangers: addStrangers,
 };
 const chosen = process.env.PART?.split(',') || Object.keys(PARTS);
 for (const name of chosen) {

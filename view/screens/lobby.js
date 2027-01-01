@@ -1,7 +1,7 @@
 // What the lobby says: who's in which seat, and what you're waiting for. What its buttons do is in friends.js.
 import { $, app, sim } from '../base/setup.js';
 import { dressAll } from './pages.js';
-import { prizeText, results } from './results.js';
+import { NEXT_MATCH_IN, prizeText, results } from './results.js';
 
 // Side by side: the blue seats are 0 and 1, the yellow ones 2 and 3
 const ORDER = [0, 2, 1, 3];
@@ -16,7 +16,8 @@ export function drawLobby(title) {
   if (!app.net) {
     return;
   }
-  const isHost = app.net.role === 'host';
+  const { isOpen } = app.net;
+  const isHost = app.net.role === 'host' && !isOpen; // with strangers, nobody's in charge
   const isOver = !!results.overAt;
   for (const button of $('seats').children) {
     drawSeat(button, isOver);
@@ -30,6 +31,7 @@ export function drawLobby(title) {
     $('lobbyTitle').textContent = 'Match ' + app.net.code;
   }
   $('lobbyMsg').textContent = message(isHost, isOver);
+  $('lobby').classList.toggle('open', isOpen);
   $('startNet').disabled = !isHost;
   $('startNet').textContent = startLabel(isHost, isOver);
 }
@@ -63,6 +65,10 @@ function message(isHost, isOver) {
 }
 
 function startLabel(isHost, isOver) {
+  if (app.net.isOpen) {
+    const secondsLeft = NEXT_MATCH_IN - (performance.now() - results.overAt) / 1000;
+    return secondsLeft > 0 ? 'Next match in ' + Math.ceil(secondsLeft) : 'Starting';
+  }
   if (isHost) {
     return isOver ? 'Rematch' : 'Kick off';
   }

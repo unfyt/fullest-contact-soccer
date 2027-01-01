@@ -1,8 +1,9 @@
-/* Playing online: starting or joining a match, and the lobby */
+/* Playing online: starting or joining a match, looking for one with strangers, and the lobby */
 
 /* ---------- Both pages ---------- */
 /* What's going on. The room for a second line is always there, so nothing jumps when it gets one */
 #party p,
+#looking p,
 #lobby p {
   margin: 8px 0 14px;
   min-height: 2.9em;
@@ -17,6 +18,22 @@
 #menu #lobbyMe {
   flex: none;
   padding: 0 16px;
+}
+
+/* With strangers there's nobody to invite */
+#lobby.open #copy,
+#lobby.open claude-share {
+  display: none;
+}
+
+/* ---------- Strangers ---------- */
+.cards #strangers {
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+#strangers #exposed {
+  font-size: 15px;
+  opacity: 0.8;
 }
 
 /* ---------- Seats ---------- */
@@ -55,6 +72,7 @@
 /* ---------- Small screens, and less motion ---------- */
 @media (max-height: 480px) {
   #party p,
+  #looking p,
   #lobby p {
     margin: 6px 0 12px;
     min-height: 0;

@@ -3,6 +3,7 @@
 // - pages.js: showing one page at a time
 // - match.js: getting into a match and out of it again
 // - friends.js, lobby.js: playing online
+// - strangers.js: playing online with whoever is around
 // - settings.js, help.js: the sheets that cover the game
 // - player.js: choosing how you look
 import { $, app, go, sim } from '../base/setup.js';
@@ -16,6 +17,7 @@ import { goHome, isSaved, keep, playBehind, start } from './match.js';
 import { openModes, show } from './pages.js';
 import { drawPage } from './paper.js';
 import { openSheet } from './settings.js';
+import './strangers.js';
 
 // ---------- Playing ----------
 go.onclick = () => {

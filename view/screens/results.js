@@ -3,6 +3,9 @@
 import { app, sim } from '../base/setup.js';
 import { LOOKS, awards, win } from '../players/looks.js';
 
+// With strangers, the next match starts by itself this many seconds after the last one
+export const NEXT_MATCH_IN = 10;
+
 // Fixed when the match ends, because online the sim keeps running behind the result screen
 export const results = {
   overAt: 0, // when the last match ended. 0 once another one starts

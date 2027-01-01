@@ -13,6 +13,7 @@
 //   i    [the number of the last input, the last few inputs]
 // From the host:
 //   e       epoch: goes up by one each time someone takes over, so the newest host wins
+//   b       when they became the host, to settle it when two have the same epoch
 //   seats   who's in each seat
 //   st      'lobby' or 'play'
 //   pl      where it's played
@@ -24,9 +25,10 @@
 import { STEP } from './sim.js';
 import { connect } from './net/transport.js';
 import { fold, pack, unpack } from './net/input.js';
+import { nameStrangers } from './net/names.js';
 
 // Change the number when messages or saves change shape, so old and new versions never meet
-const ROOM = 'match27-';
+const ROOM = 'match28-';
 
 // Everything below is in milliseconds, unless it says otherwise
 const SEND_EVERY = { play: 35, lobby: 200 };
@@ -110,12 +112,16 @@ const now = () => performance.now();
 
 // nick() and look() say what your name and looks are now. tune is the names of the settings that affect play.
 // hooks are what the screens want to know: lobby, play, event, host, lost, and before and after a correction.
-export async function createSession({ sim, code, hosting, nick, look = () => '', tune, hooks }) {
+// isOpen: anyone can join, so nobody's typed name is sent or shown, and the host's settings aren't followed.
+export async function createSession(options) {
+  const { sim, code, hosting, isOpen = false, nick, look = () => '', tune, hooks } = options;
   // What the screens can see
   const session = {
     code,
-    role: hosting ? 'host' : 'guest',
-    epoch: hosting ? 1 : 0,
+    isOpen,
+    role: 'guest', // or 'host'
+    epoch: 0,
+    born: 0, // when the host became it, by their clock
     host: '', // who it is
     seats: ['', '', '', ''], // who's in each one
     names: {},
@@ -125,7 +131,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
     seat: -1, // yours, or -1 if you're watching
     me: '',
     want: -1, // the seat you've asked for
-    waiting: !hosting, // haven't found the host yet
+    waiting: true, // haven't found the host yet
   };
 
   // Everyone else we've heard from, by id. See meet
@@ -162,9 +168,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
   });
   session.me = link.id;
   if (hosting) {
-    session.host = session.me;
-    session.seats[0] = session.me;
-    session.seat = 0;
+    becomeHost();
   }
   const joinedAt = now();
 
@@ -219,17 +223,27 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
     });
   }
 
-  // If two people both think they're the host, the newer one is, and then whoever's id comes first
-  function isHostToFollow(id, { e: epoch }) {
-    if (!epoch || epoch < session.epoch) {
+  // If two people both think they're the host, it's whoever took over last. If neither did, it's whoever has
+  // been one for longest, so a match that's already going isn't interrupted
+  function isHostToFollow(id, { e: epoch, b: born, seats }) {
+    const isHost = epoch && Array.isArray(seats) && seats.length === session.seats.length;
+    if (!isHost || epoch < session.epoch) {
       return false;
     }
-    const outranked = epoch === session.epoch && session.role === 'host' && id > session.me;
-    return !outranked;
+    if (epoch > session.epoch || id === session.host) {
+      return true;
+    }
+    const isOursQuiet = session.role === 'guest' && now() - heardAt > HOLD_STILL;
+    const isOlder = born === session.born ? id < session.host : born < session.born;
+    return isOursQuiet || isOlder;
   }
 
   // ---------- Being a guest ----------
   function followHost(id, message) {
+    const isRival = id !== session.host && message.e === session.epoch;
+    if (isRival) {
+      seenEffect = -1; // they number theirs differently
+    }
     if (session.role === 'host' || message.e > session.epoch) {
       session.role = 'guest';
       newestTick = -1;
@@ -242,14 +256,15 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
     heardAt = now();
     session.host = id;
     session.epoch = message.e;
+    session.born = message.b;
     session.waiting = false;
-    session.names = message.nm || {};
+    session.seats = message.seats;
+    session.names = isOpen ? nameStrangers(session.seats) : message.nm || {};
     session.looks = message.lk || {};
     session.place = message.pl | 0;
-    session.seats = message.seats;
     session.seat = session.seats.indexOf(session.me);
     session.st = message.st;
-    if (message.tu) {
+    if (message.tu && !isOpen) {
       tune.forEach((name, i) => {
         sim.tune[name] = message.tu[i];
       });
@@ -353,6 +368,16 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
   }
 
   // ---------- Being the host ----------
+  function becomeHost() {
+    session.role = 'host';
+    session.epoch = 1;
+    session.born = Date.now();
+    session.host = session.me;
+    session.seats = [session.me, '', '', ''];
+    session.seat = 0;
+    session.waiting = false;
+  }
+
   function stepAsHost(input) {
     sim.remote = false;
     session.seats.forEach((id, seat) => {
@@ -435,7 +460,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
       }
     }
 
-    session.names = {};
+    session.names = isOpen ? nameStrangers(seats) : {};
     session.looks = {};
     seats.forEach((id, seat) => {
       if (!id) {
@@ -443,7 +468,9 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
       }
       const isMe = id === me;
       const looks = isMe ? look() : peers.get(id)?.looks;
-      session.names[seat] = isMe ? nick() : peers.get(id)?.name || 'Player';
+      if (!isOpen) {
+        session.names[seat] = isMe ? nick() : peers.get(id)?.name || 'Player';
+      }
       if (looks) {
         session.looks[seat] = looks;
       }
@@ -483,6 +510,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
     }
     session.role = 'host';
     session.epoch++;
+    session.born = Date.now();
     session.seats = session.seats.map((id) => (id === oldHost ? '' : id));
     session.host = session.me;
     lastEffect = seenEffect + 50; // past any the old host sent that we never saw
@@ -510,7 +538,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
       return;
     }
     sentAt = time;
-    const message = { n: nick(), w: session.want, c: look() };
+    const message = { n: isOpen ? '' : nick(), w: session.want, c: look() };
     if (session.role === 'host') {
       seatPeople();
       addHostNews(message);
@@ -527,6 +555,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
 
   function addHostNews(message) {
     message.e = session.epoch;
+    message.b = session.born;
     message.seats = session.seats;
     message.st = session.st;
     message.pl = session.place;
@@ -547,6 +576,7 @@ export async function createSession({ sim, code, hosting, nick, look = () => '',
   // ---------- What the screens can do ----------
   return Object.assign(session, {
     pump,
+    becomeHost, // when nobody else is
     // One tick of the match. Returns the effects to show
     step: (input) => (session.role === 'host' ? stepAsHost(input) : stepAsGuest(input)),
     waitingFor: () => (now() - joinedAt) / 1000, // seconds

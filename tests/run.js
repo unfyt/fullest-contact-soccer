@@ -39,6 +39,7 @@ const PAGE = [
   'page:twists',
   'page:updates',
   'page:online',
+  'page:strangers',
 ];
 const ALL = [...Object.keys(TOOLS), ...RULES, ...PAGE, 'stress'];
 
@@ -68,7 +69,7 @@ const TOUCHES = [
     [...FIGHTING, 'crowd', 'twists', ...WHOLE_MATCHES, 'lessons', 'net', 'page:match', 'page:online'],
   ],
   [/^(sim|sim\/(player|player\/\w+|rules|snapshot))\.js$/, [...RULES, 'page:match']],
-  [/^net(\.js|\/\w+\.js)$/, ['net', 'page:online']],
+  [/^net(\.js|\/\w+\.js)$/, ['net', 'strangers', 'page:online', 'page:strangers']],
 
   // What you see and hear
   [/^view\/(players\/items|court\/fans)\.js$/, ['page:characters', 'page:effects', 'stress']],
@@ -85,8 +86,8 @@ const TOUCHES = [
     ['page:menus', 'page:effects', 'page:ending', 'page:touch', 'page:twists', 'stress'],
   ],
   [
-    /^view\/screens\/(menus|pages|match|friends|lobby|results|settings|sheets|help|paper|crayon|player)\.(js|css)$/,
-    ['page:menus', 'page:ending', 'page:characters', 'page:twists', 'page:online'],
+    /^view\/screens\/(menus|pages|match|friends|strangers|lobby|results|settings|sheets|help|paper|crayon|player)\.(js|css)$/,
+    ['page:menus', 'page:ending', 'page:characters', 'page:twists', 'page:online', 'page:strangers'],
   ],
   [
     /^view\/(players\/looks|screens\/lineup)\.(js|css)$/,

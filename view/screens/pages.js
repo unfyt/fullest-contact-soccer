@@ -7,7 +7,7 @@ import { disperse, lineUp } from './lineup.js';
 import { closePlayer, openPlayer } from './player.js';
 import { results } from './results.js';
 
-const PAGES = ['home', 'modes', 'practising', 'player', 'result', 'party', 'lobby'];
+const PAGES = ['home', 'modes', 'practising', 'player', 'result', 'party', 'looking', 'lobby'];
 
 // Show one, or none to see the game
 export function show(id) {

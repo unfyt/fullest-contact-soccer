@@ -445,6 +445,7 @@ button {
 <link rel="modulepreload" href="rapier.js">
 <link rel="modulepreload" href="sim.js">
 <link rel="modulepreload" href="net/input.js">
+<link rel="modulepreload" href="net/names.js">
 <link rel="modulepreload" href="net/transport.js">
 <link rel="modulepreload" href="sim/arena.js">
 <link rel="modulepreload" href="sim/ball.js">
@@ -519,6 +520,7 @@ button {
 <link rel="modulepreload" href="view/screens/player.js">
 <link rel="modulepreload" href="view/screens/results.js">
 <link rel="modulepreload" href="view/screens/settings.js">
+<link rel="modulepreload" href="view/screens/strangers.js">
 </head>
 <body>
 <!-- logo --><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logoBlank" viewBox="-8 -4 512 264"><g transform="translate(0 6)"><path d="M-0.8 2.4L17.6 99.2L44.4 100.8L24.8 -2.4ZM44.4 100.8L67.6 26L40.4 26L17.6 99.2ZM40.4 26L63.6 100.8L90.4 99.2L67.6 26ZM90.4 99.2L108.8 2.4L83.2 -2.4L63.6 100.8Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M-0.8 2.4L17.6 99.2L44.4 100.8L24.8 -2.4ZM44.4 100.8L67.6 26L40.4 26L17.6 99.2ZM40.4 26L63.6 100.8L90.4 99.2L67.6 26ZM90.4 99.2L108.8 2.4L83.2 -2.4L63.6 100.8Z" fill="#fffaf0"/></g><g transform="translate(117 6)"><path d="M24 89L60 89L60 63L24 63ZM24.4 115.8L55.6 13L28.4 13L-0.4 108.2ZM28.4 13L59.6 115.8L84.4 108.2L55.6 13Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M24 89L60 89L60 63L24 63ZM24.4 115.8L55.6 13L28.4 13L-0.4 108.2ZM28.4 13L59.6 115.8L84.4 108.2L55.6 13Z" fill="#fffaf0"/></g><g transform="translate(210 6)"><path d="M0 0L0 86L26 112L26 0ZM26 112L64 112L64 86L0 86Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M0 0L0 86L26 112L26 0ZM26 112L64 112L64 86L0 86Z" fill="#fffaf0"/></g><g transform="translate(283 6)"><path d="M57.8 -8L23.8 35.2L24.2 76.8L78.2 8ZM24.2 76.8L60 120.3L80 103.7L23.8 35.2ZM0 0L0 112L26 112L26 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M57.8 -8L23.8 35.2L24.2 76.8L78.2 8ZM24.2 76.8L60 120.3L80 103.7L23.8 35.2ZM0 0L0 112L26 112L26 0Z" fill="#fffaf0"/></g><g transform="translate(395 6)"><path d="M0 0L0 112L26 112L26 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M0 0L0 112L26 112L26 0Z" fill="#fffaf0"/></g><g transform="translate(430 6)"><path d="M21 5L21 112L47 112L47 5ZM0 26L68 26L68 0L0 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M21 5L21 112L47 112L47 5ZM0 26L68 26L68 0L0 0Z" fill="#fffaf0"/></g><g transform="translate(120 138)"><path d="M0 26L78 26L52 0L26 0ZM52 0L52 112L78 86L78 26ZM78 86L0 86L26 112L52 112ZM26 112L26 0L0 26L0 86Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M0 26L78 26L52 0L26 0ZM52 0L52 112L78 86L78 26ZM78 86L0 86L26 112L52 112ZM26 112L26 0L0 26L0 86Z" fill="#fffaf0"/></g><g transform="translate(207 138)"><path d="M13 69L54 69L54 43L13 43ZM62 0L26 0L0 26L62 26ZM0 26L0 112L26 112L26 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M13 69L54 69L54 43L13 43ZM62 0L26 0L0 26L62 26ZM0 26L0 112L26 112L26 0Z" fill="#fffaf0"/></g><g transform="translate(298 138) rotate(17 26 112)"><path d="M13 69L54 69L54 43L13 43ZM62 0L26 0L0 26L62 26ZM0 26L0 112L26 112L26 0Z" fill="none" stroke="#16204f" stroke-width="7" stroke-linejoin="round"/><path d="M13 69L54 69L54 43L13 43ZM62 0L26 0L0 26L62 26ZM0 26L0 112L26 112L26 0Z" fill="#fffaf0"/></g></symbol><symbol id="logoCard" viewBox="-8 -4 512 264"><g transform="translate(0 6)"><path d="M-0.8 2.4L17.6 99.2L44.4 100.8L24.8 -2.4Z" fill="#1f2b66"/><path d="M44.4 100.8L67.6 26L40.4 26L17.6 99.2Z" fill="#1f2b66"/><path d="M40.4 26L63.6 100.8L90.4 99.2L67.6 26Z" fill="#1f2b66"/><path d="M90.4 99.2L108.8 2.4L83.2 -2.4L63.6 100.8Z" fill="#1f2b66"/><path d="M44.4 100.8L17.6 99.2L33.3 60.1Z" fill="#0d1538"/><path d="M40.4 26L67.6 26L54 66Z" fill="#0d1538"/><path d="M90.4 99.2L63.6 100.8L74.7 60.1Z" fill="#0d1538"/></g><g transform="translate(117 6)"><path d="M24 89L60 89L60 63L24 63Z" fill="#16204f"/><path d="M24.4 115.8L55.6 13L28.4 13L-0.4 108.2Z" fill="#1f2b66"/><path d="M28.4 13L59.6 115.8L84.4 108.2L55.6 13Z" fill="#1f2b66"/><path d="M28.4 13L55.6 13L42 53Z" fill="#0d1538"/></g><g transform="translate(210 6)"><path d="M0 0L0 86L26 112L26 0Z" fill="#1f2b66"/><path d="M26 112L64 112L64 86L0 86Z" fill="#16204f"/><path d="M26 112L0 86L26 86Z" fill="#0d1538"/></g><g transform="translate(283 6)"><path d="M57.8 -8L23.8 35.2L24.2 76.8L78.2 8Z" fill="#1f2b66"/><path d="M24.2 76.8L60 120.3L80 103.7L23.8 35.2Z" fill="#1f2b66"/><path d="M24.2 76.8L23.8 35.2L40.7 55.8Z" fill="#0d1538"/><path d="M0 0L0 112L26 112L26 0Z" fill="#1f2b66"/></g><g transform="translate(395 6)"><path d="M0 0L0 112L26 112L26 0Z" fill="#f77e57"/></g><g transform="translate(430 6)"><path d="M21 5L21 112L47 112L47 5Z" fill="#f77e57"/><path d="M0 26L68 26L68 0L0 0Z" fill="#f0653f"/></g><g transform="translate(120 138)"><path d="M0 26L78 26L52 0L26 0Z" fill="#2748e0"/><path d="M52 0L52 112L78 86L78 26Z" fill="#3558f0"/><path d="M78 86L0 86L26 112L52 112Z" fill="#2748e0"/><path d="M26 112L26 0L0 26L0 86Z" fill="#3558f0"/><path d="M0 26L26 0L26 26Z" fill="#1a34ad"/><path d="M52 0L78 26L52 26Z" fill="#1a34ad"/><path d="M78 86L52 112L52 86Z" fill="#1a34ad"/><path d="M26 112L0 86L26 86Z" fill="#1a34ad"/></g><g transform="translate(207 138)"><path d="M13 69L54 69L54 43L13 43Z" fill="#2748e0"/><path d="M62 0L26 0L0 26L62 26Z" fill="#2748e0"/><path d="M0 26L0 112L26 112L26 0Z" fill="#3558f0"/><path d="M0 26L26 0L26 26Z" fill="#1a34ad"/></g><g transform="translate(298 138) rotate(17 26 112)"><path d="M13 69L54 69L54 43L13 43Z" fill="#2748e0"/><path d="M62 0L26 0L0 26L62 26Z" fill="#2748e0"/><path d="M0 26L0 112L26 112L26 0Z" fill="#3558f0"/><path d="M0 26L26 0L26 26Z" fill="#1a34ad"/></g><g transform="translate(300 222) rotate(-24)"><path d="M-38-11H38L42-5V7L38 12H-38L-42 6V-6Z" fill="#f2c29b"/><path d="M-13-11H13V12H-13Z" fill="#dba67c"/></g></symbol></svg><!-- /logo -->
@@ -738,7 +740,12 @@ window.loading = (() => {
     <h2 id="modesTitle">Play</h2>
     <div class="cards">
       <button id="solo"><b>Single player</b><small>You and three bots</small></button>
-      <button id="friends"><b>Multiplayer</b><small>With friends, by link</small></button>
+      <button id="friends"><b>Friends</b><small>By link or code</small></button>
+      <button id="strangers">
+        <b>Strangers</b>
+        <small>Whoever is around. Bots if nobody is</small>
+        <small id="exposed">You connect directly, so they could look up your IP address</small>
+      </button>
     </div>
     <div class="row"><button class="home">Back</button></div>
   </div>
@@ -797,7 +804,7 @@ window.loading = (() => {
   </div>
 
   <div id="party" hidden>
-    <h2>Multiplayer</h2>
+    <h2>Friends</h2>
     <p id="partyMsg" role="status"></p>
     <button id="make" class="main">Start a match</button>
     <div class="row">
@@ -805,6 +812,12 @@ window.loading = (() => {
       <button id="join" class="y">Join</button>
     </div>
     <div class="row"><button id="partyBack">Back</button></div>
+  </div>
+
+  <div id="looking" hidden>
+    <h2>Strangers</h2>
+    <p id="lookingMsg" role="status"></p>
+    <div class="row"><button id="lookingBack">Back</button></div>
   </div>
 
   <div id="lobby" hidden>

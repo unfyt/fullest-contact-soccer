@@ -6,45 +6,15 @@ import { after } from 'node:test';
 import { createSession } from '../net.js';
 import { DEFAULTS, STEP } from '../sim.js';
 import { newSim, positionOf } from './duel.js';
+import { pretendRooms } from './room.js';
 import { describe, test } from './test.js';
 
 const LATENCY = +(process.argv[2] ?? 60);
 const LOSS = +(process.argv[3] ?? 0.03);
 const SECONDS = 15;
 const PLACE = 2; // which stadium the host picks
-const MESSAGE_LIMIT = 4096; // bytes
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// ---------- The pretend connection ----------
-// Stands in for the room inside a Claude artifact (see throughClaude in net/transport.js)
-const members = [];
-function joinRoom() {
-  const me = { id: 'p' + members.length, presence: {}, listeners: [] };
-  members.push(me);
-
-  function deliver(text) {
-    for (const member of members.filter((other) => other !== me)) {
-      const updated = [{ peer: me.id, sameTab: false, presence: JSON.parse(text) }];
-      member.listeners.forEach((listener) => listener({ joined: [], left: [], updated }));
-    }
-  }
-  return {
-    peers: () => members.map(({ id, presence }) => ({ peer: id, sameTab: id === me.id, presence })),
-    connected: () => true,
-    onPeers: (listener) => me.listeners.push(listener),
-    leave: async () => {},
-    presence: async (data) => {
-      const text = JSON.stringify(data);
-      assert(text.length <= MESSAGE_LIMIT, `a message is ${text.length} bytes, over ${MESSAGE_LIMIT}`);
-      me.presence = JSON.parse(text);
-      if (Math.random() >= LOSS) {
-        setTimeout(() => deliver(text), LATENCY + Math.random() * 25);
-      }
-    },
-  };
-}
-// Rapier reads the clock from window.performance, so it has to be here
-globalThis.window = { performance, claude: { use: async () => ({ join: async () => joinRoom() }) } };
+pretendRooms({ latency: LATENCY, loss: LOSS });
 
 // ---------- Someone playing ----------
 // Runs to the ball, runs it up the court, kicks and punches now and then. Guests dodge both ways as well
